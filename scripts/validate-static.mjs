@@ -73,6 +73,24 @@ const siteData = JSON.parse(fs.readFileSync(path.join(root, 'data/site-content.j
 if (siteData.bookingMode !== 'whatsapp' || siteData.websiteAppointmentsEnabled !== false) {
   failures.push('Booking policy mismatch: WhatsApp must be ON and website appointments OFF');
 }
+if (!Array.isArray(siteData.gallery) || siteData.gallery.length === 0) {
+  failures.push('Site gallery is missing');
+} else {
+  for (const image of siteData.gallery) {
+    if (/^https?:\\/\\//i.test(image)) failures.push('Gallery image is not repository-local: ' + image);
+    else if (!fs.existsSync(path.resolve(root, image))) failures.push('Missing gallery image asset: ' + image);
+  }
+}
+for (const file of ['index.html','app.js','data/site-content.json']) {
+  const source = fs.readFileSync(path.join(root, file), 'utf8');
+  if (/images\\.unsplash\\.com/i.test(source)) failures.push(file + ': remote Unsplash image reference remains');
+}
+for (const file of ['index.html','app.js','data/site-content.json']) {
+  const source = fs.readFileSync(path.join(root, file), 'utf8');
+  for (const match of source.matchAll(/assets\\/[A-Za-z0-9._-]+\\.(?:jpg|jpeg|png|webp|svg)/gi)) {
+    if (!fs.existsSync(path.join(root, match[0]))) failures.push(file + ': missing referenced asset: ' + match[0]);
+  }
+}
 
 try { fs.unlinkSync(path.join(root, '.syntax-check-temp.cjs')); } catch {}
 if (failures.length) {
