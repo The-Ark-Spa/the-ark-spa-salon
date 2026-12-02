@@ -1,19 +1,24 @@
 # The Ark Spa & Salon — GitHub-only standalone rebuild
 
-This repository is the only target for the new website and Admin Panel. The original repository and existing live website are reference-only and must not be modified.
+This is the new standalone repository for the public website and its Admin Panel. The original repository is reference-only and is not modified.
 
-## GitHub-backed baseline
-- `data/site-content.json` contains the published website content/configuration baseline.
-- `app.js` loads that published JSON when the browser has no local override.
-- Git commit history versions the published files and allows repository rollback.
-- Static GitHub Pages cannot commit edits into this repository from public browser code without a GitHub authorization mechanism. No private key or access token is embedded in the site.
+## GitHub-hosted website
+- The public site is static HTML, CSS, JavaScript and JSON.
+- `data/site-content.json` is the published content baseline.
+- Website artwork is copied into this repository's `assets/` directory.
+- Git commit history provides versioning and rollback.
+- GitHub Actions validates source files and syncs original assets from the reference repository.
 
-## Admin access and storage limitations
-- First login lets the owner set a password locally in that browser. Only a salted PBKDF2 hash is stored in that browser's local storage; the password itself is not committed.
-- This is a local convenience gate, **not server-side security**. It can be bypassed by someone who can inspect or modify the public client code or browser storage. Do not treat it as protection for confidential data.
-- Admin changes are currently browser-local until exported and committed to GitHub. They are not automatically published to all visitors/devices.
-- WhatsApp booking is active. Website appointment submission is retained in the UI but locked OFF.
-- Shared appointment inbox, cross-device sync, automatic GitHub commits, and persistent shared image uploads remain visibly unavailable rather than reporting fake success.
+## Admin Panel
+- The original Admin Panel sections and visual styling are retained: Rates, Offers, Hero, Gallery, Logo, Contact, Social Media, Booking Mode, Appointments, and Recovery & Reset.
+- First visit allows the owner to set a password in that browser. Only a salted PBKDF2 hash is stored in browser local storage; the password is not committed.
+- This is a local convenience gate, **not server-side authentication**. It is not suitable for protecting confidential data or preventing a determined visitor from bypassing the client-side gate.
+- Admin edits are browser-local. Use **Backup Current State** to export a JSON file; use **Restore Backup File** to import it into a browser. Commit approved JSON changes to GitHub to publish them for all visitors.
+- WhatsApp booking is active. Website appointment submission remains OFF and locked.
+- Shared appointment inbox, cross-device Admin sync, automatic repository commits and persistent shared image uploads are not active. Their original controls are retained and show their limitations rather than reporting false success.
+
+## Deploying on GitHub Pages
+The workflow in `.github/workflows/deploy-pages.yml` deploys the static site from `main`. GitHub Pages must be enabled for this repository with the GitHub Actions deployment source. No external hosting, database or API provider is required.
 
 ## Original assets
-The original image assets are still referenced from the reference repository where binary transfer is unavailable through the current GitHub text-file connector. Move them into this repository's `assets/` folder before treating this rebuild as self-contained.
+The original artwork and media files are stored in `assets/` in this repository. The asset-sync workflow reads from the old repository and copies files into this one; it does not write to the old repository.
