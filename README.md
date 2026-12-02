@@ -1,9 +1,22 @@
 # The Ark Spa & Salon — Standalone Rebuild
 
-The public HTML pages, stylesheet, default content and salon branding are based on the approved reference repository. The Admin Panel has standalone sections for Rates, Offers, Hero, Gallery, Logo, Contact, Social Media, Booking Mode, Appointments and JSON backup/restore.
+The public website and Admin Panel are being rebuilt from the approved reference repository. The original visual design, content model, settings and controls are to be retained; features requiring shared persistence or secure server-side access remain visible but locked until their storage/authentication path is configured.
 
-## Important limitations
-This is a static browser-local edition. Admin changes are stored only in the current browser's local storage. They do not synchronize across devices, do not publish updates to other visitors, and cannot securely authenticate an administrator on a static host. The local passcode is only a convenience screen lock. Shared live editing and public appointment intake require a shared data service; no such service has been added.
+## GitHub-backed content
+
+- `data/site-content.json` is the published baseline for website content and configuration.
+- The site reads this file from the published repository when there is no browser-local override.
+- GitHub commit history provides versioning and rollback for published content, settings and static assets.
+- Admin edits are currently saved only in the current browser. Exported JSON can be reviewed and committed to this repository to publish a new shared baseline.
+- A static GitHub Pages site cannot safely write to its own repository from a public browser. Never place a GitHub token or private key in frontend files.
+
+## Current boundaries
+
+- WhatsApp booking remains active.
+- Website appointment submission remains OFF until shared storage and secure processing are configured.
+- Appointment inbox, shared uploads, cross-device sync, secure admin sessions and automatic repository writes must not display fake success while their required infrastructure is absent.
+- Browser-local saves are not shared with other devices or visitors.
 
 ## Artwork
-The original logo and Buddha hero images are referenced from the original public repository because this GitHub file connection could not transfer binary assets. Copy the approved files into this repository's `assets/` directory to make the project self-contained.
+
+Original image assets still need to be copied into this repository's `assets/` directory before all artwork references can be made repository-local.
