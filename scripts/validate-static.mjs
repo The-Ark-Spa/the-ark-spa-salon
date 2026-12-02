@@ -63,6 +63,14 @@ for (const file of scanFiles) {
   if (/supabase|cloudflare|workers\.dev|arkApi/i.test(source)) failures.push(file + ': external-backend reference found');
 }
 
+const authSource = fs.readFileSync(path.join(root, 'admin-local-auth.js'), 'utf8');
+if (/prompt\\s*\\(/.test(authSource) || /if\\s*\\(!record\\)[\\s\\S]{0,500}localStorage\\.setItem/.test(authSource)) {
+  failures.push('Admin first-time account creation must remain disabled');
+}
+if (!authSource.includes('Owner setup is locked') || !authSource.includes('Incorrect Admin password')) {
+  failures.push('Admin setup lock or existing-password verification is missing');
+}
+
 const admin = fs.readFileSync(path.join(root, 'admin.html'), 'utf8');
 const controller = fs.readFileSync(path.join(root, 'admin-shell-controller.js'), 'utf8');
 if (!admin.includes('id="restoreBackupFile"') || !admin.includes('id="restoreBackupBtn"') || !admin.includes('function restoreSiteBackup')) {
