@@ -102,7 +102,7 @@
     };
   }
 
-  window.arkLoad=async function(){try{const s=localStorage.getItem('ark_site_content_v1');if(s)window.arkData=merge(JSON.parse(s));else window.arkData=merge(window.arkData||{});}catch(e){window.arkData=merge(window.arkData||{});}return window.arkData;};window.arkSave=async function(patch){const next={...(window.arkData||{}),...patch};localStorage.setItem('ark_site_content_v1',JSON.stringify(next));window.arkData=merge(next);return window.arkData;};
+  window.arkLoad=async function(){try{const local=localStorage.getItem('ark_site_content_v1');if(local){window.arkData=merge(JSON.parse(local));window.arkStorageSource='browser-local';return window.arkData;}}catch(e){console.warn('Local content could not be read; using the published baseline.',e);}try{const response=await fetch(new URL('data/site-content.json',document.baseURI),{cache:'no-store'});if(response.ok){const published=await response.json();window.arkData=merge(published);window.arkStorageSource='github-published';return window.arkData;}}catch(e){console.warn('Published GitHub content unavailable; using built-in defaults.',e);}window.arkData=merge(window.arkData||{});window.arkStorageSource='built-in-defaults';return window.arkData;};window.arkSave=async function(patch){const next={...(window.arkData||{}),...patch};localStorage.setItem('ark_site_content_v1',JSON.stringify(next));window.arkData=merge(next);return window.arkData;};
     window.escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   window.escapeAttr=s=>escapeHtml(s).replace(/`/g,'&#96;');
   window.formatMoney=n=>'₹'+Number(n||0).toLocaleString('en-IN',{useGrouping:false,maximumFractionDigits:2});
