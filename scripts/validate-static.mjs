@@ -64,11 +64,21 @@ for (const file of scanFiles) {
 }
 
 const authSource = fs.readFileSync(path.join(root, 'admin-local-auth.js'), 'utf8');
-if (authSource.includes('prompt(') || authSource.includes('localStorage.setItem(KEY')) {
-  failures.push('Admin first-time account creation must remain disabled');
+if (!authSource.includes("const isDirectAdminPage=()=>/\\/admin\\.html$/i.test(window.location.pathname)") ||
+    !authSource.includes("if(!isDirectAdminPage())throw new Error('Admin setup is available only from the Direct Admin URL.')") ||
+    !authSource.includes("localStorage.setItem(KEY,JSON.stringify({salt,hash,createdAt:new Date().toISOString()}))")) {
+  failures.push('One-time local Admin setup must be restricted to the Direct Admin URL');
 }
-if (!authSource.includes('Owner setup is locked') || !authSource.includes('Incorrect Admin password')) {
-  failures.push('Admin setup lock or existing-password verification is missing');
+if (!authSource.includes('Incorrect Admin password') || !authSource.includes('hasSavedCredential')) {
+  failures.push('Existing-password verification or saved-credential detection is missing');
+}
+const publicIndex = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+if (publicIndex.includes('First visit: create your Admin password') || publicIndex.includes('Create Admin Login')) {
+  failures.push('Public website must not expose Admin account creation');
+}
+const adminPage = fs.readFileSync(path.join(root, 'admin.html'), 'utf8');
+if (!adminPage.includes('id="adminLocalLoginForm"') || !adminPage.includes('createLocalAdmin')) {
+  failures.push('Direct Admin URL local setup/login screen is missing');
 }
 
 const admin = fs.readFileSync(path.join(root, 'admin.html'), 'utf8');
