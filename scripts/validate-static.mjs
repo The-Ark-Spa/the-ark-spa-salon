@@ -27,7 +27,7 @@ for(const file of ['data/site-content.json']){
 const scan=htmlFiles.concat(jsFiles,['style.css','admin-v2.css','admin-rebuild.css']).filter(f=>fs.existsSync(path.join(root,f)));
 for(const file of scan){
  const s=fs.readFileSync(path.join(root,file),'utf8');
- if(/supabase|cloudflare|workers\\.dev|arkApi/i.test(s))failures.push(file+': forbidden external-backend reference found');
+ if(/supabase|cloudflare|workers\.dev|arkApi/i.test(s))failures.push(file+': forbidden external-backend reference found');
 }
 try{fs.unlinkSync(path.join(root,'.syntax-check-temp.cjs'))}catch{}
 if(failures.length){console.error(failures.join('\\n'));process.exit(1)}
