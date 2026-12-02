@@ -221,7 +221,8 @@
   window.initSite=async function(){
     await arkLoad();
     applyArkSiteData();
-    window.toggleMobileNav=function(){document.getElementById('mobileDrawer')?.classList.toggle('show')};
+  };
+  window.toggleMobileNav=function(){document.getElementById('mobileDrawer')?.classList.toggle('show')};
   window.closeMobileNav=function(){document.getElementById('mobileDrawer')?.classList.remove('show')};
   window.openBookingChooser=function(){
     const mode=arkData.bookingMode||'both';
