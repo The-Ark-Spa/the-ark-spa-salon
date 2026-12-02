@@ -18,7 +18,7 @@ This is the new standalone repository for the public website and its Admin Panel
 - Shared appointment inbox, cross-device Admin sync, automatic repository commits and persistent shared image uploads are not active. Their original controls are retained and show their limitations rather than reporting false success.
 
 ## Deploying on GitHub Pages
-The workflow in `.github/workflows/deploy-pages.yml` deploys the static site from `main`. GitHub Pages must be enabled for this repository with the GitHub Actions deployment source. No external hosting, database or API provider is required.
+The workflow in `.github/workflows/deploy-pages.yml` deploys the static site from `main`. In repository Settings → Pages, choose **Deploy from a branch**, select branch **gh-pages** and folder **/(root)**. The workflow publishes that branch automatically after every push to main. No external hosting, database or API provider is required.
 
 ## Original assets
 The original artwork and media files are stored in `assets/` in this repository. The asset-sync workflow reads from the old repository and copies files into this one; it does not write to the old repository.
