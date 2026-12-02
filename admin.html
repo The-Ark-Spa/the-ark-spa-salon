@@ -379,7 +379,7 @@ function renderGalleryActions(){const count=gallerySelectedIds.size;const total=
 function toggleGallerySelection(id){galleryRemoveTarget='';if(gallerySelectedIds.has(id))gallerySelectedIds.delete(id);else gallerySelectedIds.add(id);renderGalleryAdmin()}
 function selectAllGallery(){gallerySelectedIds=new Set(galleryLibrary().images.map(x=>x.id));renderGalleryAdmin()}
 function gallerySelectPlacement(v){gallerySelectedPlacement=v||'';renderGalleryActions()}
-async function ensureGalleryLibraryMigration(){if(!window.arkApi)return;const current=arkData||{};if(current.galleryLibrary&&Array.isArray(current.galleryLibrary.images))return;const defaults=Array.isArray(arkData.galleryDefaults)&&arkData.galleryDefaults.length?arkData.galleryDefaults.slice():((arkData.gallery||[]).slice());await arkSave({galleryDefaults:defaults,galleryLibrary:{version:1,maxImages:GALLERY_MAX,images:[]}});await arkLoad()}
+async function ensureGalleryLibraryMigration(){const current=arkData||{};if(current.galleryLibrary&&Array.isArray(current.galleryLibrary.images))return;const defaults=Array.isArray(arkData.galleryDefaults)&&arkData.galleryDefaults.length?arkData.galleryDefaults.slice():((arkData.gallery||[]).slice());await arkSave({galleryDefaults:defaults,galleryLibrary:{version:1,maxImages:GALLERY_MAX,images:[]}});await arkLoad()}
 async function saveGalleryLibrary(images){await arkSave({galleryLibrary:{version:1,maxImages:GALLERY_MAX,images}})}
 async function uploadGalleryFileToApi(file,onProgress,purpose='gallery'){throw new Error('Gallery upload is retained but locked. Use GitHub repository asset upload when authorized.');}
 async function handleUploadGallery(){
