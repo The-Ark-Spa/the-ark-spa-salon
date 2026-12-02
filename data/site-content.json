@@ -8,11 +8,11 @@
   "brand": {
     "name": "The Ark Spa & Salon",
     "tagline": "Reducing Stress · Increasing Relaxation",
-    "logoUrl": "https://raw.githubusercontent.com/The-Ark-Spa/the-ark-spa/main/assets/ark-logo-reference.png",
-    "heroImage": "https://raw.githubusercontent.com/The-Ark-Spa/the-ark-spa/main/assets/file_00000000ea10820ebfc1debc0d55e022.png?v=hero-exact-20260924-3"
+    "logoUrl": "assets/ark-logo-reference.png",
+    "heroImage": "assets/file_00000000ea10820ebfc1debc0d55e022.png?v=hero-exact-20260924-3"
   },
   "hero": {
-    "imageUrl": "https://raw.githubusercontent.com/The-Ark-Spa/the-ark-spa/main/assets/file_00000000ea10820ebfc1debc0d55e022.png?v=hero-exact-20260924-3",
+    "imageUrl": "assets/file_00000000ea10820ebfc1debc0d55e022.png?v=hero-exact-20260924-3",
     "customImage": false,
     "desktop": {
       "x": 50,
