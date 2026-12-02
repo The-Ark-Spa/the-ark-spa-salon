@@ -64,7 +64,7 @@ for (const file of scanFiles) {
 }
 
 const authSource = fs.readFileSync(path.join(root, 'admin-local-auth.js'), 'utf8');
-if (/prompt\\s*\\(/.test(authSource) || /if\\s*\\(!record\\)[\\s\\S]{0,500}localStorage\\.setItem/.test(authSource)) {
+if (authSource.includes('prompt(') || authSource.includes('localStorage.setItem(KEY')) {
   failures.push('Admin first-time account creation must remain disabled');
 }
 if (!authSource.includes('Owner setup is locked') || !authSource.includes('Incorrect Admin password')) {
