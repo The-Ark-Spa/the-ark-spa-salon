@@ -2,7 +2,7 @@
   "phone": "9584885121",
   "whatsapp": "9584885121",
   "address": "Shop no. 30, 2nd Floor, Malhar Mall, Vijay Nagar, Indore",
-  "bookingMode": "both",
+  "bookingMode": "whatsapp",
   "bookingEnabled": true,
   "websiteAppointmentsEnabled": false,
   "brand": {
@@ -239,5 +239,6 @@
     "https://images.unsplash.com/photo-1600334089648-b0d9d3028eb2?auto=format&fit=crop&w=1400&q=90",
     "https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&w=1400&q=90"
   ],
-  "offers": []
+  "offers": [],
+  "websiteBookingEnabled": false
 }
