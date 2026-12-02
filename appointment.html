@@ -334,16 +334,16 @@ document.getElementById('bookingForm').addEventListener('submit',async e=>{
     regularRate:people.map(p=>p.regularRate).join(' | '),
     finalPrice:formatMoney(total),totalAmount:total,status:'Pending',date:d.date,time:d.time,createdAt:new Date().toISOString()
   };
-  try{
-    const {error:appointmentError}=await window.supabaseClient.from('appointments').insert({name:data.name,phone:data.phone,email:data.email,service:data.service,offer:data.offer,guests:Number(data.guests||1),date:data.date,time:data.time,final_price:data.finalPrice,total_amount:data.totalAmount,status:data.status,created_at:data.createdAt});
-    if(appointmentError)throw appointmentError;
-    msgEl.textContent='✓ Appointment request received. We will confirm it with you.';
-    e.target.reset();guestCountEl.value='1';selectedOfferName='';selectedServiceName='';
-    renderGuestSelections();updateSubmitState();
-  }catch(err){
-    console.error(err);
-    msgEl.textContent='Could not save online right now. Please use WhatsApp Booking.'
-  }
+  const lines=[
+    'Hello The Ark Spa & Salon, I would like to request an appointment.',
+    'Name: '+data.name,'Phone: '+data.phone,'Date: '+data.date,'Time: '+data.time,
+    'Services: '+data.service,'Offers: '+data.offer,'Total: '+data.finalPrice
+  ];
+  const number=String(window.arkData?.whatsapp||window.arkData?.phone||'9584885121').replace(/\\D/g,'');
+  window.open('https://wa.me/'+number+'?text='+encodeURIComponent(lines.join('\\n')),'_blank');
+  msgEl.textContent='WhatsApp opened with your appointment details. Please send the message to submit your request.';
+  e.target.reset();guestCountEl.value='1';selectedOfferName='';selectedServiceName='';
+  renderGuestSelections();updateSubmitState();
 });
 async function init(){await initSite();const mode=arkData.bookingMode||'both';if(mode==='whatsapp'){document.getElementById('bookingForm').classList.add('hidden');waDirect.innerHTML='<button class="btn gold" onclick="wa(\'Hello The Ark Spa & Salon, I would like to book an appointment.\')">Open WhatsApp Booking</button>';intro.textContent='WhatsApp booking is enabled. You can open WhatsApp directly.'}else if(mode==='none'){document.getElementById('bookingForm').classList.add('hidden');intro.textContent='Online booking is currently unavailable. Please call or WhatsApp The Ark Spa & Salon.'}renderGuestSelections();updateSubmitState()}init();
 </script></body></html>
