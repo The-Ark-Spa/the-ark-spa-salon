@@ -232,32 +232,4 @@ function showHomeOfferDetails(o){
 function showHomeOfferDetailsByIndex(i){const offers=getActiveOffers();const o=offers[i];if(o)showHomeOfferDetails(o)}
 function renderHomeOffers(){const offers=getActiveOffers();const specials=offers.filter(o=>o.type==='special');const discounts=offers.filter(o=>o.type==='percentage');const discountOnly=discounts.length>0&&specials.length===0;homeOffers.classList.toggle('hidden',!offers.length);homeOffers.classList.toggle('discount-only',discountOnly);homeOffers.dataset.offerCount=String(offers.length);homeOffers.querySelector('h2').textContent=discountOnly?'':'SPECIAL OFFERS';homeOffers.querySelector('p').textContent=discountOnly?'':'Pamper Yourself for Less · Look Good, Feel Better';homeOfferCards.innerHTML=offers.slice(0,3).map((o,idx)=>{const isDiscount=o.type==='percentage';const label=isDiscount?'DISCOUNT':'SPECIAL OFFER';const name=isDiscount?'Discount':(o.title||'Special Offer');const detail=isDiscount?((Number(o.percent)||0)+'% OFF'):[formatMoney(o.rate),o.duration||''].filter(Boolean).join(' · ');const sub=isDiscount?'Selected menu rates':(o.description||'');const icon=offerHomeIconSvg(isDiscount);return '<div class="offer-mini"><div class="offer-icon" aria-hidden="true">'+icon+'</div><div class="offer-copy"><b>'+label+'</b><strong>'+escapeHtml(name)+'</strong><small>'+escapeHtml(detail)+(sub?' · '+escapeHtml(sub):'')+'</small></div><div class="offer-actions"><button class="offer-btn" type="button" onclick="showHomeOfferDetailsByIndex('+idx+')">View</button></div></div>'}).join('')}
 (async()=>{await initSite();renderMenu();renderHomeGallery();renderHomeOffers();})();
-</script><script id="ark-admin-login-modal-js">
-(function(){
-  const modal=document.getElementById('adminLoginModal'),form=document.getElementById('adminLoginForm'),email=document.getElementById('adminLoginEmail'),password=document.getElementById('adminLoginPassword'),button=document.getElementById('adminLoginButton'),msg=document.getElementById('adminLoginMsg');
-  if(!modal||!form||!email||!password||!button||!msg)return;
-  window.openAdminLogin=async function(){
-    msg.textContent='';button.disabled=false;button.textContent='Login to Admin';
-    try{const user=await window.adminAuth.getCurrentAdmin();if(user){window.location.replace('admin.html?v=20260930-controller-fix');return}}catch(e){}
-    modal.classList.remove('hidden');document.body.style.overflow='hidden';setTimeout(()=>email.focus(),80);
-  };
-  window.closeAdminLogin=function(){modal.classList.add('hidden');document.body.style.removeProperty('overflow');msg.textContent='';password.value=''};
-  modal.addEventListener('click',e=>{if(e.target===modal)window.closeAdminLogin()});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.classList.contains('hidden'))window.closeAdminLogin()});
-  form.addEventListener('submit',async e=>{
-    e.preventDefault();e.stopPropagation();msg.textContent='';
-    const raw=String(email.value||'').trim(),pass=String(password.value||'');
-    if(!raw||!pass){msg.textContent='Enter the Admin ID and password.';return}
-    const loginEmail=raw.toLowerCase()==='admin'?'admin@thearkspa.com':raw;
-    button.disabled=true;button.textContent='Signing in…';
-    try{
-      const result=await window.adminAuth.signInWithEmailAndPassword(loginEmail,pass);
-      if(!result||!result.user)throw new Error('Login completed without an admin session.');
-      window.location.replace('admin.html?v=20260930-controller-fix');
-    }catch(error){
-      msg.textContent=error&&error.message?error.message:'Login failed. Please check the Admin ID and password.';
-      password.value='';button.disabled=false;button.textContent='Login to Admin';
-    }
-  });
-})();
 </script></body></html>
