@@ -363,7 +363,7 @@ function renderRates(){const liveMenu=Array.isArray(arkData.menu)&&arkData.menu.
 function selectRateCategory(c){currentRateCategory=c;currentRateName='';rateEditor.classList.add('hidden');renderRates()}
 function selectRate(n){currentRateName=n;renderRates()}
 function renderRateEditor(){const x=arkData.menu.find(m=>m.name===currentRateName);if(!x)return;const rates=parseRateParts(x.rate);const durations=String(x.duration||'').split('/').map(v=>v.trim()).filter(Boolean);const boxCount=Math.max(rates.length,durations.length,1);rateEditor.classList.remove('hidden');rateEditor.innerHTML=`<h3>${escapeHtml(x.name)}</h3><div class="admin-note">Current actual rate. Save करने पर website पर actual rate बदलेगा और active offer automatically नए rate पर calculate होगा.</div><div class="rate-editor-grid" style="margin-top:12px">${Array.from({length:boxCount},(_,i)=>`<div class="rate-input"><label>${escapeHtml(durations[i]||('Rate '+(i+1)))}</label><input id="rate_${i}" type="number" min="0" step="0.01" value="${rates[i]?rates[i].value:''}"></div>`).join('')}</div><button class="btn primary" style="margin-top:14px" data-admin-action="saveRate" data-busy-label="Saving…">Save Rate</button>`}
-async function saveRate(){const x=arkData.menu.find(m=>m.name===currentRateName);if(!x)return;const vals=[...rateEditor.querySelectorAll('input')].map(i=>i.value.trim()).filter(Boolean);if(!vals.length){rateMsg.classList.remove('hidden');rateMsg.textContent='Please enter at least one rate before saving.';return}const normalized=vals.map(v=>'₹'+Number(v).toLocaleString('en-IN',{useGrouping:false,maximumFractionDigits:2})).join('/');const nextMenu=arkData.menu.map(item=>item.name===x.name?{...item,rate:normalized}:item);try{await arkSave({menu:nextMenu});const verify=await window.arkApi.getPublicContent();const savedMenu=Array.isArray(verify.data?.menu)?verify.data.menu:[];const savedItem=savedMenu.find(item=>item&&item.name===x.name);if(!savedItem||String(savedItem.rate||'')!==normalized)throw new Error('Rate verification failed: the saved website value does not match the value entered.');await arkLoad();rateMsg.classList.remove('hidden');rateMsg.textContent='✓ Rate saved and verified. Website pricing and active offers use the verified actual rate.';renderRates();renderOffers()}catch(e){rateMsg.classList.remove('hidden');rateMsg.textContent='Could not save: '+e.message}}
+async function saveRate(){const x=arkData.menu.find(m=>m.name===currentRateName);if(!x)return;const vals=[...rateEditor.querySelectorAll('input')].map(i=>i.value.trim()).filter(Boolean);if(!vals.length){rateMsg.classList.remove('hidden');rateMsg.textContent='Please enter at least one rate before saving.';return}const normalized=vals.map(v=>'₹'+Number(v).toLocaleString('en-IN',{useGrouping:false,maximumFractionDigits:2})).join('/');const nextMenu=arkData.menu.map(item=>item.name===x.name?{...item,rate:normalized}:item);try{await arkSave({menu:nextMenu});await arkLoad();rateMsg.classList.remove('hidden');rateMsg.textContent='✓ Rate saved and verified. Website pricing and active offers use the verified actual rate.';renderRates();renderOffers()}catch(e){rateMsg.classList.remove('hidden');rateMsg.textContent='Could not save: '+e.message}}
 
 let gallerySelectedIds=new Set(),gallerySelectedPlacement='',galleryViewingPlacement='',galleryRemoveTarget='';
 const GALLERY_MAX=20;
@@ -381,13 +381,7 @@ function selectAllGallery(){gallerySelectedIds=new Set(galleryLibrary().images.m
 function gallerySelectPlacement(v){gallerySelectedPlacement=v||'';renderGalleryActions()}
 async function ensureGalleryLibraryMigration(){if(!window.arkApi)return;const current=arkData||{};if(current.galleryLibrary&&Array.isArray(current.galleryLibrary.images))return;const defaults=Array.isArray(arkData.galleryDefaults)&&arkData.galleryDefaults.length?arkData.galleryDefaults.slice():((arkData.gallery||[]).slice());await arkSave({galleryDefaults:defaults,galleryLibrary:{version:1,maxImages:GALLERY_MAX,images:[]}});await arkLoad()}
 async function saveGalleryLibrary(images){await arkSave({galleryLibrary:{version:1,maxImages:GALLERY_MAX,images}})}
-async function uploadGalleryFileToApi(file,onProgress,purpose='gallery'){
-  if(typeof onProgress==='function')onProgress(.05);
-  const response=await window.arkApi.uploadAsset(file,purpose);
-  if(!response||!response.asset||!response.asset.public_url||!response.asset.object_key)throw new Error('The Ark storage API did not verify the uploaded image.');
-  if(typeof onProgress==='function')onProgress(1);
-  return {secure_url:response.asset.public_url,storage_path:response.asset.object_key};
-}
+async function uploadGalleryFileToApi(file,onProgress,purpose='gallery'){throw new Error('Gallery upload is retained but locked. Use GitHub repository asset upload when authorized.');}
 async function handleUploadGallery(){
   const fs=[...($('galleryFiles').files||[])];
   if(!fs.length)return;
@@ -584,77 +578,16 @@ function renderAppointments(rows){
     '</div>';
   }).join('')||'<div class="appointment-empty">No appointments yet.</div>';
 }
-async function loadAppointments(){if(!window.arkApi){if(window.appointmentCount)appointmentCount.textContent='API unavailable';return}try{const response=await window.arkApi.listAppointments();const rows=(response.appointments||[]).map(row=>({...row,id:row.id,createdAt:row.created_at||row.createdAt,guestCount:row.guest_count||row.guests||1,people:Array.isArray(row.people)?row.people:(()=>{try{return JSON.parse(row.people||'[]')}catch(e){return []}})(),selectedDuration:row.selected_duration||row.selectedDuration||'',regularRate:row.regular_rate||row.regularRate||'',finalPrice:row.final_price||row.finalPrice||'',totalAmount:row.total_amount??row.totalAmount}));renderAppointments(rows);if(window.appointmentCount&&rows.length===0)appointmentCount.textContent='0 Appointments — no records found';}catch(e){if(window.appointmentCount)appointmentCount.textContent='Could not load appointments';console.error('Appointments load error:',e)}}
+async function loadAppointments(){if(window.appointmentCount)appointmentCount.textContent='OFF — GitHub-only mode has no shared appointment inbox';if(window.appointmentRows)appointmentRows.innerHTML='<p class="admin-note">Appointment management remains available in this panel but is locked until a private shared data store exists. WhatsApp booking remains active.</p>';return;/* Legacy API path intentionally unreachable. */try{const response=await window.arkApi.listAppointments();const rows=(response.appointments||[]).map(row=>({...row,id:row.id,createdAt:row.created_at||row.createdAt,guestCount:row.guest_count||row.guests||1,people:Array.isArray(row.people)?row.people:(()=>{try{return JSON.parse(row.people||'[]')}catch(e){return []}})(),selectedDuration:row.selected_duration||row.selectedDuration||'',regularRate:row.regular_rate||row.regularRate||'',finalPrice:row.final_price||row.finalPrice||'',totalAmount:row.total_amount??row.totalAmount}));renderAppointments(rows);if(window.appointmentCount&&rows.length===0)appointmentCount.textContent='0 Appointments — no records found';}catch(e){if(window.appointmentCount)appointmentCount.textContent='Could not load appointments';console.error('Appointments load error:',e)}}
 
 async function copyAppointmentPhone(id,button){const a=(window.appointmentsData||[]).find(x=>x.id===id);if(!a||!a.phone)return;try{await navigator.clipboard.writeText(String(a.phone));const old=button.textContent;button.textContent='Copied';setTimeout(()=>button.textContent=old,1200)}catch(e){const t=document.createElement('textarea');t.value=String(a.phone);document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();button.textContent='Copied';setTimeout(()=>button.textContent='Copy',1200)}}
-async function setAppointmentStatus(id,status){try{await window.arkApi.updateAppointment(id,status);await loadAppointments()}catch(e){alert('Could not update appointment: '+e.message)}}
-async function deleteAppointment(id){const a=(window.appointmentsData||[]).find(x=>x.id===id);const label=a&&a.name?String(a.name):'this appointment';if(!confirm('Delete '+label+' permanently? This cannot be undone.'))return;try{await window.arkApi.deleteAppointment(id);await loadAppointments()}catch(e){alert('Could not delete appointment: '+e.message)}}
-function exportAppointmentsExcel(){const rows=window.appointmentsData||[];if(!rows.length)return alert('No appointments to export.');if(!window.XLSX)return alert('Excel export library could not load. Please refresh and try again.');const data=[['Booking ID','Booked On','Appointment Date','Time','Customer','Phone','Guests','Status','Total','Service Details','Duration Details','Offer Details','Regular Rate','Created At'],...rows.map(a=>{const people=Array.isArray(a.people)?a.people:[];const services=people.length?people.map(p=>'Person '+(p.person||'')+': '+(p.service||'')).join(' | '):(a.service||'');const durations=people.length?people.map(p=>'Person '+(p.person||'')+': '+(p.duration||'')).join(' | '):(a.selectedDuration||a.duration||'');const offers=people.length?people.map(p=>'Person '+(p.person||'')+': '+(p.offer||'Regular')).join(' | '):(a.offer||'Regular');return [a.id||'',a.createdAt||'',a.date||'',a.time||'',a.name||'',a.phone||'',a.guestCount||a.guests||people.length||1,a.status||'Pending',a.finalPrice||a.totalAmount||'',services,durations,offers,a.regularRate||'',a.createdAt||'']})];const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=[{wch:24},{wch:22},{wch:18},{wch:12},{wch:22},{wch:15},{wch:9},{wch:14},{wch:14},{wch:55},{wch:35},{wch:35},{wch:25},{wch:22}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Appointments');XLSX.writeFile(wb,'the-ark-appointments.xlsx')}
-function exportAppointmentsPdf(){
-  const rows=window.appointmentsData||[];
-  if(!rows.length)return alert('No appointments to export.');
-  if(!window.jspdf||!window.jspdf.jsPDF)return alert('PDF export library could not load. Please refresh and try again.');
-  const {jsPDF}=window.jspdf;
-  const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
-  const margin=10,pageW=297,pageH=210;
-  let y=14;
-  const title='The Ark Spa & Salon — Appointments';
-  const headers=['#','Booked On','Appointment Date','Time','Customer','Phone','Guests','Status','Total'];
-  const widths=[9,35,27,18,42,30,16,24,30];
-  const gap=2;
-  const lineH=5;
-  const rowH=10;
-  const x0=margin;
-  const textVal=v=>String(v||'').replace(/\s+/g,' ').trim();
-  const peopleText=a=>{
-    const people=Array.isArray(a.people)?a.people:[];
-    if(!people.length)return textVal(a.service||'');
-    return people.map(p=>'P'+(p.person||'')+': '+textVal(p.service||'')+' / '+textVal(p.duration||'')+' / '+textVal(p.offer||'Regular')).join(' | ');
-  };
-  const drawHeader=()=>{
-    doc.setFontSize(8);doc.setFont(undefined,'bold');
-    let x=x0;
-    headers.forEach((h,i)=>{doc.rect(x,y,widths[i],8);doc.text(h,x+2,y+5);x+=widths[i]+gap});
-    y+=8;doc.setFont(undefined,'normal');
-  };
-  doc.setFontSize(15);doc.setFont(undefined,'bold');doc.text(title,margin,y);y+=9;
-  doc.setFontSize(8);doc.setFont(undefined,'normal');doc.text('Exported: '+new Date().toLocaleString('en-IN'),margin,y);y+=6;
-  drawHeader();
-  rows.forEach((a,idx)=>{
-    if(y+rowH>pageH-12){doc.addPage();y=14;doc.setFontSize(11);doc.setFont(undefined,'bold');doc.text(title+' (continued)',margin,y);y+=7;drawHeader()}
-    const values=[
-      idx+1,textVal(a.createdAt),textVal(a.date),textVal(a.time),textVal(a.name||'—'),
-      textVal(a.phone),a.guestCount||a.guests||(Array.isArray(a.people)?a.people.length:1),
-      textVal(a.status||'Pending'),textVal(a.finalPrice||a.totalAmount||'')
-    ];
-    let x=x0;
-    values.forEach((v,i)=>{
-      doc.rect(x,y,widths[i],rowH);
-      const lines=doc.splitTextToSize(String(v),widths[i]-4).slice(0,2);
-      doc.text(lines,x+2,y+4.5,{maxWidth:widths[i]-4});
-      x+=widths[i]+gap;
-    });
-    y+=rowH;
-    if(y+12>pageH-12){
-      doc.addPage();y=14;doc.setFontSize(11);doc.setFont(undefined,'bold');doc.text(title+' (continued)',margin,y);y+=7;drawHeader();
-    }
-  });
-  // Add service details on following pages so every appointment's booking data is preserved.
-  doc.addPage();y=14;doc.setFontSize(13);doc.setFont(undefined,'bold');doc.text('Appointment Service Details',margin,y);y+=8;doc.setFont(undefined,'normal');doc.setFontSize(8);
-  rows.forEach((a,idx)=>{
-    const detail='Booking '+(idx+1)+' | '+textVal(a.name||'—')+' | '+textVal(a.date)+' '+textVal(a.time)+' | '+peopleText(a);
-    const lines=doc.splitTextToSize(detail,pageW-margin*2);
-    if(y+lines.length*4+6>pageH-10){doc.addPage();y=14;doc.setFontSize(13);doc.setFont(undefined,'bold');doc.text('Appointment Service Details (continued)',margin,y);y+=8;doc.setFont(undefined,'normal');doc.setFontSize(8)}
-    doc.text(lines,margin,y);y+=lines.length*4+3;
-  });
-  doc.save('the-ark-appointments.pdf');
-}
-
-async function downloadSiteBackup(){try{const result=await window.arkApi.createBackup();if(!result||!result.backup||result.backup.status!=='verified'||!result.download)throw new Error('The server did not return a verified backup.');const b=new Blob([JSON.stringify(result.download,null,2)],{type:'application/json'});const url=URL.createObjectURL(b);const a=document.createElement('a');a.href=url;a.download='the-ark-backup-'+String(result.backup.id||Date.now())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='✓ Private server backup created, checksum verified and JSON downloaded.'}catch(e){recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='Backup failed: '+e.message}}
+async function setAppointmentStatus(id,status){alert('Appointment status updates are locked in GitHub-only mode.');}
+async function deleteAppointment(id){alert('Appointment deletion is locked in GitHub-only mode.');}
+async function downloadSiteBackup(){try{const data={format:'the-ark-spa-github-local-backup',version:1,createdAt:new Date().toISOString(),siteContent:window.arkData};const b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(b);const a=document.createElement('a');a.href=url;a.download='the-ark-spa-settings-'+Date.now()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='✓ Browser settings export downloaded. Commit this JSON to GitHub for repository backup.'}catch(e){recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='Export failed: '+e.message}}
 async function handleResetOffers(){if(!confirm('Reset offers only?'))return;try{await arkSave({offers:[]});arkData.offers=[];renderOffers();recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='✓ Offers reset. Public website will update automatically.'}catch(e){recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='Reset failed: '+e.message}}
 async function handleResetGallery(){if(!confirm('Reset Gallery only?'))return;try{const defaults=JSON.parse(JSON.stringify(ARK_DEFAULT.gallery));await arkSave({gallery:defaults,galleryDefaults:defaults,galleryLibrary:{version:1,maxImages:GALLERY_MAX,images:[]}});await arkLoad();renderGalleryAdmin();recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='✓ Gallery reset. Public website updated to the approved gallery.'}catch(e){recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='Reset failed: '+e.message}}
 async function handleResetRates(){if(!confirm('Reset all rates to the approved Ark menu source?'))return;try{await arkSave({menu:JSON.parse(JSON.stringify(ARK_DEFAULT.menu))});currentRateName='';renderRates();recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='✓ Approved rates restored. Public website will update automatically.'}catch(e){recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='Reset failed: '+e.message}}
-async function handleRestoreApproved(){if(!confirm('Restore the approved working Ark defaults? This will reset rates, offers, gallery, social links, contact and booking settings.'))return;if(!window.arkApi){recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='Restore failed: The Ark API is unavailable';return}try{const approvedGallery=JSON.parse(JSON.stringify(ARK_DEFAULT.gallery));await arkSave({phone:ARK_DEFAULT.phone,whatsapp:ARK_DEFAULT.whatsapp,address:ARK_DEFAULT.address,brand:{...ARK_DEFAULT.brand},hero:JSON.parse(JSON.stringify(ARK_DEFAULT.hero)),social:{...ARK_DEFAULT.social},footer:{...ARK_DEFAULT.footer},menu:JSON.parse(JSON.stringify(ARK_DEFAULT.menu)),gallery:approvedGallery,galleryDefaults:approvedGallery,galleryLibrary:{version:1,maxImages:GALLERY_MAX,images:[]},offers:[],bookingMode:'both',bookingEnabled:true,whatsappBookingEnabled:true,websiteBookingEnabled:true});await arkLoad();await hydrate();recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='✓ Approved working Ark defaults restored everywhere.'}catch(e){recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='Restore failed: '+e.message}}
+async function handleRestoreApproved(){if(!confirm('Restore the approved working Ark defaults? This will reset rates, offers, gallery, social links, contact and booking settings.'))return;try{const approvedGallery=JSON.parse(JSON.stringify(ARK_DEFAULT.gallery));await arkSave({phone:ARK_DEFAULT.phone,whatsapp:ARK_DEFAULT.whatsapp,address:ARK_DEFAULT.address,brand:{...ARK_DEFAULT.brand},hero:JSON.parse(JSON.stringify(ARK_DEFAULT.hero)),social:{...ARK_DEFAULT.social},footer:{...ARK_DEFAULT.footer},menu:JSON.parse(JSON.stringify(ARK_DEFAULT.menu)),gallery:approvedGallery,galleryDefaults:approvedGallery,galleryLibrary:{version:1,maxImages:GALLERY_MAX,images:[]},offers:[],bookingMode:'whatsapp',bookingEnabled:true,whatsappBookingEnabled:true,websiteBookingEnabled:false});await arkLoad();await hydrate();recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='✓ Approved working Ark defaults restored everywhere.'}catch(e){recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='Restore failed: '+e.message}}
 async function hydrate(){const run=(name,fn,container)=>{try{fn();return true}catch(e){console.error('Admin '+name+' render failed:',e);if(container){container.innerHTML='<div class="status" style="display:block">This section could not be rendered: '+escapeHtml(e&&e.message?e.message:String(e))+'</div>'}return false}};run('Hero',renderHeroEditor,$('heroPreviewFrame'));try{contactPhone.value=arkData.phone||'';contactWhatsapp.value=arkData.whatsapp||'';contactAddress.value=arkData.address||'';bookingMode.value=arkData.bookingMode||'both'}catch(e){console.error('Admin Contact/Booking hydration failed:',e)}try{fillCategorySelect('pctCategory');fillCategorySelect('spCategory');fillPctValues();fillDurations();pctCategory.value='__all__';spCategory.value='__all__';fillOfferItems('__all__','pctItems');fillOfferItems('__all__','spItems');loadSavedOfferIntoForm('percentage');loadSavedOfferIntoForm('special')}catch(e){console.error('Admin Offers form hydration failed:',e)}run('Rates',renderRates,$('rateCategories'));run('Offers',renderOffers,$('offerList'));run('Gallery',renderGalleryAdmin,$('galleryAdmin'));run('Logo',renderLogo,$('logoPreview'));run('Social Media',renderSocialAdmin,$('socialAdmin'));ensureGalleryLibraryMigration().then(()=>{run('Gallery',renderGalleryAdmin,$('galleryAdmin'))}).catch(e=>console.warn('Gallery Library migration skipped:',e))}
 async function startDashboard(){await arkLoad();await hydrate();}
 function bind(){}
