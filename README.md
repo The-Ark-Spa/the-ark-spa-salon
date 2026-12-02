@@ -1,22 +1,19 @@
-# The Ark Spa & Salon — Standalone Rebuild
+# The Ark Spa & Salon — GitHub-only standalone rebuild
 
-The public website and Admin Panel are being rebuilt from the approved reference repository. The original visual design, content model, settings and controls are to be retained; features requiring shared persistence or secure server-side access remain visible but locked until their storage/authentication path is configured.
+This repository is the only target for the new website and Admin Panel. The original repository and existing live website are reference-only and must not be modified.
 
-## GitHub-backed content
+## GitHub-backed baseline
+- `data/site-content.json` contains the published website content/configuration baseline.
+- `app.js` loads that published JSON when the browser has no local override.
+- Git commit history versions the published files and allows repository rollback.
+- Static GitHub Pages cannot commit edits into this repository from public browser code without a GitHub authorization mechanism. No private key or access token is embedded in the site.
 
-- `data/site-content.json` is the published baseline for website content and configuration.
-- The site reads this file from the published repository when there is no browser-local override.
-- GitHub commit history provides versioning and rollback for published content, settings and static assets.
-- Admin edits are currently saved only in the current browser. Exported JSON can be reviewed and committed to this repository to publish a new shared baseline.
-- A static GitHub Pages site cannot safely write to its own repository from a public browser. Never place a GitHub token or private key in frontend files.
+## Admin access and storage limitations
+- First login lets the owner set a password locally in that browser. Only a salted PBKDF2 hash is stored in that browser's local storage; the password itself is not committed.
+- This is a local convenience gate, **not server-side security**. It can be bypassed by someone who can inspect or modify the public client code or browser storage. Do not treat it as protection for confidential data.
+- Admin changes are currently browser-local until exported and committed to GitHub. They are not automatically published to all visitors/devices.
+- WhatsApp booking is active. Website appointment submission is retained in the UI but locked OFF.
+- Shared appointment inbox, cross-device sync, automatic GitHub commits, and persistent shared image uploads remain visibly unavailable rather than reporting fake success.
 
-## Current boundaries
-
-- WhatsApp booking remains active.
-- Website appointment submission remains OFF until shared storage and secure processing are configured.
-- Appointment inbox, shared uploads, cross-device sync, secure admin sessions and automatic repository writes must not display fake success while their required infrastructure is absent.
-- Browser-local saves are not shared with other devices or visitors.
-
-## Artwork
-
-Original image assets still need to be copied into this repository's `assets/` directory before all artwork references can be made repository-local.
+## Original assets
+The original image assets are still referenced from the reference repository where binary transfer is unavailable through the current GitHub text-file connector. Move them into this repository's `assets/` folder before treating this rebuild as self-contained.
