@@ -232,4 +232,5 @@
     const m=document.createElement('div');m.className='modal show';m.innerHTML=`<div class="modal-box booking-choice"><button class="close">×</button><div class="choice-logo"><img src="${escapeAttr(arkData.brand.logoUrl||DEFAULT.brand.logoUrl)}" alt="The Ark logo"></div><h3>Book Your Appointment</h3><p>Choose how you would like to book.</p><div class="choice-grid"><button class="choice-card" data-choice="website"><span>📅</span><b>Website Appointment</b></button><button class="choice-card" data-choice="wa"><span>💬</span><b>WhatsApp Appointment</b></button></div></div>`;
     m.querySelector('.close').onclick=()=>m.remove();m.addEventListener('click',e=>{const c=e.target.closest('[data-choice]');if(!c)return;if(c.dataset.choice==='website'){alert('Website appointment submission is currently OFF. Please use WhatsApp booking.');return;}m.remove();wa(window.WA_BOOKING_MESSAGE)});document.body.appendChild(m);
   };
+  window.ARK_DEFAULT=DEFAULT;
 })();
