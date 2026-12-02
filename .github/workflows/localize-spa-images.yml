@@ -1,0 +1,31 @@
+name: Localize spa photography
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/sync-spa-images.sh'
+      - '.github/workflows/localize-spa-images.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  localize-images:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download and verify image assets
+        run: bash scripts/sync-spa-images.sh
+      - name: Commit local images to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/spa-gallery-*.jpg
+          if git diff --cached --quiet; then
+            echo "Local spa images are already current."
+          else
+            git commit -m "Store spa photography in repository assets"
+            git push origin HEAD:main
+          fi
