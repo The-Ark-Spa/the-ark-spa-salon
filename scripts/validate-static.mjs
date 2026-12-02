@@ -5,7 +5,20 @@ import { spawnSync } from 'node:child_process';
 const root = process.cwd();
 const htmlFiles = ['index.html','services.html','gallery.html','offers.html','about.html','contact.html','appointment.html','privacy.html','terms.html','admin.html'];
 const jsFiles = ['app.js','admin-local-auth.js','admin-login-popup.js','admin-shell-controller.js'];
+const cssFiles = ['style.css','admin-v2.css','admin-rebuild.css'];
 const failures = [];
+const existsLocal = (reference, owner) => {
+  if (!reference || reference.includes('${') || /^(?:[a-z]+:|\/\/|#)/i.test(reference)) return;
+  let clean = reference.split(/[?#]/, 1)[0];
+  try { clean = decodeURIComponent(clean); } catch {}
+  if (!clean) return;
+  const resolved = path.resolve(root, path.dirname(owner), clean);
+  if (!resolved.startsWith(root + path.sep) && resolved !== root) {
+    failures.push(owner + ': path escapes site root: ' + reference);
+  } else if (!fs.existsSync(resolved)) {
+    failures.push(owner + ': missing local reference: ' + reference);
+  }
+};
 
 for (const file of htmlFiles) {
   const full = path.join(root, file);
@@ -17,6 +30,9 @@ for (const file of htmlFiles) {
     fs.writeFileSync(temp, blocks[i][1]);
     const result = spawnSync(process.execPath, ['--check', temp], { encoding: 'utf8' });
     if (result.status !== 0) failures.push(file + ' inline script ' + (i + 1) + ': ' + (result.stderr || result.stdout).trim());
+  }
+  for (const match of html.matchAll(/\b(?:src|href)=["']([^"']+)["']/gi)) {
+    existsLocal(match[1], file);
   }
 }
 
@@ -30,7 +46,16 @@ for (const file of jsFiles) {
 try { JSON.parse(fs.readFileSync(path.join(root, 'data/site-content.json'), 'utf8')); }
 catch (error) { failures.push('data/site-content.json: ' + error.message); }
 
-const scanFiles = [...htmlFiles, ...jsFiles, 'style.css', 'admin-v2.css', 'admin-rebuild.css'];
+for (const file of cssFiles) {
+  const full = path.join(root, file);
+  if (!fs.existsSync(full)) { failures.push('Missing ' + file); continue; }
+  const css = fs.readFileSync(full, 'utf8');
+  for (const match of css.matchAll(/url\(\s*(['"]?)(.*?)\1\s*\)/gi)) {
+    existsLocal(match[2], file);
+  }
+}
+
+const scanFiles = [...htmlFiles, ...jsFiles, ...cssFiles];
 for (const file of scanFiles) {
   const full = path.join(root, file);
   if (!fs.existsSync(full)) continue;
@@ -38,9 +63,20 @@ for (const file of scanFiles) {
   if (/supabase|cloudflare|workers\.dev|arkApi/i.test(source)) failures.push(file + ': external-backend reference found');
 }
 
+const admin = fs.readFileSync(path.join(root, 'admin.html'), 'utf8');
+const controller = fs.readFileSync(path.join(root, 'admin-shell-controller.js'), 'utf8');
+if (!admin.includes('id="restoreBackupFile"') || !admin.includes('id="restoreBackupBtn"') || !admin.includes('function restoreSiteBackup')) {
+  failures.push('Admin backup restore UI or handler is missing');
+}
+if (!controller.includes('restoreBackupBtn')) failures.push('Admin backup restore control is not wired');
+const siteData = JSON.parse(fs.readFileSync(path.join(root, 'data/site-content.json'), 'utf8'));
+if (siteData.bookingMode !== 'whatsapp' || siteData.websiteAppointmentsEnabled !== false) {
+  failures.push('Booking policy mismatch: WhatsApp must be ON and website appointments OFF');
+}
+
 try { fs.unlinkSync(path.join(root, '.syntax-check-temp.cjs')); } catch {}
 if (failures.length) {
   console.error(failures.join('\n'));
   process.exit(1);
 }
-console.log('PASS: inline JavaScript, standalone scripts, JSON and GitHub-only source scan.');
+console.log('PASS: scripts, inline JavaScript, JSON, local references, Admin restore wiring, booking policy and GitHub-only source scan.');
