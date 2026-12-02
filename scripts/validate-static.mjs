@@ -77,17 +77,17 @@ if (!Array.isArray(siteData.gallery) || siteData.gallery.length === 0) {
   failures.push('Site gallery is missing');
 } else {
   for (const image of siteData.gallery) {
-    if (/^https?:\\/\\//i.test(image)) failures.push('Gallery image is not repository-local: ' + image);
+    if (/^https?:\/\//i.test(image)) failures.push('Gallery image is not repository-local: ' + image);
     else if (!fs.existsSync(path.resolve(root, image))) failures.push('Missing gallery image asset: ' + image);
   }
 }
 for (const file of ['index.html','app.js','data/site-content.json']) {
   const source = fs.readFileSync(path.join(root, file), 'utf8');
-  if (/images\\.unsplash\\.com/i.test(source)) failures.push(file + ': remote Unsplash image reference remains');
+  if (/images\.unsplash\.com/i.test(source)) failures.push(file + ': remote Unsplash image reference remains');
 }
 for (const file of ['index.html','app.js','data/site-content.json']) {
   const source = fs.readFileSync(path.join(root, file), 'utf8');
-  for (const match of source.matchAll(/assets\\/[A-Za-z0-9._-]+\\.(?:jpg|jpeg|png|webp|svg)/gi)) {
+  for (const match of source.matchAll(/assets\/[A-Za-z0-9._-]+\.(?:jpg|jpeg|png|webp|svg)/gi)) {
     if (!fs.existsSync(path.join(root, match[0]))) failures.push(file + ': missing referenced asset: ' + match[0]);
   }
 }
