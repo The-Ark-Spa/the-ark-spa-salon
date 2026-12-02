@@ -29,11 +29,11 @@
       {category:'Scrubbed Therapy',name:'Body Polishing & Therapy',description:'A body polish is a popular body treatment that exfoliates and hydrates your skin, leaving it smooth and soft. The best way to think about a body polish is that it is a treatment for the body. In a spa, the body polish is followed by a shower and body lotion. It should not be confused with a massage which targets the muscles.',duration:'60/90 minutes',rate:'₹3599/4599'}
     ],
     gallery:[
-      'https://images.unsplash.com/photo-1544161515-4ab6ce6db874?auto=format&fit=crop&w=1400&q=90',
-      'https://images.unsplash.com/photo-1519823551278-64ac92734fb1?auto=format&fit=crop&w=1400&q=90',
-      'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1400&q=90',
-      'https://images.unsplash.com/photo-1600334089648-b0d9d3028eb2?auto=format&fit=crop&w=1400&q=90',
-      'https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&w=1400&q=90'
+      'assets/spa-gallery-01.jpg',
+      'assets/spa-gallery-04.jpg',
+      'assets/spa-gallery-05.jpg',
+      'assets/spa-gallery-06.jpg',
+      'assets/spa-gallery-03.jpg'
     ],
     offers:[]
   };
