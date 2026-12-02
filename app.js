@@ -102,7 +102,7 @@
     };
   }
 
-  window.arkLoad=async function(){try{const s=localStorage.getItem('ark_site_content_v1');if(s)window.arkData=merge(JSON.parse(s));else window.arkData=merge(window.arkData||{});}catch(e){window.arkData=merge(window.arkData||{});}return window.arkData;};window.arkSave=async function(patch){const next={...(window.arkData||{}),...patch};localStorage.setItem('ark_site_content_v1',JSON.stringify(next));window.arkData=merge(next);return window.arkData;};const {error}=await window.supabaseClient.from('site_content').update({data:next,updated_at:new Date().toISOString()}).eq('id',true);if(error)throw error;window.arkData=merge(next);return window.arkData;};
+  window.arkLoad=async function(){try{const s=localStorage.getItem('ark_site_content_v1');if(s)window.arkData=merge(JSON.parse(s));else window.arkData=merge(window.arkData||{});}catch(e){window.arkData=merge(window.arkData||{});}return window.arkData;};window.arkSave=async function(patch){const next={...(window.arkData||{}),...patch};localStorage.setItem('ark_site_content_v1',JSON.stringify(next));window.arkData=merge(next);return window.arkData;};
     window.escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   window.escapeAttr=s=>escapeHtml(s).replace(/`/g,'&#96;');
   window.formatMoney=n=>'₹'+Number(n||0).toLocaleString('en-IN',{useGrouping:false,maximumFractionDigits:2});
