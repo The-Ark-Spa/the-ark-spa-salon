@@ -77,7 +77,7 @@ private val ArkMuted = Color(0xFFB8C9BE)
 private const val ArkLogoUrl =
     "https://raw.githubusercontent.com/The-Ark-Spa/the-ark-spa-salon/main/assets/ark-logo-reference.png"
 private const val ArkBuddhaHeroUrl =
-    "https://raw.githubusercontent.com/The-Ark-Spa/the-ark-spa-salon/main/assets/ark-buddha-hero-wide.jpg"
+    "https://raw.githubusercontent.com/The-Ark-Spa/the-ark-spa-salon/main/assets/file_00000000ea10820ebfc1debc0d55e022.png"
 
 class MainActivity : FragmentActivity() {
     private lateinit var bindingStore: DeviceBindingStore
