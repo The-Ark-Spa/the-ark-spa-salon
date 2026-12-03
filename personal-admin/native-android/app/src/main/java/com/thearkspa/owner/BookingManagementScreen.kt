@@ -89,7 +89,12 @@ internal fun BookingManagementScreen() {
         Text("Booking management", color = BookingGreen, fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
         Text("Booking controls and appointment tools will be managed here, separately from website content editing.", color = BookingMuted, fontSize = 12.sp)
 
-        Card(colors = CardDefaults.cardColors(containerColor = BookingCard)) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = BookingCard),
+            shape = MaterialTheme.shapes.large,
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x59C99A3A)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
+        ) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("CURRENT BOOKING MODE", color = BookingGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Text(bookingMode.uppercase(), color = BookingGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -108,7 +113,12 @@ internal fun BookingManagementScreen() {
             }
         }
 
-        Card(colors = CardDefaults.cardColors(containerColor = BookingCard)) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = BookingCard),
+            shape = MaterialTheme.shapes.large,
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x59C99A3A)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
+        ) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("APPOINTMENT INBOX", color = BookingGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Text("Appointment list, status updates, viewing, copy and export", color = BookingGreen, fontWeight = FontWeight.SemiBold)
