@@ -346,7 +346,7 @@ private fun ArkOwnerApp() {
     )
     MaterialTheme {
         Scaffold(
-            containerColor = ArkDeep,
+            containerColor = ArkCream,
             bottomBar = {
                 NavigationBar(containerColor = Color(0xFF05291E), contentColor = ArkCream) {
                     tabs.forEachIndexed { index, label ->
@@ -362,7 +362,7 @@ private fun ArkOwnerApp() {
         ) { insets ->
             Surface(
                 modifier = Modifier.fillMaxSize().padding(insets),
-                color = ArkDeep
+                color = ArkCream
             ) {
                 when (selectedTab) {
                     0 -> HomeScreen(onModuleClick = { module ->
@@ -585,19 +585,19 @@ private fun HomeScreen(onModuleClick: (String) -> Unit) {
 @Composable
 private fun PlaceholderScreen(title: String, description: String) {
     Column(
-        modifier = Modifier.fillMaxSize().background(ArkDeep).padding(22.dp),
+        modifier = Modifier.fillMaxSize().background(ArkCream).padding(22.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             title,
-            color = ArkLightGold,
+            color = ArkDeep,
             fontSize = 23.sp,
             fontFamily = FontFamily.Serif,
             fontWeight = FontWeight.SemiBold
         )
         Spacer(Modifier.height(10.dp))
-        Text(description, color = ArkCream, fontSize = 13.sp, lineHeight = 20.sp)
+        Text(description, color = ArkDeep, fontSize = 13.sp, lineHeight = 20.sp)
         Spacer(Modifier.height(16.dp))
         Text(
             "FEATURE INTEGRATION PENDING",
