@@ -28,13 +28,27 @@ class WebsiteSafetyRulesTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun rejectsMissingRequiredField() {
-        validWebsite().remove("hero")
         WebsiteSafetyRules.validateWebsiteContent(validWebsite().apply { remove("hero") })
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun rejectsNonArrayMenu() {
         WebsiteSafetyRules.validateWebsiteContent(validWebsite().put("menu", JSONObject()))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsMenuEntriesWithoutServiceObjects() {
+        WebsiteSafetyRules.validateWebsiteContent(validWebsite().put("menu", JSONArray().put("bad-entry")))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsBrandWithWrongType() {
+        WebsiteSafetyRules.validateWebsiteContent(validWebsite().put("brand", "not-an-object"))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsGalleryEntriesThatAreNotImagePaths() {
+        WebsiteSafetyRules.validateWebsiteContent(validWebsite().put("gallery", JSONArray().put(JSONObject())))
     }
 
     @Test(expected = IllegalArgumentException::class)
