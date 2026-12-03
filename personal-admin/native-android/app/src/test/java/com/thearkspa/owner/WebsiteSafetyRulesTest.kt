@@ -26,6 +26,18 @@ class WebsiteSafetyRulesTest {
         WebsiteSafetyRules.validateWebsiteContent(validWebsite())
     }
 
+    @Test
+    fun acceptsExistingServiceAndGalleryEntryShapes() {
+        val data = validWebsite()
+            .put("menu", JSONArray().put(JSONObject()
+                .put("name", "Deep Tissue Massage")
+                .put("category", "Full Body Massage")
+                .put("duration", "60/90 minutes")
+                .put("rate", "₹3499/4499")))
+            .put("gallery", JSONArray().put("assets/spa-gallery-01.jpg"))
+        WebsiteSafetyRules.validateWebsiteContent(data)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsMissingRequiredField() {
         WebsiteSafetyRules.validateWebsiteContent(validWebsite().apply { remove("hero") })
