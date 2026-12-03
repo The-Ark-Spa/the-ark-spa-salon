@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -46,11 +47,11 @@ internal fun BookingManagementScreen() {
     val vault = remember { GitHubTokenVault(context.applicationContext) }
     val repository = remember { GitHubWebsiteRepository() }
     val scope = rememberCoroutineScope()
-    var bookingMode by remember { mutableStateOf("Not loaded") }
-    var whatsappEnabled by remember { mutableStateOf(false) }
-    var websiteAppointmentsEnabled by remember { mutableStateOf(false) }
+    var bookingMode by rememberSaveable { mutableStateOf("Not loaded") }
+    var whatsappEnabled by rememberSaveable { mutableStateOf(false) }
+    var websiteAppointmentsEnabled by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("Load the latest booking settings from the repository.") }
+    var status by rememberSaveable { mutableStateOf("Load the latest booking settings from the repository.") }
 
     fun refresh() {
         val token = vault.read()
