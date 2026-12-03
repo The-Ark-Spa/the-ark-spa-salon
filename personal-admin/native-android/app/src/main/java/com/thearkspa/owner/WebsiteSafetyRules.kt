@@ -28,6 +28,23 @@ internal object WebsiteSafetyRules {
         listOf("menu", "offers", "gallery").forEach { key ->
             require(data.opt(key) is JSONArray) { "Website field must remain an array: $key" }
         }
+        require(data.optJSONObject("brand") != null) { "Website brand must be an object." }
+        require(data.optJSONObject("hero") != null) { "Website hero must be an object." }
+        require(data.optString("bookingMode").isNotBlank()) { "Website booking mode is missing." }
+
+        val menu = data.getJSONArray("menu")
+        for (index in 0 until menu.length()) {
+            val service = menu.optJSONObject(index)
+                ?: throw IllegalArgumentException("Menu entries must be valid service objects.")
+            require(service.optString("name").isNotBlank()) { "Menu service name is missing." }
+            require(service.optString("category").isNotBlank()) { "Menu service category is missing." }
+        }
+        val gallery = data.getJSONArray("gallery")
+        for (index in 0 until gallery.length()) {
+            require(gallery.opt(index) is String && gallery.optString(index).isNotBlank()) {
+                "Gallery entries must be non-empty image paths or URLs."
+            }
+        }
 
         listOf("phone", "whatsapp").forEach { key ->
             val number = data.optString(key, "")
