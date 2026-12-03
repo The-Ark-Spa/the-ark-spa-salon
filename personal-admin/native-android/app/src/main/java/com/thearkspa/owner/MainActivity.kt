@@ -367,10 +367,7 @@ private fun ArkOwnerApp() {
                 when (selectedTab) {
                     0 -> WebsitePreviewScreen()
                     1 -> WebsiteIntegrationScreen(initialSection = manageSection)
-                    2 -> PlaceholderScreen(
-                        "Appointments",
-                        "Appointment management is being prepared. The current website booking state remains unchanged and OFF."
-                    )
+                    2 -> BookingManagementScreen()
                     else -> BackupRestoreScreen()
                 }
             }
