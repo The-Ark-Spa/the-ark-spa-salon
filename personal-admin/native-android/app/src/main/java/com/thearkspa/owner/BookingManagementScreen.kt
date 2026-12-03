@@ -60,7 +60,7 @@ private val bookingModeOptions = listOf(
     BookingModeOption("both", "Both — Website + WhatsApp", "Show both booking methods.", true, true),
     BookingModeOption("whatsapp", "WhatsApp Only", "Keep booking through WhatsApp.", true, false),
     BookingModeOption("website", "Website Only", "Use the website appointment flow only.", false, true),
-    BookingModeOption("off", "Off", "Disable both booking methods.", false, false)
+    BookingModeOption("none", "Off", "Disable both booking methods.", false, false)
 )
 
 @Composable
@@ -89,11 +89,16 @@ internal fun BookingManagementScreen() {
             try {
                 val snapshot = withContext(Dispatchers.IO) { repository.read(token) }
                 val data = JSONObject(snapshot.content)
-                val mode = when {
-                    data.optBoolean("bookingEnabled", false) && (data.optBoolean("websiteAppointmentsEnabled", false) || data.optBoolean("websiteBookingEnabled", false)) -> "both"
-                    data.optBoolean("bookingEnabled", false) -> "whatsapp"
-                    data.optBoolean("websiteAppointmentsEnabled", false) || data.optBoolean("websiteBookingEnabled", false) -> "website"
-                    else -> "off"
+                val storedMode = data.optString("bookingMode")
+                val mode = when (storedMode) {
+                    "both", "whatsapp", "website", "none" -> storedMode
+                    "off" -> "none"
+                    else -> when {
+                        data.optBoolean("bookingEnabled", false) && (data.optBoolean("websiteAppointmentsEnabled", false) || data.optBoolean("websiteBookingEnabled", false)) -> "both"
+                        data.optBoolean("bookingEnabled", false) -> "whatsapp"
+                        data.optBoolean("websiteAppointmentsEnabled", false) || data.optBoolean("websiteBookingEnabled", false) -> "website"
+                        else -> "none"
+                    }
                 }
                 selectedMode = mode
                 savedMode = mode
@@ -121,6 +126,7 @@ internal fun BookingManagementScreen() {
                 val data = JSONObject(loadedContent)
                     .put("bookingMode", option.id)
                     .put("bookingEnabled", option.whatsapp)
+                    .put("whatsappBookingEnabled", option.whatsapp)
                     .put("websiteAppointmentsEnabled", option.website)
                     .put("websiteBookingEnabled", option.website)
                 val result = withContext(Dispatchers.IO) {
