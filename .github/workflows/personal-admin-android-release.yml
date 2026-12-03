@@ -63,7 +63,7 @@ jobs:
 
       - name: Verify decoded keystore matches the local signing file
         env:
-          EXPECTED_KEYSTORE_SHA256: aa7c5270c6085e0313c1391c36caf0874508ab05733d6fd6737546e3c7a66f1f
+          EXPECTED_KEYSTORE_SHA256: 3cc18abed2bebe59dba5c6e23b10a560d73b446a826ce2155407392eaf5c7cc3
         run: |
           set -euo pipefail
           ACTUAL_KEYSTORE_SHA256="$(sha256sum "$RUNNER_TEMP/the-ark-spa-release.jks" | awk '{print $1}')"
