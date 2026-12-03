@@ -51,3 +51,25 @@ No feature is presented as functional until its real data flow and failure paths
 
 ## Automated verification
 The repository workflow `.github/workflows/personal-admin-android.yml` runs Android lint, unit tests and a debug APK build when this project changes. The generated APK is uploaded as a short-lived workflow artifact. A successful GitHub Pages deployment is not evidence that the Android app compiles.
+
+
+## Step 6 — GitHub-only website integration
+
+The Manage tab now connects directly to this repository's GitHub Contents API:
+- Repository: `The-Ark-Spa/the-ark-spa-salon`
+- Branch: `main`
+- Only writable file: `data/site-content.json`
+- Reads the latest JSON and its Git blob SHA before editing.
+- Publishing requires a separate confirmation and sends the expected SHA. A stale edit is rejected by GitHub instead of overwriting a newer change.
+- The publisher validates required website data fields and array types before sending the update.
+- A successful publish creates a GitHub commit; the existing Pages workflow may then publish the changed content.
+
+### GitHub credential setup
+Create a fine-grained personal access token in GitHub, restrict repository access to `The-Ark-Spa/the-ark-spa-salon`, and grant **Contents: Read and write** only. Save it inside Manage. The app encrypts the token using AES-256-GCM with an Android Keystore key; it is not stored in source code, committed, or included in Android backup. Use **Forget token** to remove it from this device and revoke the token in GitHub when no longer needed.
+
+This is a direct GitHub integration; it adds no Cloudflare, Supabase, Worker, database, or separate server. The GitHub token grants the app the repository permissions configured for that token. Keep it private and use a narrowly scoped, expiring token.
+
+The app does not write to website HTML, CSS, JavaScript, the existing Web Admin, booking configuration, or any other repository file through this integration screen. The native editor is an advanced JSON editor; structured owner-friendly management controls are part of Step 7.
+
+### Verification boundary
+GitHub API operations are implemented, but a real owner token must be configured on the owner's phone to verify authenticated read and publish end-to-end. Automated Android CI verifies compilation, lint, unit tests and APK generation; it cannot prove the owner's GitHub credential works.
