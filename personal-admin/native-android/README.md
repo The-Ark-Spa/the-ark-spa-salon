@@ -5,7 +5,7 @@ This is an isolated native Android application for the single owner of The Ark S
 ## Isolation guarantee
 - App implementation lives under `personal-admin/native-android/`.
 - The public website, existing Web Admin, Worker/API, booking state and their deployment configuration are not modified by the app security work.
-- This app currently does not sign in to or modify website data. Website authorization and app-to-website authorization must be implemented and verified separately in the integration phase.
+- The app connects directly to the GitHub Contents API for this repository. It reads and publishes only `data/site-content.json` after owner confirmation; it does not edit the public website source or existing Web Admin.
 
 ## Current app foundation
 - Android application ID: `com.thearkspa.owner`
@@ -42,10 +42,10 @@ gradle :app:assembleDebug
 The debug APK will be at `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Still deferred
-- Real website/Web Admin integration and remote authorization
-- App management actions for appointments, offers, rates, gallery and content
-- Backup/restore workflows for actual business data
-- Release signing, physical device installation and owner-device verification
+- Step 8: backup, restore and monitoring workflows
+- Step 9: full failure-path, security and device testing
+- Step 10: release signing, APK release and owner-device verification
+- Real owner-token read/publish and physical-phone checks are still required; CI alone cannot prove those device-level flows.
 
 No feature is presented as functional until its real data flow and failure paths are implemented and tested.
 
@@ -73,3 +73,19 @@ The app does not write to website HTML, CSS, JavaScript, the existing Web Admin,
 
 ### Verification boundary
 GitHub API operations are implemented, but a real owner token must be configured on the owner's phone to verify authenticated read and publish end-to-end. Automated Android CI verifies compilation, lint, unit tests and APK generation; it cannot prove the owner's GitHub credential works.
+
+
+## Step 7 — Management modules
+
+The Manage tab now provides structured editors backed by the live repository JSON:
+- **Rates & services:** edits rates and durations for the existing catalogue. Names, categories and descriptions are deliberately read-only because the existing public site's normalization maps only the known catalogue and rate/duration values.
+- **Offers:** create, edit, activate/deactivate and remove the existing `percentage` and `special` offer types using the website's current `scopeType`, `category`, `serviceNames`, `percent`, `rate` and `duration` fields.
+- **Gallery:** update the published gallery URL/path list and its matching `galleryDefaults` / `galleryLibrary.defaults` values.
+- **Hero & brand:** update the logo reference, hero image reference and desktop/mobile crop positions and zoom.
+- **Contact & footer:** update phone, WhatsApp, address, social links and footer text.
+- **Booking safety:** booking mode is displayed read-only; WhatsApp remains active and website appointment submission remains disabled.
+
+Changes remain a draft until the owner confirms publishing. Publishing still writes only `data/site-content.json` with its current Git SHA, so stale updates are rejected. New binary image uploads are not provided because the existing GitHub-only site has no image-upload API; use an image path/URL already present in the repository. Appointment inbox management is not claimed as complete because the current public configuration keeps website appointment submission off.
+
+### Step 7 verification boundary
+The editor uses the existing site's data schema and has no write path to HTML, CSS, JavaScript, Admin Panel source, appointment state or other repository files. CI compilation, lint, unit tests and APK creation must pass before this step is marked build-verified. Authenticated owner-device publishing still needs a real token and phone test.
