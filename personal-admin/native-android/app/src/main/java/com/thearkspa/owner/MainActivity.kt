@@ -74,9 +74,9 @@ private val ArkCream = Color(0xFFFBF6E9)
 private val ArkMuted = Color(0xFFB8C9BE)
 
 private const val ArkLogoUrl =
-    "https://raw.githubusercontent.com/The-Ark-Spa/the-ark-spa/main/assets/ark-logo-reference.png"
+    "https://raw.githubusercontent.com/The-Ark-Spa/the-ark-spa-salon/main/assets/ark-logo-reference.png"
 private const val ArkBuddhaHeroUrl =
-    "https://raw.githubusercontent.com/The-Ark-Spa/the-ark-spa/main/assets/ark-buddha-hero-wide.jpg"
+    "https://raw.githubusercontent.com/The-Ark-Spa/the-ark-spa-salon/main/assets/ark-buddha-hero-wide.jpg"
 
 class MainActivity : FragmentActivity() {
     private lateinit var bindingStore: DeviceBindingStore
@@ -364,17 +364,14 @@ private fun ArkOwnerApp() {
             ) {
                 when (selectedTab) {
                     0 -> HomeScreen()
-                    1 -> PlaceholderScreen(
-                        "Website Management",
-                        "Manage website content, services, rates, offers, hero artwork and gallery from this private owner app. Live publishing will be connected in the integration phase."
-                    )
+                    1 -> WebsiteIntegrationScreen()
                     2 -> PlaceholderScreen(
                         "Appointments",
                         "Appointment management is being prepared. The current website booking state remains unchanged and OFF."
                     )
                     else -> PlaceholderScreen(
                         "Owner Settings",
-                        "This app is bound to this Android installation and protected by your phone's secure screen credential. Access is locked whenever the app moves to the background."
+                        "Owner-only device lock is active. Website connection and the encrypted GitHub token are configured in Manage."
                     )
                 }
             }
