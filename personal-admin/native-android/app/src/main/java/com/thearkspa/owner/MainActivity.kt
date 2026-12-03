@@ -232,7 +232,7 @@ private fun OwnerLockScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF0C563D), ArkDeep, Color(0xFF03170F))
+                    listOf(Color(0xFFFBF6E9), Color(0xFFFFFDF7), Color(0xFFF4EBD8))
                 )
             )
             .padding(26.dp),
@@ -426,19 +426,19 @@ private fun HomeScreen(onModuleClick: (String) -> Unit) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     "THE ARK SPA & SALON",
-                    color = ArkLightGold,
+                    color = ArkDeep,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.8.sp
                 )
                 Text(
                     "Owner Control Centre",
-                    color = ArkCream,
+                    color = ArkDeep,
                     fontSize = 20.sp,
                     fontFamily = FontFamily.Serif,
                     fontWeight = FontWeight.SemiBold
                 )
-                Text("Your private business companion", color = ArkMuted, fontSize = 10.sp)
+                Text("Your private business companion", color = Color(0xFF65716B), fontSize = 10.sp)
             }
             Surface(shape = CircleShape, color = ArkGreen) {
                 Text(
@@ -514,7 +514,7 @@ private fun HomeScreen(onModuleClick: (String) -> Unit) {
         ) {
             Text(
                 "QUICK ACCESS",
-                color = ArkLightGold,
+                color = ArkDeep,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.7.sp
@@ -532,7 +532,7 @@ private fun HomeScreen(onModuleClick: (String) -> Unit) {
                     Card(
                         modifier = Modifier.weight(1f).height(112.dp).clickable { onModuleClick(module.title) },
                         shape = RoundedCornerShape(17.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF0A3023)),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFDF7)),
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                     ) {
                         Column(
@@ -548,11 +548,11 @@ private fun HomeScreen(onModuleClick: (String) -> Unit) {
                             Spacer(Modifier.height(9.dp))
                             Text(
                                 module.title,
-                                color = ArkCream,
+                                color = ArkDeep,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
-                            Text(module.subtitle, color = ArkMuted, fontSize = 9.sp)
+                            Text(module.subtitle, color = Color(0xFF65716B), fontSize = 9.sp)
                         }
                     }
                 }
@@ -562,7 +562,7 @@ private fun HomeScreen(onModuleClick: (String) -> Unit) {
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = Color(0xFF092D20),
+            color = Color(0xFFFFFDF7),
             shape = RoundedCornerShape(14.dp)
         ) {
             Row(
@@ -573,7 +573,7 @@ private fun HomeScreen(onModuleClick: (String) -> Unit) {
                 Surface(color = ArkGold, shape = CircleShape, modifier = Modifier.size(7.dp)) {}
                 Text(
                     "Private owner app · Device protected",
-                    color = ArkMuted,
+                    color = Color(0xFF65716B),
                     fontSize = 10.sp
                 )
             }
