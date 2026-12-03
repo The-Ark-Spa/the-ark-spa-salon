@@ -57,10 +57,10 @@ private data class BookingModeOption(
 )
 
 private val bookingModeOptions = listOf(
-    BookingModeOption("both", "Both — Website + WhatsApp", "Show both booking methods.", true, true),
-    BookingModeOption("whatsapp", "WhatsApp Only", "Keep booking through WhatsApp.", true, false),
-    BookingModeOption("website", "Website Only", "Use the website appointment flow only.", false, true),
-    BookingModeOption("none", "Off", "Disable both booking methods.", false, false)
+    BookingModeOption("both", "Both — Website Form + WhatsApp", "Show the website form; submitting it opens WhatsApp. Requests are not stored in an inbox.", true, true),
+    BookingModeOption("whatsapp", "WhatsApp Only", "Hide the form and open WhatsApp directly.", true, false),
+    BookingModeOption("website", "Website Only", "Not yet a working direct-booking channel: the live page currently falls back to WhatsApp.", false, true),
+    BookingModeOption("none", "Off", "Hide online booking actions.", false, false)
 )
 
 @Composable
@@ -201,12 +201,12 @@ internal fun BookingManagementScreen() {
                 }
                 Text(selected.description, color = BookingMuted, fontSize = 11.sp)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("WhatsApp booking", color = BookingMuted, fontSize = 12.sp)
-                    Text(if (selected.whatsapp) "ON" else "OFF", color = BookingGreen, fontWeight = FontWeight.Bold)
+                    Text("WhatsApp route", color = BookingMuted, fontSize = 12.sp)
+                    Text(if (selectedMode == "none") "OFF" else "AVAILABLE · FALLBACK", color = BookingGreen, fontWeight = FontWeight.Bold)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Website appointments", color = BookingMuted, fontSize = 12.sp)
-                    Text(if (selected.website) "ON" else "OFF", color = if (selected.website) BookingGreen else BookingGold, fontWeight = FontWeight.Bold)
+                    Text("Website appointment submission", color = BookingMuted, fontSize = 12.sp)
+                    Text(when (selectedMode) { "both" -> "FORM → WHATSAPP"; "website" -> "NOT IMPLEMENTED"; else -> "OFF" }, color = if (selectedMode == "website") BookingGold else BookingGreen, fontWeight = FontWeight.Bold)
                 }
                 Button(onClick = { confirmSave = true }, enabled = !busy && selectedMode != savedMode && loadedSha.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
                     Text(if (busy) "Saving…" else "Save booking mode")
