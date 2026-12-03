@@ -89,3 +89,19 @@ Changes remain a draft until the owner confirms publishing. Publishing still wri
 
 ### Step 7 verification boundary
 The editor uses the existing site's data schema and has no write path to HTML, CSS, JavaScript, Admin Panel source, appointment state or other repository files. CI compilation, lint, unit tests and APK creation must pass before this step is marked build-verified. Authenticated owner-device publishing still needs a real token and phone test.
+
+
+## Step 8 — Backup, restore & monitoring
+
+The Settings tab now contains owner-controlled recovery tools:
+- **Create backup:** fetches the latest live `data/site-content.json` from GitHub and exports a versioned JSON file through Android's document picker to a location chosen by the owner.
+- **Restore:** imports only a version-1 Ark Spa backup for this exact repository and file, validates the required content structure, previews the source date, then requires explicit confirmation.
+- Restore fetches the latest remote file immediately before publishing and uses its current Git SHA. A concurrent update is rejected rather than overwritten.
+- Restore preserves the live `bookingMode`, `bookingEnabled`, `websiteAppointmentsEnabled` and `websiteBookingEnabled` values. It cannot turn website appointment submission on or change the active booking mode through a backup restore.
+- **On-demand monitor:** checks authenticated GitHub access, reads and parses the current website JSON, validates the core arrays and displays the last check time and remote content SHA.
+
+Backup files contain website content only. They never include the GitHub token, Android Keystore keys, device-binding data or other app credentials. No scheduled background polling or external uptime service is added; checks run only when the owner taps the button. This preserves the server-free, GitHub-only design.
+
+### Step 8 verification boundary
+
+Automated Android lint, unit tests and APK build must pass for build verification. The owner must still test file export/import on the actual phone and confirm the GitHub token can read and publish. A successful build does not prove Android document-provider behaviour or a real restore.
