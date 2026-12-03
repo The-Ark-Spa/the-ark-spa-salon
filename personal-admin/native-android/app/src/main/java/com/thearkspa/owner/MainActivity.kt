@@ -337,6 +337,7 @@ private fun OwnerLockScreen(
 private fun ArkOwnerApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
     var manageSection by remember { mutableStateOf<String?>(null) }
+    var showOverview by remember { mutableStateOf(false) }
     val tabs = listOf("Home", "Manage", "Bookings", "Settings")
     val icons = listOf(
         Icons.Rounded.Dashboard,
@@ -352,7 +353,7 @@ private fun ArkOwnerApp() {
                     tabs.forEachIndexed { index, label ->
                         NavigationBarItem(
                             selected = selectedTab == index,
-                            onClick = { selectedTab = index },
+                            onClick = { selectedTab = index; if (index == 0) showOverview = false },
                             icon = { Icon(icons[index], contentDescription = label) },
                             label = { Text(label, fontSize = 10.sp) }
                         )
@@ -365,12 +366,12 @@ private fun ArkOwnerApp() {
                 color = ArkCream
             ) {
                 when (selectedTab) {
-                    0 -> HomeScreen(onModuleClick = { module ->
+                    0 -> if (showOverview) OverviewScreen(onBack = { showOverview = false }) else HomeScreen(onModuleClick = { module ->
                         when (module) {
                             "Website" -> { manageSection = null; selectedTab = 1 }
                             "Offers" -> { manageSection = "offers"; selectedTab = 1 }
                             "Appointments" -> selectedTab = 2
-                            "Overview" -> selectedTab = 0
+                            "Overview" -> { selectedTab = 0; showOverview = true }
                         }
                     })
                     1 -> WebsiteIntegrationScreen(initialSection = manageSection)
@@ -462,7 +463,7 @@ private fun HomeScreen(onModuleClick: (String) -> Unit) {
             Box(modifier = Modifier.fillMaxSize()) {
                 AsyncImage(
                     model = ArkBuddhaHeroUrl,
-                    contentDescription = "The Ark Spa Buddha hero artwork",
+                    contentDescription = "The Ark Spa website Buddha hero artwork",
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Fit
                 )
@@ -579,6 +580,31 @@ private fun HomeScreen(onModuleClick: (String) -> Unit) {
             }
         }
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun OverviewScreen(onBack: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().background(ArkCream).verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        TextButton(onClick = onBack) { Text("← Back to Home", color = ArkGreen) }
+        Text("BUSINESS OVERVIEW", color = ArkGold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+        Text("The Ark Spa at a glance", color = ArkDeep, fontSize = 24.sp, fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold)
+        listOf(
+            "Website content" to "Edit services, rates, gallery, brand and contact details in Manage",
+            "Offers" to "Manage discounts and special promotions in Manage",
+            "Appointments" to "WhatsApp booking remains active; website appointment submission stays OFF",
+            "Connection & backups" to "GitHub connection, live check, backup and restore are in Settings"
+        ).forEach { (heading, detail) ->
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFDF7))) {
+                Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(heading, color = ArkGreen, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(detail, color = Color(0xFF65716B), fontSize = 11.sp, lineHeight = 17.sp)
+                }
+            }
+        }
     }
 }
 
