@@ -61,6 +61,19 @@ jobs:
           chmod 600 "$RUNNER_TEMP/the-ark-spa-release.jks"
           test -s "$RUNNER_TEMP/the-ark-spa-release.jks"
 
+      - name: Verify decoded keystore matches the local signing file
+        env:
+          EXPECTED_KEYSTORE_SHA256: aa7c5270c6085e0313c1391c36caf0874508ab05733d6fd6737546e3c7a66f1f
+        run: |
+          set -euo pipefail
+          ACTUAL_KEYSTORE_SHA256="$(sha256sum "$RUNNER_TEMP/the-ark-spa-release.jks" | awk '{print $1}')"
+          echo "Decoded keystore SHA-256: $ACTUAL_KEYSTORE_SHA256"
+          if [ "$ACTUAL_KEYSTORE_SHA256" != "$EXPECTED_KEYSTORE_SHA256" ]; then
+            echo "::error::GitHub keystore secret does not decode to the verified local keystore file. Recheck ANDROID_RELEASE_KEYSTORE_BASE64."
+            exit 1
+          fi
+          echo "Keystore file integrity verified."
+
       - name: Run Android lint
         run: gradle :app:lintRelease
 
