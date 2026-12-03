@@ -40,6 +40,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -73,6 +74,20 @@ private val ArkGold = Color(0xFFC99A3A)
 private val ArkLightGold = Color(0xFFE7C66B)
 private val ArkCream = Color(0xFFFBF6E9)
 private val ArkMuted = Color(0xFFB8C9BE)
+private val ArkColorScheme = lightColorScheme(
+    primary = ArkGreen,
+    onPrimary = ArkCream,
+    secondary = ArkGold,
+    onSecondary = Color(0xFF17251D),
+    tertiary = ArkLightGold,
+    background = ArkCream,
+    onBackground = ArkDeep,
+    surface = Color(0xFFFFFDF7),
+    onSurface = ArkDeep,
+    surfaceVariant = Color(0xFFF4EBD8),
+    onSurfaceVariant = Color(0xFF65716B),
+    outline = Color(0x59C99A3A)
+)
 
 private const val ArkLogoUrl =
     "https://raw.githubusercontent.com/The-Ark-Spa/the-ark-spa-salon/main/assets/ark-logo-reference.png"
@@ -134,7 +149,7 @@ class MainActivity : FragmentActivity() {
         )
 
         setContent {
-            MaterialTheme {
+            MaterialTheme(colorScheme = ArkColorScheme) {
                 if (isUnlocked) {
                     ArkOwnerApp()
                 } else {
@@ -344,7 +359,7 @@ private fun ArkOwnerApp() {
         Icons.Rounded.CalendarMonth,
         Icons.Rounded.Settings
     )
-    MaterialTheme {
+    MaterialTheme(colorScheme = ArkColorScheme) {
         Scaffold(
             containerColor = ArkCream,
             bottomBar = {
