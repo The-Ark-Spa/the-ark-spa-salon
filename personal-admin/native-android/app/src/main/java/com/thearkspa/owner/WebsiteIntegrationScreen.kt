@@ -1,6 +1,7 @@
 package com.thearkspa.owner
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -43,7 +44,7 @@ private fun ArkEditorCard(title: String, subtitle: String = "", content: @Compos
 }
 
 @Composable
-internal fun WebsiteIntegrationScreen() {
+internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val vault = remember { GitHubTokenVault(context.applicationContext) }
     val repository = remember { GitHubWebsiteRepository() }
@@ -57,6 +58,7 @@ internal fun WebsiteIntegrationScreen() {
     var busy by remember { mutableStateOf(false) }
     var connected by remember { mutableStateOf(false) }
     var confirmPublish by remember { mutableStateOf(false) }
+    var selectedSection by remember { mutableStateOf(initialSection) }
 
     fun edit(block: (JSONObject) -> Unit) {
         val current = root ?: return
@@ -133,6 +135,8 @@ internal fun WebsiteIntegrationScreen() {
         dismissButton = { TextButton(onClick = { confirmPublish = false }) { Text("Cancel") } }
     )
 
+    LaunchedEffect(hasToken) { if (hasToken && root == null && !busy) load() }
+
     val data = root
     val menu = data?.optJSONArray("menu") ?: JSONArray()
     val offers = data?.optJSONArray("offers") ?: JSONArray()
@@ -144,33 +148,47 @@ internal fun WebsiteIntegrationScreen() {
     val dirty = data != null && data.toString() != original
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("STEP 7 · MANAGEMENT MODULES", color = IntegrationGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-        Text("The Ark Spa Control", color = IntegrationCream, fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
-        Text("Direct GitHub-only management. No separate server, database, Cloudflare or Supabase.", color = IntegrationMuted, fontSize = 12.sp)
-
-        ArkEditorCard("GITHUB CONNECTION", "The-Ark-Spa/the-ark-spa-salon · main · data/site-content.json") {
-            OutlinedTextField(value = token, onValueChange = { token = it }, modifier = Modifier.fillMaxWidth(),
-                label = { Text("Fine-grained GitHub token") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
-            Text("Restrict token to this repository and Contents: Read and write. Encrypted on this phone with Android Keystore.", color = IntegrationMuted, fontSize = 11.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                Button(onClick = {
-                    try { vault.save(token.trim()); token = ""; hasToken = true; status = "Token encrypted and saved on this device." }
-                    catch (e: Exception) { status = e.message ?: "Token save failed." }
-                }, enabled = token.isNotBlank() && !busy) { Text("Save token") }
-                TextButton(onClick = {
-                    vault.clear(); hasToken = false; connected = false; sha = null; root = null; token = ""; status = "Token removed from this device."
-                }, enabled = hasToken && !busy) { Text("Forget", color = IntegrationGold) }
-                Button(onClick = { load() }, enabled = hasToken && !busy) { Text(if (busy) "Wait…" else "Load website") }
-            }
-            Text(if (connected) "CONNECTED · LIVE DATA LOADED" else "NOT CONNECTED", color = IntegrationMuted, fontSize = 10.sp)
-        }
-
         if (data == null) {
+            ArkEditorCard("GITHUB CONNECTION REQUIRED", "Save the GitHub token once in Settings. This screen will load the latest website data automatically.") {
+                Text(if (busy) "Loading website data…" else status, color = IntegrationMuted, fontSize = 12.sp)
+                Button(onClick = { load() }, enabled = hasToken && !busy) { Text("Refresh website data") }
+            }
+        } else {
+            if (selectedSection == null) {
+                Text("WEBSITE MANAGEMENT", color = IntegrationGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Choose one section to edit", color = IntegrationCream, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                val modules = listOf(
+                    "rates" to ("Rates & Services" to "Edit service rates and durations"),
+                    "offers" to ("Offers & Discounts" to "Create and manage promotions"),
+                    "gallery" to ("Gallery" to "Manage website gallery image paths"),
+                    "hero" to ("Hero & Brand" to "Adjust Buddha hero, logo and image crop"),
+                    "contact" to ("Contact, Social & Footer" to "Update business details and links"),
+                    "booking" to ("Booking Safety" to "View protected booking settings")
+                )
+                modules.forEach { (key, details) ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth().clickable { selectedSection = key },
+                        colors = CardDefaults.cardColors(containerColor = IntegrationPanel)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(details.first, color = IntegrationGold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(details.second, color = IntegrationMuted, fontSize = 11.sp)
+                        }
+                    }
+                }
+            } else {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    TextButton(onClick = { selectedSection = null }) { Text("← All management sections", color = IntegrationGold) }
+                    Spacer(Modifier.weight(1f))
+                    Text(if (dirty) "DRAFT" else "SAVED", color = if (dirty) IntegrationGold else IntegrationMuted, fontSize = 10.sp)
+                }
+            }
+
             ArkEditorCard("MANAGEMENT LOCKED", "Load the actual website data to unlock its management controls.") {
                 Text("No demo content is shown or edited.", color = IntegrationMuted, fontSize = 12.sp)
             }
         } else {
-            ArkEditorCard("1 · RATES & SERVICES", "Existing catalogue only. Service names, descriptions and categories stay unchanged to preserve the website's current catalogue.") {
+            if (selectedSection == "rates") ArkEditorCard("1 · RATES & SERVICES", "Existing catalogue only. Service names, descriptions and categories stay unchanged to preserve the website's current catalogue.") {
                 for (i in 0 until menu.length()) {
                     val item = menu.optJSONObject(i) ?: continue
                     Text(item.optString("name") + " · " + item.optString("category"), color = IntegrationCream, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
@@ -179,7 +197,7 @@ internal fun WebsiteIntegrationScreen() {
                 }
             }
 
-            ArkEditorCard("2 · OFFERS & DISCOUNTS", "Existing website offer types, scopes and activation behaviour are preserved.") {
+            if (selectedSection == "offers") ArkEditorCard("2 · OFFERS & DISCOUNTS", "Existing website offer types, scopes and activation behaviour are preserved.") {
                 for (i in 0 until offers.length()) {
                     val offer = offers.optJSONObject(i) ?: continue
                     val type = offer.optString("type")
@@ -221,7 +239,7 @@ internal fun WebsiteIntegrationScreen() {
                 }
             }
 
-            ArkEditorCard("3 · GALLERY", "One valid existing repository asset path or hosted image URL per line.") {
+            if (selectedSection == "gallery") ArkEditorCard("3 · GALLERY", "One valid existing repository asset path or hosted image URL per line.") {
                 val lines = (0 until gallery.length()).joinToString("\n") { gallery.optString(it) }
                 var galleryDraft by remember(data.toString()) { mutableStateOf(lines) }
                 ArkEditorField("GALLERY IMAGE PATHS", galleryDraft, { galleryDraft = it }, true)
@@ -240,7 +258,7 @@ internal fun WebsiteIntegrationScreen() {
                 Text("Existing gallery images: " + gallery.length(), color = IntegrationMuted, fontSize = 10.sp)
             }
 
-            ArkEditorCard("4 · HERO & BRAND", "Edit existing image references and responsive crop settings. Binary image upload is not available in this server-free GitHub-only build.") {
+            if (selectedSection == "hero") ArkEditorCard("4 · HERO & BRAND", "Edit existing image references and responsive crop settings. Binary image upload is not available in this server-free GitHub-only build.") {
                 ArkEditorField("LOGO PATH / URL", brand.optString("logoUrl"), { setChild("brand", "logoUrl", it) })
                 ArkEditorField("HERO IMAGE PATH / URL", hero.optString("imageUrl"), { v -> edit {
                     val h = it.optJSONObject("hero") ?: JSONObject()
@@ -257,7 +275,7 @@ internal fun WebsiteIntegrationScreen() {
                 ArkEditorField("MOBILE ZOOM (100–180)", mob.optString("zoom", "100"), { v -> edit { val h=it.optJSONObject("hero")?:JSONObject(); val m=h.optJSONObject("mobile")?:JSONObject(); m.put("zoom",v.toIntOrNull()?.coerceIn(100,180)?:100); h.put("mobile",m); it.put("hero",h) } })
             }
 
-            ArkEditorCard("5 · CONTACT, SOCIAL & FOOTER", "Updates the matching fields consumed by the existing public website.") {
+            if (selectedSection == "contact") ArkEditorCard("5 · CONTACT, SOCIAL & FOOTER", "Updates the matching fields consumed by the existing public website.") {
                 ArkEditorField("PHONE (10 DIGITS)", data.optString("phone"), { setTop("phone", it.filter(Char::isDigit).take(10)) })
                 ArkEditorField("WHATSAPP (10 DIGITS)", data.optString("whatsapp"), { setTop("whatsapp", it.filter(Char::isDigit).take(10)) })
                 ArkEditorField("ADDRESS", data.optString("address"), { setTop("address", it) }, true)
@@ -268,7 +286,7 @@ internal fun WebsiteIntegrationScreen() {
                 ArkEditorField("FOOTER COPYRIGHT", footer.optString("copyright"), { setChild("footer", "copyright", it) })
             }
 
-            ArkEditorCard("6 · BOOKING SAFETY", "The current production booking state is protected and is not editable here.") {
+            if (selectedSection == "booking") ArkEditorCard("6 · BOOKING SAFETY", "The current production booking state is protected and is not editable here.") {
                 Text("Mode: " + data.optString("bookingMode", "whatsapp").uppercase(), color = IntegrationCream, fontWeight = FontWeight.Bold)
                 Text("WhatsApp booking: ON · Website appointments: OFF · Appointment submission: LOCKED", color = IntegrationMuted, fontSize = 11.sp)
             }
