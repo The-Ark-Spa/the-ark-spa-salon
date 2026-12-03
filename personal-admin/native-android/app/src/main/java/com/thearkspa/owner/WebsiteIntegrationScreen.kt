@@ -164,11 +164,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
 
     Column(
         Modifier.fillMaxSize()
-            .background(
-                androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(Color(0xFFFBF6E9), Color(0xFFFFFDF7), Color(0xFFF4EBD8))
-                )
-            )
+            .then(rememberArkPremiumBackdrop())
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
