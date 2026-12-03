@@ -192,7 +192,7 @@ internal fun BackupRestoreScreen() {
     }
 
     Column(
-        Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFFBF6E9), Color(0xFFFFFDF7), Color(0xFFF4EBD8)))).verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize().then(rememberArkPremiumBackdrop()).verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("APP SETTINGS", color = BackupGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
