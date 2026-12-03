@@ -241,8 +241,6 @@ internal fun WebsiteIntegrationScreen() {
             }
 
             ArkEditorCard("4 · HERO & BRAND", "Edit existing image references and responsive crop settings. Binary image upload is not available in this server-free GitHub-only build.") {
-                ArkEditorField("BRAND NAME", brand.optString("name"), { setChild("brand", "name", it) })
-                ArkEditorField("TAGLINE", brand.optString("tagline"), { setChild("brand", "tagline", it) })
                 ArkEditorField("LOGO PATH / URL", brand.optString("logoUrl"), { setChild("brand", "logoUrl", it) })
                 ArkEditorField("HERO IMAGE PATH / URL", hero.optString("imageUrl"), { v -> edit {
                     val h = it.optJSONObject("hero") ?: JSONObject()
