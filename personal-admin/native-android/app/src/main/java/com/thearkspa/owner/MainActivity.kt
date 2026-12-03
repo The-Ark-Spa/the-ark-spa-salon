@@ -337,7 +337,7 @@ private fun OwnerLockScreen(
 private fun ArkOwnerApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
     var manageSection by remember { mutableStateOf<String?>(null) }
-    val tabs = listOf("Home", "Management", "Booking", "Settings")
+    val tabs = listOf("Home", "Manage", "Booking", "Settings")
     val icons = listOf(
         Icons.Rounded.Language,
         Icons.Rounded.Dashboard,
