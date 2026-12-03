@@ -21,38 +21,7 @@ internal class GitHubWebsiteRepository {
 
     fun publish(token: String, content: String, currentSha: String): WebsiteSnapshot {
         val parsed = JSONObject(content)
-        listOf("menu", "offers", "gallery", "brand", "hero", "bookingMode").forEach {
-            if (!parsed.has(it)) throw IOException("Required website field is missing: " + it)
-        }
-        listOf("menu", "offers", "gallery").forEach {
-            if (parsed.get(it) !is JSONArray) throw IOException("Website field must remain an array: " + it)
-        }
-        listOf("phone", "whatsapp").forEach {
-            val number = parsed.optString(it, "")
-            if (!number.matches(Regex("[0-9]{10}"))) {
-                throw IOException("Website " + it + " number must contain exactly 10 digits.")
-            }
-        }
-        val offers = parsed.getJSONArray("offers")
-        for (index in 0 until offers.length()) {
-            val offer = offers.optJSONObject(index) ?: throw IOException("Offer entries must be valid objects.")
-            val type = offer.optString("type")
-            if (type !in listOf("percentage", "special")) throw IOException("Unsupported offer type.")
-            val scope = offer.optString("scopeType", "all")
-            if (scope !in listOf("all", "category", "services")) throw IOException("Offer scope must be all, category or services.")
-            if (type == "percentage" && offer.optInt("percent", 0) !in 1..100) {
-                throw IOException("Percentage discounts must be between 1 and 100.")
-            }
-            if (type == "special" && offer.optDouble("rate", 0.0) <= 0.0) {
-                throw IOException("Special offer price must be greater than zero.")
-            }
-            if (scope == "services" && (offer.optJSONArray("serviceNames")?.length() ?: 0) == 0) {
-                throw IOException("Select at least one service for a services-only offer.")
-            }
-            if (scope == "category" && offer.optString("category").isBlank()) {
-                throw IOException("Select a category for a category-only offer.")
-            }
-        }
+        WebsiteSafetyRules.validateWebsiteContent(parsed)
         val body = JSONObject()
             .put("message", "Update website content from The Ark Spa Owner App")
             .put("content", Base64.encodeToString(content.toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
