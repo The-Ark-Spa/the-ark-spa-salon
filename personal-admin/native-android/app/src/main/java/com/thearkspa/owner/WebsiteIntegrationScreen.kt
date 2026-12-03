@@ -184,10 +184,6 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 }
             }
 
-            ArkEditorCard("MANAGEMENT LOCKED", "Load the actual website data to unlock its management controls.") {
-                Text("No demo content is shown or edited.", color = IntegrationMuted, fontSize = 12.sp)
-            }
-        } else {
             if (selectedSection == "rates") ArkEditorCard("1 · RATES & SERVICES", "Existing catalogue only. Service names, descriptions and categories stay unchanged to preserve the website's current catalogue.") {
                 for (i in 0 until menu.length()) {
                     val item = menu.optJSONObject(i) ?: continue
