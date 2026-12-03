@@ -337,12 +337,10 @@ private fun OwnerLockScreen(
 private fun ArkOwnerApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
     var manageSection by remember { mutableStateOf<String?>(null) }
-    var showOverview by remember { mutableStateOf(false) }
-    val tabs = listOf("Home", "Preview", "Manage", "Bookings", "Settings")
+    val tabs = listOf("Home", "Management", "Booking", "Settings")
     val icons = listOf(
+        Icons.Rounded.Language,
         Icons.Rounded.Dashboard,
-        Icons.Rounded.Language,
-        Icons.Rounded.Language,
         Icons.Rounded.CalendarMonth,
         Icons.Rounded.Settings
     )
@@ -354,7 +352,7 @@ private fun ArkOwnerApp() {
                     tabs.forEachIndexed { index, label ->
                         NavigationBarItem(
                             selected = selectedTab == index,
-                            onClick = { selectedTab = index; if (index == 0) showOverview = false },
+                            onClick = { selectedTab = index },
                             icon = { Icon(icons[index], contentDescription = label) },
                             label = { Text(label, fontSize = 10.sp) }
                         )
@@ -367,17 +365,9 @@ private fun ArkOwnerApp() {
                 color = ArkCream
             ) {
                 when (selectedTab) {
-                    0 -> if (showOverview) OverviewScreen(onBack = { showOverview = false }) else HomeScreen(onModuleClick = { module ->
-                        when (module) {
-                            "Website" -> { manageSection = null; selectedTab = 2 }
-                            "Offers" -> { manageSection = "offers"; selectedTab = 2 }
-                            "Appointments" -> selectedTab = 3
-                            "Overview" -> { selectedTab = 0; showOverview = true }
-                        }
-                    })
-                    1 -> WebsitePreviewScreen()
-                    2 -> WebsiteIntegrationScreen(initialSection = manageSection)
-                    3 -> PlaceholderScreen(
+                    0 -> WebsitePreviewScreen()
+                    1 -> WebsiteIntegrationScreen(initialSection = manageSection)
+                    2 -> PlaceholderScreen(
                         "Appointments",
                         "Appointment management is being prepared. The current website booking state remains unchanged and OFF."
                     )
