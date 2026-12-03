@@ -369,10 +369,7 @@ private fun ArkOwnerApp() {
                         "Appointments",
                         "Appointment management is being prepared. The current website booking state remains unchanged and OFF."
                     )
-                    else -> PlaceholderScreen(
-                        "Owner Settings",
-                        "Owner-only device lock is active. Website connection and the encrypted GitHub token are configured in Manage."
-                    )
+                    else -> BackupRestoreScreen()
                 }
             }
         }
