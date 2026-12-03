@@ -10,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -335,6 +336,7 @@ private fun OwnerLockScreen(
 @Composable
 private fun ArkOwnerApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
+    var manageSection by remember { mutableStateOf<String?>(null) }
     val tabs = listOf("Home", "Manage", "Bookings", "Settings")
     val icons = listOf(
         Icons.Rounded.Dashboard,
@@ -363,8 +365,15 @@ private fun ArkOwnerApp() {
                 color = ArkDeep
             ) {
                 when (selectedTab) {
-                    0 -> HomeScreen()
-                    1 -> WebsiteIntegrationScreen()
+                    0 -> HomeScreen(onModuleClick = { module ->
+                        when (module) {
+                            "Website" -> { manageSection = null; selectedTab = 1 }
+                            "Offers" -> { manageSection = "offers"; selectedTab = 1 }
+                            "Appointments" -> selectedTab = 2
+                            "Overview" -> selectedTab = 0
+                        }
+                    })
+                    1 -> WebsiteIntegrationScreen(initialSection = manageSection)
                     2 -> PlaceholderScreen(
                         "Appointments",
                         "Appointment management is being prepared. The current website booking state remains unchanged and OFF."
@@ -377,7 +386,7 @@ private fun ArkOwnerApp() {
 }
 
 @Composable
-private fun HomeScreen() {
+private fun HomeScreen(onModuleClick: (String) -> Unit) {
     val modules = listOf(
         ModuleCard("Website", "Content & appearance", Icons.Rounded.Language),
         ModuleCard("Appointments", "Booking control", Icons.Rounded.CalendarMonth),
@@ -455,7 +464,7 @@ private fun HomeScreen() {
                     model = ArkBuddhaHeroUrl,
                     contentDescription = "The Ark Spa Buddha hero artwork",
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Fit
                 )
                 Box(
                     modifier = Modifier
@@ -521,7 +530,7 @@ private fun HomeScreen() {
             ) {
                 pair.forEach { module ->
                     Card(
-                        modifier = Modifier.weight(1f).height(112.dp),
+                        modifier = Modifier.weight(1f).height(112.dp).clickable { onModuleClick(module.title) },
                         shape = RoundedCornerShape(17.dp),
                         colors = CardDefaults.cardColors(containerColor = Color(0xFF0A3023)),
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
