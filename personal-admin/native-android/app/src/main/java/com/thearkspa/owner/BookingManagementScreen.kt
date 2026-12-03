@@ -81,7 +81,7 @@ internal fun BookingManagementScreen() {
 
     Column(
         Modifier.fillMaxSize()
-            .background(BookingBg)
+            .then(rememberArkPremiumBackdrop())
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
