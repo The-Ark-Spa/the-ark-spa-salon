@@ -18,10 +18,13 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-private val IntegrationCream = Color(0xFFFBF6E9)
-private val IntegrationGold = Color(0xFFE7C66B)
-private val IntegrationMuted = Color(0xFFB8C9BE)
-private val IntegrationPanel = Color(0xFF0A3023)
+// Match the live Ark website and Web Admin: warm ivory surfaces, deep-forest text,
+ // restrained antique-gold accents, and no full-screen green fill.
+private val IntegrationCream = Color(0xFF073F2D)
+private val IntegrationGold = Color(0xFF9A7022)
+private val IntegrationMuted = Color(0xFF65716B)
+private val IntegrationPanel = Color(0xFFFFFDF7)
+private val IntegrationBorder = Color(0x59C99A3A)
 
 @Composable
 private fun ArkEditorField(label: String, value: String, onValueChange: (String) -> Unit, multiline: Boolean = false) {
@@ -34,7 +37,12 @@ private fun ArkEditorField(label: String, value: String, onValueChange: (String)
 
 @Composable
 private fun ArkEditorCard(title: String, subtitle: String = "", content: @Composable () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = IntegrationPanel)) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = IntegrationPanel),
+        shape = MaterialTheme.shapes.large,
+        border = androidx.compose.foundation.BorderStroke(1.dp, IntegrationBorder),
+        elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
+    ) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Text(title, color = IntegrationGold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             if (subtitle.isNotBlank()) Text(subtitle, color = IntegrationMuted, fontSize = 11.sp)
@@ -147,7 +155,17 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     val footer = data?.optJSONObject("footer") ?: JSONObject()
     val dirty = data != null && data.toString() != original
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        Modifier.fillMaxSize()
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(Color(0xFFFBF6E9), Color(0xFFFFFDF7), Color(0xFFF4EBD8))
+                )
+            )
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         if (data == null) {
             ArkEditorCard("GITHUB CONNECTION REQUIRED", "Save the GitHub token once in Settings. This screen will load the latest website data automatically.") {
                 Text(if (busy) "Loading website data…" else status, color = IntegrationMuted, fontSize = 12.sp)
@@ -168,7 +186,10 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 modules.forEach { (key, details) ->
                     Card(
                         modifier = Modifier.fillMaxWidth().clickable { selectedSection = key },
-                        colors = CardDefaults.cardColors(containerColor = IntegrationPanel)
+                        colors = CardDefaults.cardColors(containerColor = IntegrationPanel),
+                        shape = MaterialTheme.shapes.large,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, IntegrationBorder),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
                     ) {
                         Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(details.first, color = IntegrationGold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
