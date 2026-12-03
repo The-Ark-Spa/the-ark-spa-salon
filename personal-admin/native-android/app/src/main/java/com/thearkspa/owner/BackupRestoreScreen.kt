@@ -199,7 +199,12 @@ internal fun BackupRestoreScreen() {
         Text("Connection & protection", color = BackupCream, fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
         Text("One secure GitHub connection for the entire owner app.", color = BackupMuted, fontSize = 12.sp)
 
-        Card(colors = CardDefaults.cardColors(containerColor = BackupPanel)) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = BackupPanel),
+            shape = MaterialTheme.shapes.large,
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x59C99A3A)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
+        ) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("GITHUB CONNECTION", color = BackupGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 Text(if (hasToken) "TOKEN SAVED SECURELY ON THIS DEVICE" else "TOKEN NOT CONFIGURED", color = if (hasToken) Color(0xFF9FE0B4) else BackupCream, fontWeight = FontWeight.Bold, fontSize = 11.sp)
@@ -232,7 +237,12 @@ internal fun BackupRestoreScreen() {
             }
         }
 
-        Card(colors = CardDefaults.cardColors(containerColor = BackupPanel)) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = BackupPanel),
+            shape = MaterialTheme.shapes.large,
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x59C99A3A)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
+        ) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("LIVE CONNECTION MONITOR", color = BackupGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 Text(health, color = if (health.startsWith("HEALTHY")) Color(0xFF9FE0B4) else BackupCream, fontWeight = FontWeight.Bold)
@@ -243,7 +253,12 @@ internal fun BackupRestoreScreen() {
             }
         }
 
-        Card(colors = CardDefaults.cardColors(containerColor = BackupPanel)) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = BackupPanel),
+            shape = MaterialTheme.shapes.large,
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x59C99A3A)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
+        ) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("CREATE BACKUP", color = BackupGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 Text("Fetches the latest live data and saves a versioned JSON backup to a location you choose on your phone (Downloads, Drive, or another document provider).", color = BackupMuted, fontSize = 11.sp)
@@ -254,7 +269,12 @@ internal fun BackupRestoreScreen() {
             }
         }
 
-        Card(colors = CardDefaults.cardColors(containerColor = BackupPanel)) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = BackupPanel),
+            shape = MaterialTheme.shapes.large,
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x59C99A3A)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
+        ) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("RESTORE BACKUP", color = BackupGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 Text("Select a previously created Ark Spa backup. The file is validated first. Restore then fetches the current GitHub version and asks for confirmation before publishing.", color = BackupMuted, fontSize = 11.sp)
