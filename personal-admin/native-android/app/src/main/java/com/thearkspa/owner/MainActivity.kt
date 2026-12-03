@@ -52,6 +52,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -351,7 +352,7 @@ private fun OwnerLockScreen(
 @Composable
 private fun ArkOwnerApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
-    var manageSection by remember { mutableStateOf<String?>(null) }
+    val stateHolder = rememberSaveableStateHolder()
     val tabs = listOf("Home", "Manage", "Booking", "Settings")
     val icons = listOf(
         Icons.Rounded.Language,
@@ -379,11 +380,19 @@ private fun ArkOwnerApp() {
                 modifier = Modifier.fillMaxSize().padding(insets),
                 color = ArkCream
             ) {
-                when (selectedTab) {
-                    0 -> WebsitePreviewScreen()
-                    1 -> WebsiteIntegrationScreen(initialSection = manageSection)
-                    2 -> BookingManagementScreen()
-                    else -> BackupRestoreScreen()
+                Box(modifier = Modifier.fillMaxSize()) {
+                    stateHolder.SaveableStateProvider("home-tab") {
+                        if (selectedTab == 0) WebsitePreviewScreen()
+                    }
+                    stateHolder.SaveableStateProvider("manage-tab") {
+                        if (selectedTab == 1) WebsiteIntegrationScreen()
+                    }
+                    stateHolder.SaveableStateProvider("booking-tab") {
+                        if (selectedTab == 2) BookingManagementScreen()
+                    }
+                    stateHolder.SaveableStateProvider("settings-tab") {
+                        if (selectedTab == 3) BackupRestoreScreen()
+                    }
                 }
             }
         }
