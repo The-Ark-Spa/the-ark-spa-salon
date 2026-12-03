@@ -53,9 +53,9 @@ private fun ArkEditorCard(title: String, subtitle: String = "", content: @Compos
     }
 }
 
-private val WebsiteJsonSaver = Saver<JSONObject?, String?>(
-    save = { value -> value?.toString() },
-    restore = { value -> value?.let { JSONObject(it) } }
+private val WebsiteJsonSaver = Saver<JSONObject?, String>(
+    save = { value -> value?.toString() ?: "" },
+    restore = { value -> value.takeIf { it.isNotBlank() }?.let { JSONObject(it) } }
 )
 
 @Composable
