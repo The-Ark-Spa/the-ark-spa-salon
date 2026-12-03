@@ -1,7 +1,6 @@
 package com.thearkspa.owner
 
 import android.content.Intent
-import.net.Uri
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
