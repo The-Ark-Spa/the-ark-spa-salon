@@ -4,7 +4,9 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +20,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -60,6 +64,8 @@ internal fun BackupRestoreScreen() {
     var remoteSha by remember { mutableStateOf("") }
     var pendingRestore by remember { mutableStateOf<JSONObject?>(null) }
     var pendingBackupDate by remember { mutableStateOf("") }
+    var tokenDraft by remember { mutableStateOf("") }
+    var hasToken by remember { mutableStateOf(vault.hasToken()) }
 
     fun stamp(): String = Instant.now().toString()
 
@@ -70,7 +76,7 @@ internal fun BackupRestoreScreen() {
             busy = true
             scope.launch {
                 try {
-                    val token = vault.read() ?: error("Save the GitHub token in Manage first.")
+                    val token = vault.read() ?: error("Save the GitHub token in Settings first.")
                     val snapshot = withContext(Dispatchers.IO) { repository.read(token) }
                     val backup = WebsiteSafetyRules.createBackupDocument(
                         JSONObject(snapshot.content),
@@ -186,12 +192,45 @@ internal fun BackupRestoreScreen() {
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF061B16), Color(0xFF102A22), Color(0xFF061B16)))).verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("STEP 8 · BACKUP & MONITORING", color = BackupGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-        Text("Protect your website data", color = BackupCream, fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
-        Text("Owner-controlled backups and on-demand live checks. No extra server, database, Cloudflare or Supabase.", color = BackupMuted, fontSize = 12.sp)
+        Text("APP SETTINGS", color = BackupGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text("Connection & protection", color = BackupCream, fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
+        Text("One secure GitHub connection for the entire owner app.", color = BackupMuted, fontSize = 12.sp)
+
+        Card(colors = CardDefaults.cardColors(containerColor = BackupPanel)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("GITHUB CONNECTION", color = BackupGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(if (hasToken) "TOKEN SAVED SECURELY ON THIS DEVICE" else "TOKEN NOT CONFIGURED", color = if (hasToken) Color(0xFF9FE0B4) else BackupCream, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                OutlinedTextField(
+                    value = tokenDraft,
+                    onValueChange = { tokenDraft = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(if (hasToken) "Enter a new token to replace saved token" else "Fine-grained GitHub token") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation()
+                )
+                Text("Repository: The-Ark-Spa/the-ark-spa-salon · Permission: Contents Read and write. Token is encrypted using Android Keystore and never uploaded to the repository.", color = BackupMuted, fontSize = 10.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = {
+                        try {
+                            vault.save(tokenDraft.trim())
+                            tokenDraft = ""
+                            hasToken = true
+                            status = "GitHub token encrypted and saved. Manage will load website data automatically."
+                        } catch (e: Exception) { status = e.message ?: "Token save failed." }
+                    }, enabled = tokenDraft.isNotBlank() && !busy) { Text("Save connection") }
+                    TextButton(onClick = {
+                        vault.clear()
+                        hasToken = false
+                        tokenDraft = ""
+                        health = "TOKEN REQUIRED"
+                        status = "GitHub token removed from this device."
+                    }, enabled = hasToken && !busy) { Text("Forget token", color = BackupGold) }
+                }
+            }
+        }
 
         Card(colors = CardDefaults.cardColors(containerColor = BackupPanel)) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -208,7 +247,7 @@ internal fun BackupRestoreScreen() {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("CREATE BACKUP", color = BackupGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 Text("Fetches the latest live data and saves a versioned JSON backup to a location you choose on your phone (Downloads, Drive, or another document provider).", color = BackupMuted, fontSize = 11.sp)
-                Button(onClick = { exportPicker.launch("the-ark-spa-backup.json") }, enabled = !busy && vault.hasToken()) {
+                Button(onClick = { exportPicker.launch("the-ark-spa-backup.json") }, enabled = !busy && hasToken) {
                     Text("Create website backup")
                 }
                 Text("Backup includes data/site-content.json only. It excludes GitHub tokens, device keys and private app credentials.", color = BackupMuted, fontSize = 10.sp)
