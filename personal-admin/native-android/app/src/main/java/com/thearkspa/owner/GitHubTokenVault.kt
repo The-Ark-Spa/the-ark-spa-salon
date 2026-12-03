@@ -38,7 +38,11 @@ internal class GitHubTokenVault(context: Context) {
         } catch (_: Exception) { null }
     }
 
-    fun clear() { prefs.edit().clear().commit() }
+    fun clear() {
+        check(prefs.edit().clear().commit()) { "The saved GitHub token could not be removed from this device." }
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        if (store.containsAlias(KEY_ALIAS)) store.deleteEntry(KEY_ALIAS)
+    }
 
     private fun existingKey(): SecretKey? {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
