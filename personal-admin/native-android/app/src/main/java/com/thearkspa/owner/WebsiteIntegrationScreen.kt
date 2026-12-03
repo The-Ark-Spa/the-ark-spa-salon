@@ -161,9 +161,9 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                     "rates" to ("Rates & Services" to "Edit service rates and durations"),
                     "offers" to ("Offers & Discounts" to "Create and manage promotions"),
                     "gallery" to ("Gallery" to "Manage website gallery image paths"),
-                    "hero" to ("Hero & Brand" to "Adjust Buddha hero, logo and image crop"),
-                    "contact" to ("Contact, Social & Footer" to "Update business details and links"),
-                    "booking" to ("Booking Safety" to "View protected booking settings")
+                    "hero" to ("Hero Image & Layout" to "Adjust the Buddha hero image and responsive positioning"),
+                    "brand" to ("Logo & Brand Identity" to "Edit logo reference, business name and tagline"),
+                    "contact" to ("Contact, Social & Footer" to "Update contact details, social links and footer text")
                 )
                 modules.forEach { (key, details) ->
                     Card(
@@ -254,8 +254,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 Text("Existing gallery images: " + gallery.length(), color = IntegrationMuted, fontSize = 10.sp)
             }
 
-            if (selectedSection == "hero") ArkEditorCard("4 · HERO & BRAND", "Edit existing image references and responsive crop settings. Binary image upload is not available in this server-free GitHub-only build.") {
-                ArkEditorField("LOGO PATH / URL", brand.optString("logoUrl"), { setChild("brand", "logoUrl", it) })
+            if (selectedSection == "hero") ArkEditorCard("4 · HERO IMAGE & LAYOUT", "Edit the existing Buddha hero image reference and responsive crop settings. Binary image upload is not available in this server-free GitHub-only build.") {
                 ArkEditorField("HERO IMAGE PATH / URL", hero.optString("imageUrl"), { v -> edit {
                     val h = it.optJSONObject("hero") ?: JSONObject()
                     h.put("imageUrl", v).put("customImage", v.isNotBlank())
@@ -271,7 +270,13 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 ArkEditorField("MOBILE ZOOM (100–180)", mob.optString("zoom", "100"), { v -> edit { val h=it.optJSONObject("hero")?:JSONObject(); val m=h.optJSONObject("mobile")?:JSONObject(); m.put("zoom",v.toIntOrNull()?.coerceIn(100,180)?:100); h.put("mobile",m); it.put("hero",h) } })
             }
 
-            if (selectedSection == "contact") ArkEditorCard("5 · CONTACT, SOCIAL & FOOTER", "Updates the matching fields consumed by the existing public website.") {
+            if (selectedSection == "brand") ArkEditorCard("5 · LOGO & BRAND IDENTITY", "Edit the existing logo asset reference and the brand text used by the live website. Uploading binary files directly from the app is not available in this GitHub-only workflow.") {
+                ArkEditorField("LOGO PATH / URL", brand.optString("logoUrl"), { setChild("brand", "logoUrl", it) })
+                ArkEditorField("BUSINESS NAME", brand.optString("name"), { setChild("brand", "name", it) })
+                ArkEditorField("TAGLINE", brand.optString("tagline"), { setChild("brand", "tagline", it) })
+            }
+
+            if (selectedSection == "contact") ArkEditorCard("6 · CONTACT, SOCIAL & FOOTER", "Updates the matching fields consumed by the existing public website.") {
                 ArkEditorField("PHONE (10 DIGITS)", data.optString("phone"), { setTop("phone", it.filter(Char::isDigit).take(10)) })
                 ArkEditorField("WHATSAPP (10 DIGITS)", data.optString("whatsapp"), { setTop("whatsapp", it.filter(Char::isDigit).take(10)) })
                 ArkEditorField("ADDRESS", data.optString("address"), { setTop("address", it) }, true)
@@ -280,11 +285,6 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 }
                 ArkEditorField("FOOTER ABOUT", footer.optString("about"), { setChild("footer", "about", it) }, true)
                 ArkEditorField("FOOTER COPYRIGHT", footer.optString("copyright"), { setChild("footer", "copyright", it) })
-            }
-
-            if (selectedSection == "booking") ArkEditorCard("6 · BOOKING SAFETY", "The current production booking state is protected and is not editable here.") {
-                Text("Mode: " + data.optString("bookingMode", "whatsapp").uppercase(), color = IntegrationCream, fontWeight = FontWeight.Bold)
-                Text("WhatsApp booking: ON · Website appointments: OFF · Appointment submission: LOCKED", color = IntegrationMuted, fontSize = 11.sp)
             }
 
             ArkEditorCard("PUBLISH CHANGES", "Only the single content JSON file is in scope for this app.") {
