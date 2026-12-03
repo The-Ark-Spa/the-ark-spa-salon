@@ -172,7 +172,7 @@ internal fun BackupRestoreScreen() {
 
     fun checkHealth() {
         val token = vault.read()
-        if (token.isNullOrBlank()) { status = "Save the GitHub token in Manage first."; health = "TOKEN REQUIRED"; return }
+        if (token.isNullOrBlank()) { status = "Save the GitHub token in Settings first."; health = "TOKEN REQUIRED"; return }
         busy = true
         scope.launch {
             try {
@@ -223,7 +223,7 @@ internal fun BackupRestoreScreen() {
                             vault.save(tokenDraft.trim())
                             tokenDraft = ""
                             hasToken = true
-                            status = "GitHub token encrypted and saved. Manage will load website data automatically."
+                            status = "GitHub token encrypted and saved. Manage and Booking will use this saved connection automatically."
                         } catch (e: Exception) { status = e.message ?: "Token save failed." }
                     }, enabled = tokenDraft.isNotBlank() && !busy) { Text("Save connection") }
                     TextButton(onClick = {
