@@ -41,13 +41,12 @@ gradle :app:assembleDebug
 
 The debug APK will be at `app/build/outputs/apk/debug/app-debug.apk`.
 
-## Still deferred
-- Step 8: backup, restore and monitoring workflows
-- Step 9: full failure-path, security and device testing
-- Step 10: release signing, APK release and owner-device verification
-- Real owner-token read/publish and physical-phone checks are still required; CI alone cannot prove those device-level flows.
+## Remaining work
+- Step 9 automated validation now covers website schema rules, malformed service/offer/gallery data, backup format/version/repository validation and restore booking-safety preservation. Physical owner-phone and real-token tests remain a required device acceptance gate.
+- Step 10: release signing, APK release and final owner-device verification.
+- Real owner-token read/publish, biometric/device lock behaviour, Android document-provider export/import and an end-to-end restore still require the owner's phone; CI alone cannot prove those device-level flows.
 
-No feature is presented as functional until its real data flow and failure paths are implemented and tested.
+No feature is presented as device-verified until its real data flow and failure paths are tested on the owner's phone.
 
 ## Automated verification
 The repository workflow `.github/workflows/personal-admin-android.yml` runs Android lint, unit tests and a debug APK build when this project changes. The generated APK is uploaded as a short-lived workflow artifact. A successful GitHub Pages deployment is not evidence that the Android app compiles.
@@ -105,3 +104,15 @@ Backup files contain website content only. They never include the GitHub token, 
 ### Step 8 verification boundary
 
 Automated Android lint, unit tests and APK build must pass for build verification. The owner must still test file export/import on the actual phone and confirm the GitHub token can read and publish. A successful build does not prove Android document-provider behaviour or a real restore.
+
+
+## Step 9 — Failure-path, data-safety and security validation
+
+The shared `WebsiteSafetyRules` is used by GitHub publishing, live monitoring, backup export/import and restore. It validates:
+- Required website structure, object/array types, service entries, gallery paths and 10-digit phone/WhatsApp values.
+- Supported offer types/scopes, whole-number percentage range, positive special-offer price, and required category/service selections.
+- Backup format, schema version, exact repository/file identity, timestamp, source SHA and complete website data.
+- Restore keeps current live booking mode and booking-enable flags; those flags cannot be rolled back from an older backup.
+- Backup import is capped at 2 MB and timestamps use an actual UTC ISO-8601 value.
+
+JVM unit tests cover valid data and negative cases for malformed content, offers, backups and restore safety. Android lint, unit tests and APK build run in GitHub Actions. Device-only checks remain explicitly separate from automated CI.
