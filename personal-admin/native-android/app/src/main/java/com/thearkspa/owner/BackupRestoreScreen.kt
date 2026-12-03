@@ -38,9 +38,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import java.io.ByteArrayOutputStream
+import java.time.Instant
 
 private val BackupCream = Color(0xFFFBF6E9)
 private val BackupGold = Color(0xFFE7C66B)
@@ -48,6 +47,7 @@ private val BackupMuted = Color(0xFFB8C9BE)
 private val BackupPanel = Color(0xFF0A3023)
 private const val BackupRepository = "The-Ark-Spa/the-ark-spa-salon"
 private const val BackupPath = "data/site-content.json"
+private const val MaxBackupBytes = 2 * 1024 * 1024
 
 @Composable
 internal fun BackupRestoreScreen() {
@@ -63,7 +63,7 @@ internal fun BackupRestoreScreen() {
     var pendingRestore by remember { mutableStateOf<JSONObject?>(null) }
     var pendingBackupDate by remember { mutableStateOf("") }
 
-    fun stamp(): String = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).format(Date())
+    fun stamp(): String = Instant.now().toString()
 
     val exportPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -74,14 +74,11 @@ internal fun BackupRestoreScreen() {
                 try {
                     val token = vault.read() ?: error("Save the GitHub token in Manage first.")
                     val snapshot = withContext(Dispatchers.IO) { repository.read(token) }
-                    val backup = JSONObject()
-                        .put("format", "the-ark-spa-owner-backup")
-                        .put("schemaVersion", 1)
-                        .put("createdAt", stamp())
-                        .put("repository", BackupRepository)
-                        .put("path", BackupPath)
-                        .put("sourceSha", snapshot.sha)
-                        .put("websiteContent", JSONObject(snapshot.content))
+                    val backup = WebsiteSafetyRules.createBackupDocument(
+                        JSONObject(snapshot.content),
+                        stamp(),
+                        snapshot.sha
+                    )
                     withContext(Dispatchers.IO) {
                         context.contentResolver.openOutputStream(uri)?.use {
                             it.write(backup.toString(2).toByteArray(Charsets.UTF_8))
@@ -103,21 +100,24 @@ internal fun BackupRestoreScreen() {
             scope.launch {
                 try {
                     val raw = withContext(Dispatchers.IO) {
-                        context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-                            ?: error("Could not read the selected backup file.")
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            val output = ByteArrayOutputStream()
+                            val buffer = ByteArray(8192)
+                            var total = 0
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                total += count
+                                require(total <= MaxBackupBytes) { "Backup file is too large (maximum 2 MB)." }
+                                output.write(buffer, 0, count)
+                            }
+                            String(output.toByteArray(), Charsets.UTF_8)
+                        } ?: error("Could not read the selected backup file.")
                     }
                     val backup = JSONObject(raw)
-                    require(backup.optString("format") == "the-ark-spa-owner-backup") { "This is not a The Ark Spa owner backup." }
-                    require(backup.optInt("schemaVersion") == 1) { "Unsupported backup version." }
-                    require(backup.optString("repository") == BackupRepository && backup.optString("path") == BackupPath) {
-                        "Backup belongs to a different repository or file."
-                    }
-                    val data = backup.optJSONObject("websiteContent") ?: error("Backup does not contain website content.")
-                    listOf("menu", "offers", "gallery", "brand", "hero", "bookingMode").forEach {
-                        require(data.has(it)) { "Backup is missing required field: $it" }
-                    }
+                    val data = WebsiteSafetyRules.parseBackupDocument(backup)
                     pendingRestore = data
-                    pendingBackupDate = backup.optString("createdAt", "Date unavailable")
+                    pendingBackupDate = backup.optString("createdAt")
                     status = "Backup validated. Review and confirm restore before any GitHub write."
                 } catch (e: Exception) {
                     pendingRestore = null
@@ -146,11 +146,8 @@ internal fun BackupRestoreScreen() {
                         scope.launch {
                             try {
                                 val latest = withContext(Dispatchers.IO) { repository.read(token) }
-                                val restored = JSONObject(backupData.toString())
                                 val current = JSONObject(latest.content)
-                                listOf("bookingMode", "bookingEnabled", "websiteAppointmentsEnabled", "websiteBookingEnabled").forEach { key ->
-                                    if (current.has(key)) restored.put(key, current.get(key)) else restored.remove(key)
-                                }
+                                val restored = WebsiteSafetyRules.prepareRestore(backupData, current)
                                 val result = withContext(Dispatchers.IO) {
                                     repository.publish(token, restored.toString(2), latest.sha)
                                 }
@@ -177,9 +174,7 @@ internal fun BackupRestoreScreen() {
             try {
                 val snapshot = withContext(Dispatchers.IO) { repository.read(token) }
                 val data = JSONObject(snapshot.content)
-                require(data.optJSONArray("menu") != null && data.optJSONArray("offers") != null && data.optJSONArray("gallery") != null) {
-                    "Live website content schema check failed."
-                }
+                WebsiteSafetyRules.validateWebsiteContent(data)
                 remoteSha = snapshot.sha
                 health = "HEALTHY"
                 checkedAt = stamp()
