@@ -43,7 +43,7 @@ The debug APK will be at `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Remaining work
 - Step 9 automated validation now covers website schema rules, malformed service/offer/gallery data, backup format/version/repository validation and restore booking-safety preservation. Physical owner-phone and real-token tests remain a required device acceptance gate.
-- Step 10: release signing, APK release and final owner-device verification.
+- Step 10 release pipeline is prepared, but a signed installable release APK is blocked until the owner adds the four signing secrets listed below and triggers the release workflow.
 - Real owner-token read/publish, biometric/device lock behaviour, Android document-provider export/import and an end-to-end restore still require the owner's phone; CI alone cannot prove those device-level flows.
 
 No feature is presented as device-verified until its real data flow and failure paths are tested on the owner's phone.
@@ -116,3 +116,38 @@ The shared `WebsiteSafetyRules` is used by GitHub publishing, live monitoring, b
 - Backup import is capped at 2 MB and timestamps use an actual UTC ISO-8601 value.
 
 JVM unit tests cover valid data and negative cases for malformed content, offers, backups and restore safety. Android lint, unit tests and APK build run in GitHub Actions. Device-only checks remain explicitly separate from automated CI.
+
+
+## Step 10 — Signed Android release
+
+A dedicated workflow is available at `.github/workflows/personal-admin-android-release.yml`. It runs release lint, unit tests, builds a minified release APK, verifies its APK signature, creates a SHA-256 checksum and uploads the signed APK. A GitHub tag named `personal-admin-vX.Y.Z` also publishes a GitHub Release.
+
+### Owner-only signing setup (required once)
+
+Do not commit the keystore or passwords to the repository and do not paste them into chat.
+
+1. Generate a private Android upload/release keystore on a trusted computer and keep a separate offline backup:
+
+```bash
+keytool -genkeypair -v -keystore the-ark-spa-release.jks -keyalg RSA -keysize 4096 -validity 10000 -alias the-ark-spa-owner
+```
+
+2. Convert the keystore file to a single-line Base64 value locally:
+
+```bash
+base64 -w 0 the-ark-spa-release.jks
+```
+
+3. In GitHub, open **The-Ark-Spa/the-ark-spa-salon → Settings → Secrets and variables → Actions → New repository secret**. Add these four secrets:
+   - `ANDROID_RELEASE_KEYSTORE_BASE64`: the Base64 output from the keystore file
+   - `ANDROID_RELEASE_KEY_ALIAS`: `the-ark-spa-owner` (or the alias selected during key generation)
+   - `ANDROID_RELEASE_KEY_PASSWORD`: the private key password
+   - `ANDROID_RELEASE_STORE_PASSWORD`: the keystore password
+
+4. Open **Actions → Personal Admin Android Release → Run workflow**. A successful run uploads `the-ark-spa-owner-release-apk`. To publish a versioned GitHub Release, create and push a tag such as `personal-admin-v1.0.0` after confirming the app version is ready.
+
+The release workflow fails closed if any signing secret is missing. It writes the keystore only into the temporary GitHub runner directory and never commits it. Keep the keystore and passwords backed up securely: losing the signing key can prevent future updates from installing over this app.
+
+### Release completion boundary
+
+The release pipeline and secure signing configuration are committed, but no signed APK or public version tag is claimed yet. Those require the owner's private keystore and secrets. After downloading the signed APK, install it on the owner's Android phone and verify biometric lock, token save/read/publish, backup export/import and restore before treating the app as owner-accepted.
