@@ -44,10 +44,10 @@ import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.time.Instant
 
-private val BackupCream = Color(0xFFFBF6E9)
+private val BackupCream = Color(0xFF073F2D)
 private val BackupGold = Color(0xFFE7C66B)
-private val BackupMuted = Color(0xFFB8C9BE)
-private val BackupPanel = Color(0xFF0A3023)
+private val BackupMuted = Color(0xFF65716B)
+private val BackupPanel = Color(0xFFFFFDF7)
 private const val BackupPath = "data/site-content.json"
 private const val MaxBackupBytes = 2 * 1024 * 1024
 
@@ -192,7 +192,7 @@ internal fun BackupRestoreScreen() {
     }
 
     Column(
-        Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF061B16), Color(0xFF102A22), Color(0xFF061B16)))).verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFFBF6E9), Color(0xFFFFFDF7), Color(0xFFF4EBD8)))).verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("APP SETTINGS", color = BackupGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
