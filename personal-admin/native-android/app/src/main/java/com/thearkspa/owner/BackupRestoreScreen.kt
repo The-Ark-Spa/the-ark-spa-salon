@@ -5,7 +5,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,7 +44,6 @@ private val BackupCream = Color(0xFFFBF6E9)
 private val BackupGold = Color(0xFFE7C66B)
 private val BackupMuted = Color(0xFFB8C9BE)
 private val BackupPanel = Color(0xFF0A3023)
-private const val BackupRepository = "The-Ark-Spa/the-ark-spa-salon"
 private const val BackupPath = "data/site-content.json"
 private const val MaxBackupBytes = 2 * 1024 * 1024
 
