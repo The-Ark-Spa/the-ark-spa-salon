@@ -6,6 +6,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -20,7 +22,7 @@ import org.json.JSONObject
 
 // Match the live Ark website and Web Admin: warm ivory surfaces, deep-forest text,
  // restrained antique-gold accents, and no full-screen green fill.
-private val IntegrationCream = Color(0xFF073F2D)
+private val IntegrationCream = Color(0xFFFBF6E9)
 private val IntegrationGold = Color(0xFF9A7022)
 private val IntegrationMuted = Color(0xFF65716B)
 private val IntegrationPanel = Color(0xFFFFFDF7)
@@ -51,6 +53,11 @@ private fun ArkEditorCard(title: String, subtitle: String = "", content: @Compos
     }
 }
 
+private val WebsiteJsonSaver = Saver<JSONObject?, String?>(
+    save = { value -> value?.toString() },
+    restore = { value -> value?.let { JSONObject(it) } }
+)
+
 @Composable
 internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -59,14 +66,14 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     val scope = rememberCoroutineScope()
     var token by remember { mutableStateOf("") }
     var hasToken by remember { mutableStateOf(vault.hasToken()) }
-    var root by remember { mutableStateOf<JSONObject?>(null) }
-    var original by remember { mutableStateOf("") }
-    var sha by remember { mutableStateOf<String?>(null) }
-    var status by remember { mutableStateOf("Connect to GitHub and load the real website data to begin.") }
+    var root by rememberSaveable(stateSaver = WebsiteJsonSaver) { mutableStateOf<JSONObject?>(null) }
+    var original by rememberSaveable { mutableStateOf("") }
+    var sha by rememberSaveable { mutableStateOf<String?>(null) }
+    var status by rememberSaveable { mutableStateOf("Connect to GitHub and load the real website data to begin.") }
     var busy by remember { mutableStateOf(false) }
-    var connected by remember { mutableStateOf(false) }
+    var connected by rememberSaveable { mutableStateOf(false) }
     var confirmPublish by remember { mutableStateOf(false) }
-    var selectedSection by remember { mutableStateOf(initialSection) }
+    var selectedSection by rememberSaveable { mutableStateOf(initialSection) }
 
     fun edit(block: (JSONObject) -> Unit) {
         val current = root ?: return
