@@ -81,6 +81,7 @@ internal fun BackupRestoreScreen() {
         }.getOrDefault("Unknown")
     }
     val repository = remember { GitHubWebsiteRepository() }
+    val privateRepository = remember { GitHubPrivateDataRepository() }
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Connect using the saved GitHub token to check the app development-branch content and create a backup.") }
@@ -204,10 +205,11 @@ internal fun BackupRestoreScreen() {
                 val snapshot = withContext(Dispatchers.IO) { repository.read(token) }
                 val data = JSONObject(snapshot.content)
                 WebsiteSafetyRules.validateWebsiteContent(data)
+                val privateSnapshot = withContext(Dispatchers.IO) { privateRepository.read(token) }
                 remoteSha = snapshot.sha
-                health = "HEALTHY"
+                health = "HEALTHY · BOTH REPOSITORIES"
                 checkedAt = stamp()
-                status = "GitHub API reachable. Development-branch content JSON parsed and required arrays verified."
+                status = "Owner App repository and private appointment repository are reachable. Website JSON and private inbox schema validated."
             } catch (e: Exception) {
                 health = "CHECK FAILED"
                 checkedAt = stamp()
@@ -241,7 +243,7 @@ internal fun BackupRestoreScreen() {
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation()
                 )
-                Text("Repository: The-Ark-Spa/the-ark-spa-salon · Permission: Contents Read and write. Token is encrypted using Android Keystore and never uploaded to the repository.", color = BackupMuted, fontSize = 10.sp)
+                Text("Repositories: The-Ark-Spa/the-ark-spa-salon + The-Ark-Spa/the-ark-spa-private-data · Permission: Contents Read and write on both selected repositories. Token is encrypted using Android Keystore and never uploaded.", color = BackupMuted, fontSize = 10.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {
                         try {
@@ -295,7 +297,7 @@ internal fun BackupRestoreScreen() {
                 Text("Last check: $checkedAt", color = BackupMuted, fontSize = 11.sp)
                 Text(if (remoteSha.isBlank()) "Remote content SHA: not loaded" else "Remote content SHA: " + remoteSha.take(12), color = BackupMuted, fontSize = 10.sp)
                 Button(onClick = { checkHealth() }, enabled = !busy) { Text(if (busy) "Checking…" else "Check GitHub & website data") }
-                Text("Checks authenticated GitHub access, reads the app development-branch JSON and validates its core data arrays. This is an on-demand check, not an always-on uptime monitor.", color = BackupMuted, fontSize = 10.sp)
+                Text("Checks authenticated access to both approved repositories, validates website JSON and the private appointment inbox. This is an on-demand check, not an always-on uptime monitor.", color = BackupMuted, fontSize = 10.sp)
             }
         }
 
