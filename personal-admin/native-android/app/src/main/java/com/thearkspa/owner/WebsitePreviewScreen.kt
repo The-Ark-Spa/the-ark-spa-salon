@@ -124,6 +124,16 @@ fun WebsitePreviewScreen() {
                             isLoading.value = false
                             pageMessage.value = "Latest page loaded · Refresh anytime"
                         }
+                        override fun onReceivedError(
+                            view: WebView?,
+                            request: WebResourceRequest?,
+                            error: android.webkit.WebResourceError?
+                        ) {
+                            if (request?.isForMainFrame == true) {
+                                isLoading.value = false
+                                pageMessage.value = "Website could not load · Check connection and refresh"
+                            }
+                        }
 
                         override fun shouldOverrideUrlLoading(
                             view: WebView,
