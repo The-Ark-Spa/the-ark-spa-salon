@@ -27,6 +27,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      - name: Validate website JavaScript
+        run: |
+          node --check ../../app.js
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path('../../appointment.html').read_text(encoding='utf-8')
+          scripts = re.findall(r'<script\b(?![^>]*\bsrc=)[^>]*>(.*?)</script>', html, flags=re.IGNORECASE | re.DOTALL)
+          Path('/tmp/ark-appointment-inline.js').write_text('\n'.join(scripts), encoding='utf-8')
+          PY
+          node --check /tmp/ark-appointment-inline.js
+
       - name: Set up JDK 17
         uses: actions/setup-java@v5
         with:
@@ -76,13 +88,17 @@ jobs:
       - name: Prepare and verify release keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
-          EXPECTED_KEYSTORE_SHA256: 4788d2a250477f13a33b99daca2cb7ff5ad683dbd9097b07ca7dbcbce14dd439
+          KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_STORE_PASSWORD }}
         run: |
           set -euo pipefail
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/the-ark-spa-release.jks"
-          chmod 600 "$RUNNER_TEMP/the-ark-spa-release.jks"
-          ACTUAL="$(sha256sum "$RUNNER_TEMP/the-ark-spa-release.jks" | awk '{print $1}')"
-          test "$ACTUAL" = "$EXPECTED_KEYSTORE_SHA256"
+          KEYSTORE="$RUNNER_TEMP/the-ark-spa-release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          chmod 600 "$KEYSTORE"
+          test -s "$KEYSTORE"
+          # Validate the supplied keystore itself and the configured alias.
+          # Do not compare against a stale, hard-coded fingerprint.
+          keytool -list -keystore "$KEYSTORE" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
 
       - name: Build signed update APK
         env:

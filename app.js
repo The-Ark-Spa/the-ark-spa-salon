@@ -1,6 +1,7 @@
 (function(){
   const DEFAULT={
     phone:'9584885121', whatsapp:'9584885121', address:'Shop no. 30, 2nd Floor, Malhar Mall, Vijay Nagar, Indore',
+    openingTime:'11:00 AM', closingTime:'9:00 PM',
     bookingMode:'whatsapp', bookingEnabled:true, websiteAppointmentsEnabled:false,
     brand:{name:'The Ark Spa & Salon',tagline:'Reducing Stress · Increasing Relaxation',logoUrl:'assets/ark-logo-reference.png',heroImage:'assets/file_00000000ea10820ebfc1debc0d55e022.png?v=hero-exact-20260924-3'},
     hero:{imageUrl:'',customImage:false,desktop:{x:50,y:50,zoom:100,fit:'default'},mobile:{x:72,y:50,zoom:100,fit:'default'},elements:{welcome:{desktop:{x:0,y:0},mobile:{x:0,y:0}},title:{desktop:{x:0,y:0},mobile:{x:0,y:0}},tagline:{desktop:{x:0,y:0},mobile:{x:0,y:0}},desc:{desktop:{x:0,y:0},mobile:{x:0,y:0}},buttons:{desktop:{x:0,y:0},mobile:{x:0,y:155}}}},
@@ -49,8 +50,9 @@
   function mergeMenu(saved){
     if(!Array.isArray(saved)||!saved.length) return JSON.parse(JSON.stringify(DEFAULT.menu));
     const byName=new Map(saved.map(x=>[String(x.name||'').trim(),x]));
-    return DEFAULT.menu.map(d=>{
-      const s=byName.get(d.name); return s?{...d,rate:(s.rate===undefined||s.rate===null||String(s.rate).trim()==='')?d.rate:normalizeRateString(s.rate),duration:s.duration??d.duration,description:d.description}:d;
+    return DEFAULT.menu.map((d,index)=>{
+      const item=saved[index]||byName.get(d.name);
+      return item?{...d,...item,rate:(item.rate===undefined||item.rate===null||String(item.rate).trim()==='')?d.rate:normalizeRateString(item.rate)}:d;
     });
   }
   const GALLERY_LIBRARY_MAX=20;
@@ -59,6 +61,8 @@
     {id:'homeGalleryPreview',label:'Home Gallery Preview'}
   ];
   function galleryDefaultsFrom(saved){
+    const libraryDefaults=saved.galleryLibrary&&Array.isArray(saved.galleryLibrary.defaults)?saved.galleryLibrary.defaults.filter(Boolean):[];
+    if(libraryDefaults.length)return libraryDefaults;
     if(Array.isArray(saved.galleryDefaults)&&saved.galleryDefaults.length)return saved.galleryDefaults.filter(Boolean);
     if(Array.isArray(saved.gallery)&&saved.gallery.length)return saved.gallery.filter(Boolean);
     return JSON.parse(JSON.stringify(DEFAULT.gallery));
@@ -89,7 +93,7 @@
       phone:/^\d{10}$/.test(String(saved.phone||''))?String(saved.phone):DEFAULT.phone, whatsapp:/^\d{10}$/.test(String(saved.whatsapp||''))?String(saved.whatsapp):(/^\d{10}$/.test(String(saved.phone||''))?String(saved.phone):DEFAULT.whatsapp),
       address:saved.address||DEFAULT.address,
       bookingMode:['both','whatsapp','website','none'].includes(saved.bookingMode)?saved.bookingMode:DEFAULT.bookingMode,
-      brand:{...DEFAULT.brand,logoUrl:customLogo||DEFAULT.brand.logoUrl},
+      brand:{...DEFAULT.brand,...(saved.brand||{}),logoUrl:customLogo||DEFAULT.brand.logoUrl},
       hero:(()=>{const h=saved.hero&&typeof saved.hero==='object'?saved.hero:{};const d=h.desktop&&typeof h.desktop==='object'?h.desktop:{};const m=h.mobile&&typeof h.mobile==='object'?h.mobile:{};const e=h.elements&&typeof h.elements==='object'?h.elements:{};const base=JSON.parse(JSON.stringify(DEFAULT.hero));const pick=(src,key,fallback)=>Number.isFinite(Number(src&&src[key]))?Number(src[key]):fallback;const el={};Object.keys(base.elements).forEach(k=>{el[k]={desktop:{x:pick(e[k]&&e[k].desktop,'x',base.elements[k].desktop.x),y:pick(e[k]&&e[k].desktop,'y',base.elements[k].desktop.y),scale:Math.max(.55,Math.min(1.8,pick(e[k]&&e[k].desktop,'scale',1)))},mobile:{x:pick(e[k]&&e[k].mobile,'x',base.elements[k].mobile.x),y:pick(e[k]&&e[k].mobile,'y',base.elements[k].mobile.y),scale:Math.max(.55,Math.min(1.8,pick(e[k]&&e[k].mobile,'scale',1)))}}});return {imageUrl:String(h.imageUrl||''),customImage:!!h.customImage,desktop:{x:pick(d,'x',base.desktop.x),y:pick(d,'y',base.desktop.y),zoom:Math.max(100,Math.min(180,pick(d,'zoom',base.desktop.zoom))),fit:h.customImage?'cover':'default'},mobile:{x:pick(m,'x',base.mobile.x),y:pick(m,'y',base.mobile.y),zoom:Math.max(100,Math.min(180,pick(m,'zoom',base.mobile.zoom))),fit:h.customImage?'cover':'default'},elements:el};})(),
       social:{...DEFAULT.social,...(saved.social||{})},
       footer:{...DEFAULT.footer,...(saved.footer||{})},
@@ -102,7 +106,7 @@
     };
   }
 
-  window.arkLoad=async function(){try{const local=localStorage.getItem('ark_site_content_v1');if(local){window.arkData=merge(JSON.parse(local));window.arkStorageSource='browser-local';return window.arkData;}}catch(e){console.warn('Local content could not be read; using the published baseline.',e);}try{const response=await fetch(new URL('data/site-content.json',document.baseURI),{cache:'no-store'});if(response.ok){const published=await response.json();window.arkData=merge(published);window.arkStorageSource='github-published';return window.arkData;}}catch(e){console.warn('Published GitHub content unavailable; using built-in defaults.',e);}window.arkData=merge(window.arkData||{});window.arkStorageSource='built-in-defaults';return window.arkData;};window.arkSave=async function(patch){const next={...(window.arkData||{}),...patch};localStorage.setItem('ark_site_content_v1',JSON.stringify(next));window.arkData=merge(next);return window.arkData;};
+  window.arkLoad=async function(){let local=null;try{const raw=localStorage.getItem('ark_site_content_v1');if(raw)local=JSON.parse(raw);}catch(e){console.warn('Local content could not be read.',e);}try{const response=await fetch(new URL('data/site-content.json',document.baseURI),{cache:'no-store'});if(response.ok){const published=await response.json();const localTime=Date.parse(local&&local._localDraftAt||'')||0;const publishedTime=Date.parse(published._publishedAt||'')||0;if(local&&((!localTime&&!publishedTime)||localTime>publishedTime)){window.arkData=merge(local);window.arkStorageSource='browser-local-draft';return window.arkData;}window.arkData=merge(published);window.arkStorageSource='github-published';return window.arkData;}}catch(e){console.warn('Published GitHub content unavailable; using local content if available.',e);}if(local){window.arkData=merge(local);window.arkStorageSource='browser-local-fallback';return window.arkData;}window.arkData=merge(window.arkData||{});window.arkStorageSource='built-in-defaults';return window.arkData;};window.arkSave=async function(patch){const next={...(window.arkData||{}),...patch,_localDraftAt:new Date().toISOString()};localStorage.setItem('ark_site_content_v1',JSON.stringify(next));window.arkData=merge(next);return window.arkData;};
     window.escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   window.escapeAttr=s=>escapeHtml(s).replace(/`/g,'&#96;');
   window.formatMoney=n=>'₹'+Number(n||0).toLocaleString('en-IN',{useGrouping:false,maximumFractionDigits:2});
@@ -198,7 +202,7 @@
       test.onerror=()=>{if(el.dataset.logoPending===candidate&&el.dataset.logoLoaded!==fallback){el.src=fallback;el.dataset.logoLoaded=fallback;el.onerror=null}};
       test.src=candidate;
     });
-    document.querySelectorAll('[data-brand-name]').forEach(el=>el.textContent='THE ARK');
+    document.querySelectorAll('[data-brand-name]').forEach(el=>el.textContent=arkData.brand.name||DEFAULT.brand.name);
     document.querySelectorAll('[data-brand-tagline]').forEach(el=>el.textContent=arkData.brand.tagline);
   };
   let siteContentListener=null;
@@ -207,7 +211,9 @@
     try{renderHero();}catch(e){console.warn('Hero refresh skipped:',e)}
     document.querySelectorAll('[data-phone]').forEach(e=>e.textContent=arkData.phone);
     document.querySelectorAll('[data-address]').forEach(e=>e.textContent=arkData.address);
+    document.querySelectorAll('[data-business-hours]').forEach(e=>e.textContent=(arkData.openingTime||DEFAULT.openingTime)+' – '+(arkData.closingTime||DEFAULT.closingTime));
     document.querySelectorAll('[data-footer-about]').forEach(e=>e.textContent=arkData.footer.about);
+    document.querySelectorAll('[data-footer-copyright]').forEach(e=>e.textContent=arkData.footer.copyright);
     document.querySelectorAll('[data-socials]').forEach(renderSocials);
     document.querySelectorAll('[data-call]').forEach(a=>a.onclick=e=>{e.preventDefault();callArk()});
     document.querySelectorAll('[data-map]').forEach(a=>a.onclick=e=>{e.preventDefault();mapArk()});

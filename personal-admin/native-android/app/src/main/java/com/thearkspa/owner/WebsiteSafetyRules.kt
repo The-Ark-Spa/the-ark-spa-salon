@@ -31,6 +31,13 @@ internal object WebsiteSafetyRules {
         require(data.optJSONObject("brand") != null) { "Website brand must be an object." }
         require(data.optJSONObject("hero") != null) { "Website hero must be an object." }
         require(data.optString("bookingMode").isNotBlank()) { "Website booking mode is missing." }
+        if (data.has("openingTime") || data.has("closingTime")) {
+            val opening = data.optString("openingTime")
+            val closing = data.optString("closingTime")
+            require(opening.isNotBlank() && closing.isNotBlank() && isValidTimeRange(opening, closing)) {
+                "Opening and closing times must both be valid, and closing time must be later."
+            }
+        }
 
         val menu = data.getJSONArray("menu")
         for (index in 0 until menu.length()) {
@@ -38,6 +45,21 @@ internal object WebsiteSafetyRules {
                 ?: throw IllegalArgumentException("Menu entries must be valid service objects.")
             require(service.optString("name").isNotBlank()) { "Menu service name is missing." }
             require(service.optString("category").isNotBlank()) { "Menu service category is missing." }
+            if (service.has("rateMode")) {
+                val mode = service.optString("rateMode")
+                require(mode == "Default" || mode == "Manual") { "Service rate mode must be Default or Manual." }
+                require(service.optString("defaultRate").isNotBlank()) { "Permanent Default Rate cannot be empty." }
+                if (mode == "Manual") {
+                    require(service.optString("manualRate").isNotBlank()) { "Manual mode requires a Manual Rate." }
+                    require(service.optString("rate") == service.optString("manualRate")) {
+                        "Published service rate must match the active Manual Rate."
+                    }
+                } else {
+                    require(service.optString("rate") == service.optString("defaultRate")) {
+                        "Published service rate must match the permanent Default Rate."
+                    }
+                }
+            }
         }
         val gallery = data.getJSONArray("gallery")
         for (index in 0 until gallery.length()) {

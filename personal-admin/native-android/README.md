@@ -64,7 +64,7 @@ The Manage tab now connects directly to this repository's GitHub Contents API:
 - A successful publish creates a GitHub commit; the existing Pages workflow may then publish the changed content.
 
 ### GitHub credential setup
-Create a fine-grained personal access token in GitHub, restrict repository access to `The-Ark-Spa/the-ark-spa-salon`, and grant **Contents: Read and write** only. Save it inside Manage. The app encrypts the token using AES-256-GCM with an Android Keystore key; it is not stored in source code, committed, or included in Android backup. Use **Forget token** to remove it from this device and revoke the token in GitHub when no longer needed.
+Create a fine-grained personal access token in GitHub and select exactly these two repositories: `The-Ark-Spa/the-ark-spa-salon` and `The-Ark-Spa/the-ark-spa-private-data`. Grant **Contents: Read and write** only. The token is used by the native Owner App for the website content file in the app repository and the private appointment JSON in the private data repository. Do not select the public main website repository. Save it inside Manage. The app encrypts the token using AES-256-GCM with an Android Keystore key; it is not stored in source code, committed, or included in Android backup. Use **Forget token** to remove it from this device and revoke the token in GitHub when no longer needed.
 
 This is a direct GitHub integration; it adds no Cloudflare, Supabase, Worker, database, or separate server. The GitHub token grants the app the repository permissions configured for that token. Keep it private and use a narrowly scoped, expiring token.
 
@@ -82,7 +82,7 @@ The Manage tab now provides structured editors backed by the live repository JSO
 - **Gallery:** update the published gallery URL/path list and its matching `galleryDefaults` / `galleryLibrary.defaults` values.
 - **Hero & brand:** update the logo reference, hero image reference and desktop/mobile crop positions and zoom.
 - **Contact & footer:** update phone, WhatsApp, address, social links and footer text.
-- **Booking:** the native Booking tab provides a dropdown for Both, WhatsApp Only, Website Only and Off, reads the current booking mode from `data/site-content.json`, and saves the matching booking flags after owner confirmation. This changes configuration only; it does not create appointment records. The current public booking form hands requests to WhatsApp and has no persistent inbox source, so appointment listing, status changes, confirm/cancel/delete and export remain unavailable rather than showing fake records.
+- **Booking:** the native Booking tab reads/saves booking-mode flags in `data/site-content.json` and reads real appointment records from the private data repository. It displays customer contact, date/time, service, price, channel and notes. Confirm/Cancel write status changes to the private JSON; Delete is confirmation-gated. The website-only/both modes remain disabled in the selector until the public site has a secure private-inbox submission path. WhatsApp remains the existing customer booking route.
 
 Changes remain a draft until the owner confirms publishing. Publishing still writes only `data/site-content.json` with its current Git SHA, so stale updates are rejected. New binary image uploads are not provided because the existing GitHub-only site has no image-upload API; use an image path/URL already present in the repository. Appointment inbox management is not claimed as complete because the current public configuration keeps website appointment submission off.
 
@@ -151,3 +151,10 @@ The release workflow fails closed if any signing secret is missing. It writes th
 ### Release completion boundary
 
 The release pipeline and secure signing configuration are committed, but no signed APK or public version tag is claimed yet. Those require the owner's private keystore and secrets. After downloading the signed APK, install it on the owner's Android phone and verify biometric lock, token save/read/publish, backup export/import and restore before treating the app as owner-accepted.
+
+
+## Private appointment data foundation
+
+The private repository `The-Ark-Spa/the-ark-spa-private-data` now has a versioned empty appointment inbox, private owner settings document, appointment schema and backup handling rules. The Android app includes a dedicated GitHub Contents API client for the private appointment file. The Settings connection check and Manage connectivity check verify access to both approved repositories.
+
+**Owner App private inbox integration:** the Booking screen now reads `data/appointments.json` from `The-Ark-Spa/the-ark-spa-private-data` and maps the version-1 appointment records into the inbox. Confirm and Cancel update the record status (`confirmed` / `cancelled`) and `updatedAt`; Delete requires owner confirmation and removes the selected record. Each write first fetches the latest file and submits its current Git blob SHA, so concurrent edits fail rather than silently overwrite newer data. Refresh reloads both booking configuration and the private inbox. The public website and browser Web Admin still do not submit/read private appointment records; a private repository cannot be safely accessed directly from public browser JavaScript. Keep website appointment mode disabled until a secure website submission flow is separately approved and implemented.

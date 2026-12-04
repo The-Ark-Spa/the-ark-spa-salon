@@ -350,6 +350,39 @@ private fun OwnerLockScreen(
 }
 
 @Composable
+private fun ArkOwnerBrandHeader() {
+    Box(
+        modifier = Modifier.fillMaxWidth().height(82.dp)
+            .background(Brush.linearGradient(listOf(Color(0xFF120F0A), Color(0xFF49331A), ArkDeep)))
+    ) {
+        AsyncImage(
+            model = ArkBuddhaHeroUrl,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+            alpha = 0.24f
+        )
+        Row(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            AsyncImage(
+                model = ArkLogoUrl,
+                contentDescription = "The Ark Spa logo",
+                modifier = Modifier.size(48.dp),
+                contentScale = ContentScale.Fit
+            )
+            Spacer(Modifier.size(10.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text("THE ARK SPA", color = ArkLightGold, fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                Text("OWNER ADMIN PANEL", color = ArkCream, fontSize = 9.sp, letterSpacing = 1.8.sp)
+            }
+        }
+    }
+}
+
+@Composable
 private fun ArkOwnerApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
     val stateHolder = rememberSaveableStateHolder()
@@ -380,18 +413,21 @@ private fun ArkOwnerApp() {
                 modifier = Modifier.fillMaxSize().padding(insets),
                 color = ArkCream
             ) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    stateHolder.SaveableStateProvider("home-tab") {
-                        if (selectedTab == 0) WebsitePreviewScreen()
-                    }
-                    stateHolder.SaveableStateProvider("manage-tab") {
-                        if (selectedTab == 1) WebsiteIntegrationScreen()
-                    }
-                    stateHolder.SaveableStateProvider("booking-tab") {
-                        if (selectedTab == 2) BookingManagementScreen()
-                    }
-                    stateHolder.SaveableStateProvider("settings-tab") {
-                        if (selectedTab == 3) BackupRestoreScreen()
+                Column(modifier = Modifier.fillMaxSize()) {
+                    if (selectedTab != 0) ArkOwnerBrandHeader()
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        stateHolder.SaveableStateProvider("home-tab") {
+                            if (selectedTab == 0) WebsitePreviewScreen()
+                        }
+                        stateHolder.SaveableStateProvider("manage-tab") {
+                            if (selectedTab == 1) WebsiteIntegrationScreen()
+                        }
+                        stateHolder.SaveableStateProvider("booking-tab") {
+                            if (selectedTab == 2) BookingManagementScreen()
+                        }
+                        stateHolder.SaveableStateProvider("settings-tab") {
+                            if (selectedTab == 3) BackupRestoreScreen()
+                        }
                     }
                 }
             }

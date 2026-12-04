@@ -38,6 +38,52 @@ class WebsiteSafetyRulesTest {
         WebsiteSafetyRules.validateWebsiteContent(data)
     }
 
+    @Test
+    fun acceptsManualRateOnlyWhenPermanentDefaultIsPreserved() {
+        val service = JSONObject()
+            .put("name", "Deep Tissue Massage")
+            .put("category", "Full Body Massage")
+            .put("rate", "₹900")
+            .put("defaultRate", "₹1200")
+            .put("manualRate", "₹900")
+            .put("rateMode", "Manual")
+        WebsiteSafetyRules.validateWebsiteContent(validWebsite().put("menu", JSONArray().put(service)))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsManualRateWithoutPermanentDefault() {
+        val service = JSONObject()
+            .put("name", "Deep Tissue Massage")
+            .put("category", "Full Body Massage")
+            .put("rate", "₹900")
+            .put("manualRate", "₹900")
+            .put("rateMode", "Manual")
+        WebsiteSafetyRules.validateWebsiteContent(validWebsite().put("menu", JSONArray().put(service)))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsManualModeWhenPublishedRateDoesNotMatchOverride() {
+        val service = JSONObject()
+            .put("name", "Deep Tissue Massage")
+            .put("category", "Full Body Massage")
+            .put("rate", "₹1200")
+            .put("defaultRate", "₹1200")
+            .put("manualRate", "₹900")
+            .put("rateMode", "Manual")
+        WebsiteSafetyRules.validateWebsiteContent(validWebsite().put("menu", JSONArray().put(service)))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsDefaultModeWhenPublishedRateDoesNotMatchBaseline() {
+        val service = JSONObject()
+            .put("name", "Deep Tissue Massage")
+            .put("category", "Full Body Massage")
+            .put("rate", "₹900")
+            .put("defaultRate", "₹1200")
+            .put("rateMode", "Default")
+        WebsiteSafetyRules.validateWebsiteContent(validWebsite().put("menu", JSONArray().put(service)))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsMissingRequiredField() {
         WebsiteSafetyRules.validateWebsiteContent(validWebsite().apply { remove("hero") })
@@ -170,5 +216,24 @@ class WebsiteSafetyRulesTest {
         val live = validWebsite().apply { remove("websiteAppointmentsEnabled") }
         val restored = WebsiteSafetyRules.prepareRestore(backup, live)
         assertFalse(restored.has("websiteAppointmentsEnabled"))
+    }
+
+    @Test
+    fun acceptsConfiguredTwelveHourBusinessHours() {
+        WebsiteSafetyRules.validateWebsiteContent(validWebsite()
+            .put("openingTime", "11:00 AM")
+            .put("closingTime", "9:00 PM"))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsClosingTimeBeforeOpeningTime() {
+        WebsiteSafetyRules.validateWebsiteContent(validWebsite()
+            .put("openingTime", "9:00 PM")
+            .put("closingTime", "11:00 AM"))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsOnlyOneBusinessHourField() {
+        WebsiteSafetyRules.validateWebsiteContent(validWebsite().put("openingTime", "11:00 AM"))
     }
 }

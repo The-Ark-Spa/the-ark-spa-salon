@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 
-private const val ARK_PUBLIC_SITE_URL = "https://the-ark-spa.github.io/the-ark-spa-salon/"
+private const val ARK_PUBLIC_SITE_URL = "https://the-ark-spa.github.io/the-ark-spa/"
 
 @Composable
 fun WebsitePreviewScreen() {
@@ -124,6 +124,16 @@ fun WebsitePreviewScreen() {
                             isLoading.value = false
                             pageMessage.value = "Latest page loaded · Refresh anytime"
                         }
+                        override fun onReceivedError(
+                            view: WebView?,
+                            request: WebResourceRequest?,
+                            error: android.webkit.WebResourceError?
+                        ) {
+                            if (request?.isForMainFrame == true) {
+                                isLoading.value = false
+                                pageMessage.value = "Website could not load · Check connection and refresh"
+                            }
+                        }
 
                         override fun shouldOverrideUrlLoading(
                             view: WebView,
@@ -131,7 +141,7 @@ fun WebsitePreviewScreen() {
                         ): Boolean {
                             val uri = request.url
                             val scheme = uri.scheme?.lowercase()
-                            if (scheme == "http" || scheme == "https") return false
+                            if ((scheme == "http" || scheme == "https") && uri.host == "the-ark-spa.github.io") return false
                             return try {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, uri))
                                 true

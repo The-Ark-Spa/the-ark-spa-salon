@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -19,10 +20,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import coil.compose.AsyncImage
+import java.net.HttpURLConnection
+import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 // Match the live Ark website and Web Admin: warm ivory surfaces, deep-forest text,
  // restrained antique-gold accents, and no full-screen green fill.
-private val IntegrationCream = Color(0xFFFBF6E9)
+private val IntegrationCream = Color(0xFF173D32)
 private val IntegrationGold = Color(0xFF9A7022)
 private val IntegrationMuted = Color(0xFF65716B)
 private val IntegrationPanel = Color(0xFFFFFDF7)
@@ -53,16 +60,65 @@ private fun ArkEditorCard(title: String, subtitle: String = "", content: @Compos
     }
 }
 
+private fun arkWebsiteAssetUrl(path: String): String {
+    if (path.startsWith("https://") || path.startsWith("http://")) return path
+    return "https://raw.githubusercontent.com/The-Ark-Spa/the-ark-spa-salon/main/" + path.removePrefix("/")
+}
+
 private val WebsiteJsonSaver = Saver<JSONObject?, String>(
     save = { value -> value?.toString() ?: "" },
     restore = { value -> value.takeIf { it.isNotBlank() }?.let { JSONObject(it) } }
 )
+
+private data class ArkSystemHealth(val name: String, val state: String, val detail: String, val lastSuccessfulSync: String? = null)
+
+private val ArkSystemHealthSaver = Saver<List<ArkSystemHealth>, String>(
+    save = { rows ->
+        JSONArray().apply {
+            rows.forEach { row ->
+                put(JSONObject().put("name", row.name).put("state", row.state)
+                    .put("detail", row.detail).put("lastSuccessfulSync", row.lastSuccessfulSync ?: ""))
+            }
+        }.toString()
+    },
+    restore = { raw ->
+        val array = JSONArray(raw)
+        (0 until array.length()).mapNotNull { index ->
+            array.optJSONObject(index)?.let { row ->
+                ArkSystemHealth(row.optString("name"), row.optString("state"), row.optString("detail"),
+                    row.optString("lastSuccessfulSync").takeIf { it.isNotBlank() })
+            }
+        }
+    }
+)
+
+private const val ArkPublicWebsiteUrl = "https://the-ark-spa.github.io/the-ark-spa/"
+private const val ArkWebAdminUrl = "https://the-ark-spa.github.io/the-ark-spa-salon/admin.html"
+
+@Throws(Exception::class)
+private fun checkArkEndpoint(url: String): ArkSystemHealth {
+    val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+        requestMethod = "GET"
+        connectTimeout = 8000
+        readTimeout = 8000
+        instanceFollowRedirects = true
+        setRequestProperty("Cache-Control", "no-cache")
+    }
+    return try {
+        val code = connection.responseCode
+        if (code in 200..399) ArkSystemHealth(url, "Connected", "HTTP $code")
+        else ArkSystemHealth(url, "Error", "HTTP $code")
+    } finally {
+        connection.disconnect()
+    }
+}
 
 @Composable
 internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val vault = remember { GitHubTokenVault(context.applicationContext) }
     val repository = remember { GitHubWebsiteRepository() }
+    val privateRepository = remember { GitHubPrivateDataRepository() }
     val scope = rememberCoroutineScope()
     var token by remember { mutableStateOf("") }
     var hasToken by remember { mutableStateOf(vault.hasToken()) }
@@ -74,6 +130,14 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     var connected by rememberSaveable { mutableStateOf(false) }
     var confirmPublish by remember { mutableStateOf(false) }
     var selectedSection by rememberSaveable { mutableStateOf(initialSection) }
+    var healthRows by rememberSaveable(stateSaver = ArkSystemHealthSaver) { mutableStateOf(listOf(
+        ArkSystemHealth("Main Website", "Not checked", "Tap Check systems to verify the live page."),
+        ArkSystemHealth("Web Admin Panel", "Not checked", "Tap Check systems to verify the admin page."),
+        ArkSystemHealth("GitHub", "Not checked", "Requires the saved repository token."),
+        ArkSystemHealth("Owner Android App", "Connected", "This app screen is active on this device.")
+    )) }
+    var healthCheckedAt by rememberSaveable { mutableStateOf("Not checked yet") }
+    var healthChecking by remember { mutableStateOf(false) }
 
     fun edit(block: (JSONObject) -> Unit) {
         val current = root ?: return
@@ -98,18 +162,57 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 original = JSONObject(snapshot.content).toString()
                 sha = snapshot.sha
                 connected = true
-                status = "Loaded latest website data from main. Edits are drafts until published."
+                status = "Loaded latest website data from the development branch. Edits are drafts until published."
             } catch (e: Exception) {
                 connected = false
                 status = e.message ?: "Could not load website data."
             } finally { busy = false }
         }
     }
+    fun checkSystems() {
+        if (healthChecking) return
+        healthChecking = true
+        scope.launch {
+            val results = withContext(Dispatchers.IO) {
+                val website = runCatching { checkArkEndpoint(ArkPublicWebsiteUrl) }
+                    .getOrElse { ArkSystemHealth("Main Website", "Error", it.message ?: "Connection failed") }
+                val admin = runCatching { checkArkEndpoint(ArkWebAdminUrl) }
+                    .getOrElse { ArkSystemHealth("Web Admin Panel", "Error", it.message ?: "Connection failed") }
+                val credential = vault.read()
+                val github = if (credential.isNullOrBlank()) {
+                    ArkSystemHealth("GitHub", "Warning", "No GitHub token saved in Settings.")
+                } else {
+                    runCatching {
+                        repository.read(credential)
+                        privateRepository.read(credential)
+                        ArkSystemHealth("GitHub", "Connected", "Authenticated read succeeded for the Owner App repository and private appointment repository.")
+                    }.getOrElse {
+                        ArkSystemHealth("GitHub", "Error", it.message ?: "Repository check failed")
+                    }
+                }
+                listOf(
+                    website.copy(name = "Main Website"),
+                    admin.copy(name = "Web Admin Panel"),
+                    github,
+                    ArkSystemHealth("Owner Android App", "Connected", "App is active · version " + runCatching {
+                        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "unknown"
+                    }.getOrDefault("unknown"))
+                )
+            }
+            val checkedAt = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault()).format(Date())
+            val previousSuccess = healthRows.associate { it.name to it.lastSuccessfulSync }
+            healthRows = results.map { row ->
+                row.copy(lastSuccessfulSync = if (row.state == "Connected") checkedAt else previousSuccess[row.name])
+            }
+            healthCheckedAt = checkedAt
+            healthChecking = false
+        }
+    }
+
     fun addOffer(type: String) {
         edit { data ->
-            val old = data.optJSONArray("offers") ?: JSONArray()
-            val next = JSONArray()
-            for (i in 0 until old.length()) if (old.optJSONObject(i)?.optString("type") != type) next.put(old.get(i))
+            val existing = data.optJSONArray("offers") ?: JSONArray()
+            val next = JSONArray(existing.toString())
             val item = JSONObject().put("type", type).put("title", if (type == "percentage") "Discount" else "Special Offer")
                 .put("description", "").put("active", false).put("scopeType", "all").put("category", "")
                 .put("serviceNames", JSONArray())
@@ -122,7 +225,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     if (confirmPublish) AlertDialog(
         onDismissRequest = { confirmPublish = false },
         title = { Text("Publish website changes?") },
-        text = { Text("This publishes only data/site-content.json to main. Website HTML, CSS, JavaScript and the existing Web Admin are not changed.") },
+        text = { Text("This saves only data/site-content.json to the app development branch. It does NOT publish changes to the live website or modify the production Web Admin.") },
         confirmButton = {
             TextButton(onClick = {
                 confirmPublish = false
@@ -176,15 +279,57 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
             }
         } else {
             if (selectedSection == null) {
+                Text("MANAGEMENT OVERVIEW", color = IntegrationGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Your business at a glance", color = IntegrationCream, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                ArkEditorCard("MANAGEMENT SUMMARY", "Live counts from the latest data loaded from the authorized GitHub repository.") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.weight(1f)) {
+                            Text("THERAPIES & SERVICES", color = IntegrationGold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text(menu.length().toString(), color = IntegrationCream, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text("OFFERS", color = IntegrationGold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text(offers.length().toString(), color = IntegrationCream, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text("GALLERY", color = IntegrationGold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text(gallery.length().toString(), color = IntegrationCream, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Text("Active offers: " + (0 until offers.length()).count { offers.optJSONObject(it)?.optBoolean("active") == true },
+                        color = IntegrationMuted, fontSize = 11.sp)
+                }
+                ArkEditorCard("CONNECTIVITY & SYSTEM HEALTH", "On-demand checks for the public website, Web Admin, GitHub and this owner app.") {
+                    Text("Last checked: $healthCheckedAt", color = IntegrationMuted, fontSize = 10.sp)
+                    healthRows.forEach { row ->
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(row.name, color = IntegrationCream, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                                Text(row.state.uppercase(), color = when (row.state) {
+                                    "Connected", "Running" -> Color(0xFF4C9B69)
+                                    "Error" -> Color(0xFFD46A55)
+                                    else -> IntegrationGold
+                                }, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                            }
+                            Text(row.detail, color = IntegrationMuted, fontSize = 10.sp)
+                            Text("Last successful: " + (row.lastSuccessfulSync ?: "Not yet"), color = IntegrationMuted, fontSize = 9.sp)
+                        }
+                        Divider(color = IntegrationBorder)
+                    }
+                    Button(onClick = { checkSystems() }, enabled = !healthChecking) {
+                        Text(if (healthChecking) "Checking systems…" else "Check systems")
+                    }
+                }
                 Text("WEBSITE MANAGEMENT", color = IntegrationGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text("Choose one section to edit", color = IntegrationCream, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                Text("Choose one section to edit", color = IntegrationCream, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 val modules = listOf(
                     "rates" to ("Rates & Services" to "Edit service rates and durations"),
                     "offers" to ("Offers & Discounts" to "Create and manage promotions"),
-                    "gallery" to ("Gallery" to "Manage website gallery image paths"),
+                    "gallery" to ("Gallery & Media" to "Manage website gallery images"),
                     "hero" to ("Hero Image & Layout" to "Adjust the Buddha hero image and responsive positioning"),
                     "brand" to ("Logo & Brand Identity" to "Edit logo reference, business name and tagline"),
-                    "contact" to ("Contact, Social & Footer" to "Update contact details, social links and footer text")
+                    "contact" to ("Contact, Social & Footer" to "Update contact details, social links and footer text"),
+                    "forms" to ("Forms Management" to "Manage the existing appointment form labels and messages")
                 )
                 modules.forEach { (key, details) ->
                     Card(
@@ -208,12 +353,52 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 }
             }
 
-            if (selectedSection == "rates") ArkEditorCard("1 · RATES & SERVICES", "Existing catalogue only. Service names, descriptions and categories stay unchanged to preserve the website's current catalogue.") {
+            if (selectedSection == "rates") ArkEditorCard("1 · RATES & SERVICES", "Permanent Default Rate and temporary Manual override are separate. Switching back to Default restores the currently saved permanent rate.") {
                 for (i in 0 until menu.length()) {
                     val item = menu.optJSONObject(i) ?: continue
+                    val permanentRate = item.optString("defaultRate").ifBlank { item.optString("rate") }
+                    val manualRate = item.optString("manualRate")
+                    val rateMode = item.optString("rateMode", "Default")
                     Text(item.optString("name") + " · " + item.optString("category"), color = IntegrationCream, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                    ArkEditorField("RATE", item.optString("rate"), { v -> edit { it.optJSONArray("menu")?.optJSONObject(i)?.put("rate", v) } })
+                    Text("CURRENT MODE: " + rateMode.uppercase(), color = IntegrationGold, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                    ArkEditorField("THERAPY / SERVICE NAME", item.optString("name"), { v -> edit { it.optJSONArray("menu")?.optJSONObject(i)?.put("name", v) } })
+                    ArkEditorField("CATEGORY", item.optString("category"), { v -> edit { it.optJSONArray("menu")?.optJSONObject(i)?.put("category", v) } })
+                    ArkEditorField("DESCRIPTION / DETAILS", item.optString("description"), { v -> edit { it.optJSONArray("menu")?.optJSONObject(i)?.put("description", v) } }, true)
+                    ArkEditorField("PERMANENT DEFAULT RATE (₹)", permanentRate, { v ->
+                        edit { data ->
+                            val service = data.optJSONArray("menu")?.optJSONObject(i) ?: return@edit
+                            savePermanentDefault(service, v)
+                        }
+                    })
+                    ArkEditorField("TEMPORARY MANUAL RATE (₹)", manualRate, { v ->
+                        edit { data ->
+                            val service = data.optJSONArray("menu")?.optJSONObject(i) ?: return@edit
+                            saveManualRate(service, v)
+                        }
+                    })
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = {
+                                edit { data ->
+                                    val service = data.optJSONArray("menu")?.optJSONObject(i) ?: return@edit
+                                    setRateMode(service, manual = false)
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0D5A41), contentColor = Color(0xFFFFFDF7))
+                        ) { Text("Default", fontSize = 11.sp) }
+                        Button(
+                            onClick = {
+                                if (manualRate.isNotBlank()) edit { data ->
+                                    val service = data.optJSONArray("menu")?.optJSONObject(i) ?: return@edit
+                                    setRateMode(service, manual = true)
+                                }
+                            },
+                            enabled = manualRate.isNotBlank(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0D5A41), contentColor = Color(0xFFFFFDF7))
+                        ) { Text("Manual", fontSize = 11.sp) }
+                    }
                     ArkEditorField("DURATION", item.optString("duration"), { v -> edit { it.optJSONArray("menu")?.optJSONObject(i)?.put("duration", v) } })
+                    Divider(color = IntegrationBorder)
                 }
             }
 
@@ -259,7 +444,17 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 }
             }
 
-            if (selectedSection == "gallery") ArkEditorCard("3 · GALLERY", "One valid existing repository asset path or hosted image URL per line.") {
+            if (selectedSection == "gallery") ArkEditorCard("3 · GALLERY & MEDIA", "Manage the existing website gallery image paths and preserve the original defaults.") {
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    for (i in 0 until minOf(gallery.length(), 5)) {
+                        AsyncImage(
+                            model = arkWebsiteAssetUrl(gallery.optString(i)),
+                            contentDescription = "Gallery image ${i + 1}",
+                            modifier = Modifier.size(58.dp),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                }
                 val lines = (0 until gallery.length()).joinToString("\n") { gallery.optString(it) }
                 var galleryDraft by remember(data.toString()) { mutableStateOf(lines) }
                 ArkEditorField("GALLERY IMAGE PATHS", galleryDraft, { galleryDraft = it }, true)
@@ -267,18 +462,40 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                     val a = JSONArray()
                     galleryDraft.lines().map { it.trim() }.filter { it.isNotBlank() }.forEach { a.put(it) }
                     edit {
+                        val savedDefaults = it.optJSONArray("galleryDefaults")
+                            ?: JSONArray((it.optJSONArray("gallery") ?: JSONArray()).toString())
+                        it.put("galleryDefaults", savedDefaults)
                         it.put("gallery", a)
-                        it.put("galleryDefaults", JSONArray(a.toString()))
                         val lib = it.optJSONObject("galleryLibrary") ?: JSONObject()
-                        lib.put("version", 1).put("maxImages", 20).put("defaults", JSONArray(a.toString()))
+                        lib.put("version", 1).put("maxImages", 20)
+                        lib.put("defaults", JSONArray(a.toString()))
                         if (!lib.has("images")) lib.put("images", JSONArray())
                         it.put("galleryLibrary", lib)
                     }
-                }) { Text("Apply gallery draft") }
+                }) { Text("Save Gallery") }
+                OutlinedButton(onClick = {
+                    val defaults = data.optJSONArray("galleryDefaults")
+                        ?: data.optJSONObject("galleryLibrary")?.optJSONArray("defaults")
+                        ?: runCatching { JSONObject(original).optJSONArray("gallery") }.getOrNull()
+                        ?: JSONArray()
+                    edit {
+                        it.put("gallery", JSONArray(defaults.toString()))
+                        val lib = it.optJSONObject("galleryLibrary") ?: JSONObject()
+                        lib.put("version", 1).put("maxImages", 20).put("defaults", JSONArray(defaults.toString()))
+                        if (!lib.has("images")) lib.put("images", JSONArray())
+                        it.put("galleryLibrary", lib)
+                    }
+                }) { Text("Restore Original Gallery") }
                 Text("Existing gallery images: " + gallery.length(), color = IntegrationMuted, fontSize = 10.sp)
             }
 
             if (selectedSection == "hero") ArkEditorCard("4 · HERO IMAGE & LAYOUT", "Edit the existing Buddha hero image reference and responsive crop settings. Binary image upload is not available in this server-free GitHub-only build.") {
+                AsyncImage(
+                    model = arkWebsiteAssetUrl(hero.optString("imageUrl")),
+                    contentDescription = "Current Buddha hero image",
+                    modifier = Modifier.fillMaxWidth().height(154.dp),
+                    contentScale = ContentScale.Crop
+                )
                 ArkEditorField("HERO IMAGE PATH / URL", hero.optString("imageUrl"), { v -> edit {
                     val h = it.optJSONObject("hero") ?: JSONObject()
                     h.put("imageUrl", v).put("customImage", v.isNotBlank())
@@ -295,6 +512,12 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
             }
 
             if (selectedSection == "brand") ArkEditorCard("5 · LOGO & BRAND IDENTITY", "Edit the existing logo asset reference and the brand text used by the live website. Uploading binary files directly from the app is not available in this GitHub-only workflow.") {
+                AsyncImage(
+                    model = arkWebsiteAssetUrl(brand.optString("logoUrl")),
+                    contentDescription = "Current Ark Spa logo",
+                    modifier = Modifier.size(112.dp),
+                    contentScale = ContentScale.Fit
+                )
                 ArkEditorField("LOGO PATH / URL", brand.optString("logoUrl"), { setChild("brand", "logoUrl", it) })
                 ArkEditorField("BUSINESS NAME", brand.optString("name"), { setChild("brand", "name", it) })
                 ArkEditorField("TAGLINE", brand.optString("tagline"), { setChild("brand", "tagline", it) })
@@ -304,6 +527,8 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 ArkEditorField("PHONE (10 DIGITS)", data.optString("phone"), { setTop("phone", it.filter(Char::isDigit).take(10)) })
                 ArkEditorField("WHATSAPP (10 DIGITS)", data.optString("whatsapp"), { setTop("whatsapp", it.filter(Char::isDigit).take(10)) })
                 ArkEditorField("ADDRESS", data.optString("address"), { setTop("address", it) }, true)
+                ArkEditorField("OPENING TIME", data.optString("openingTime"), { setTop("openingTime", it) })
+                ArkEditorField("CLOSING TIME", data.optString("closingTime"), { setTop("closingTime", it) })
                 for (key in listOf("instagram", "facebook", "youtube", "x")) {
                     ArkEditorField(key.uppercase() + " URL", social.optString(key), { setChild("social", key, it) })
                 }
@@ -311,18 +536,35 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 ArkEditorField("FOOTER COPYRIGHT", footer.optString("copyright"), { setChild("footer", "copyright", it) })
             }
 
-            ArkEditorCard("PUBLISH CHANGES", "Only the single content JSON file is in scope for this app.") {
+            if (selectedSection == "forms") ArkEditorCard("7 · FORMS MANAGEMENT", "Manage the existing website appointment form labels and messages. Booking mode and appointment controls remain in the Booking tab.") {
+                val forms = data.optJSONObject("forms") ?: JSONObject()
+                val bookingForm = forms.optJSONObject("booking") ?: JSONObject()
+                Text("EXISTING APPOINTMENT FORM", color = IntegrationGold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                ArkEditorField("FORM TITLE", bookingForm.optString("title", "Book Your Appointment"), { v -> edit { d -> val f=d.optJSONObject("forms")?:JSONObject(); val b=f.optJSONObject("booking")?:JSONObject(); b.put("title",v); f.put("booking",b); d.put("forms",f) } })
+                ArkEditorField("FIELD LABELS (one per line: name, phone, therapy, date, time)", (bookingForm.optJSONArray("fields") ?: JSONArray(listOf("Full Name (Optional)", "Mobile Number * (+91)", "Therapy *", "Preferred Date *", "Preferred Time *"))).let { a -> (0 until a.length()).joinToString("\n") { a.optString(it) } }, { v -> edit { d -> val f=d.optJSONObject("forms")?:JSONObject(); val b=f.optJSONObject("booking")?:JSONObject(); b.put("fields", JSONArray().also { a -> v.lines().map { it.trim() }.filter { it.isNotBlank() }.forEach { a.put(it) } }); f.put("booking",b); d.put("forms",f) } }, true)
+                ArkEditorField("SUBMIT BUTTON TEXT", bookingForm.optString("submitText", "Submit Appointment"), { v -> edit { d -> val f=d.optJSONObject("forms")?:JSONObject(); val b=f.optJSONObject("booking")?:JSONObject(); b.put("submitText",v); f.put("booking",b); d.put("forms",f) } })
+                ArkEditorField("WHATSAPP CONFIRMATION MESSAGE", bookingForm.optString("successMessage", "WhatsApp opened with your appointment details. Please send the message to submit your request."), { v -> edit { d -> val f=d.optJSONObject("forms")?:JSONObject(); val b=f.optJSONObject("booking")?:JSONObject(); b.put("successMessage",v); f.put("booking",b); d.put("forms",f) } }, true)
+                OutlinedButton(onClick = {
+                    val base = runCatching { JSONObject(original) }.getOrNull()
+                    edit { d ->
+                        val oldForms = base?.optJSONObject("forms")
+                        if (oldForms != null) d.put("forms", JSONObject(oldForms.toString())) else d.remove("forms")
+                    }
+                }) { Text("Reset Form Settings") }
+            }
+
+            ArkEditorCard("SAVE DEVELOPMENT DRAFT", "Only the single content JSON file is saved to the isolated app development branch. Live website publication is not connected yet.") {
                 Text(if (dirty) "UNPUBLISHED DRAFT CHANGES" else "NO UNSAVED CHANGES", color = if (dirty) IntegrationGold else IntegrationMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Button(onClick = { confirmPublish = true }, enabled = connected && dirty && !busy && sha != null,
-                    colors = ButtonDefaults.buttonColors(containerColor = IntegrationGold, contentColor = Color(0xFF17251D))) {
-                    Text("Review & publish website")
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0D5A41), contentColor = Color(0xFFFFFDF7))) {
+                    Text("Save draft to GitHub")
                 }
                 Text("Website HTML, CSS, JavaScript, Web Admin, appointment settings and other files are not written by this app.", color = IntegrationMuted, fontSize = 10.sp)
             }
         }
 
         Surface(color = Color(0xFF092D20), shape = MaterialTheme.shapes.medium) {
-            Text(status, modifier = Modifier.padding(13.dp), color = IntegrationCream, fontSize = 11.sp)
+            Text(status, modifier = Modifier.padding(13.dp), color = Color(0xFFFFFDF7), fontSize = 11.sp)
         }
     }
 }

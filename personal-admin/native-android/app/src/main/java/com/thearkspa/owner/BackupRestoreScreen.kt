@@ -1,8 +1,12 @@
 package com.thearkspa.owner
 
 import android.net.Uri
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.biometric.BiometricManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -55,10 +59,32 @@ private const val MaxBackupBytes = 2 * 1024 * 1024
 internal fun BackupRestoreScreen() {
     val context = LocalContext.current
     val vault = remember { GitHubTokenVault(context.applicationContext) }
+    val deviceAuthStatus = remember {
+        val authenticators = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        } else {
+            BiometricManager.Authenticators.BIOMETRIC_STRONG
+        }
+        when (BiometricManager.from(context).canAuthenticate(authenticators)) {
+            BiometricManager.BIOMETRIC_SUCCESS -> "READY · SECURE DEVICE AUTHENTICATION AVAILABLE"
+            BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> "ACTION REQUIRED · SET UP PHONE SCREEN LOCK OR BIOMETRICS"
+            BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> "UNAVAILABLE · THIS DEVICE HAS NO SUPPORTED BIOMETRIC HARDWARE"
+            BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE -> "TEMPORARILY UNAVAILABLE · TRY AGAIN LATER"
+            else -> "NOT READY · CHECK PHONE SECURITY SETTINGS"
+        }
+    }
+    val appVersion = remember {
+        runCatching {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "Unknown"
+        }.getOrDefault("Unknown")
+    }
     val repository = remember { GitHubWebsiteRepository() }
+    val privateRepository = remember { GitHubPrivateDataRepository() }
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("Connect using the saved GitHub token to check the live website and create a backup.") }
+    var status by remember { mutableStateOf("Connect using the saved GitHub token to check the app development-branch content and create a backup.") }
     var health by remember { mutableStateOf("NOT CHECKED") }
     var checkedAt by remember { mutableStateOf("Not checked yet") }
     var remoteSha by remember { mutableStateOf("") }
@@ -88,7 +114,7 @@ internal fun BackupRestoreScreen() {
                             it.write(backup.toString(2).toByteArray(Charsets.UTF_8))
                         } ?: error("Could not open the selected backup destination.")
                     }
-                    status = "Backup saved. It contains the website content JSON only; no token or app credentials."
+                    status = "Backup saved. It contains the development-branch website content JSON only; no token or app credentials."
                 } catch (e: Exception) {
                     status = e.message ?: "Backup could not be completed."
                 } finally { busy = false }
@@ -136,7 +162,7 @@ internal fun BackupRestoreScreen() {
             onDismissRequest = { pendingRestore = null },
             title = { Text("Restore this website backup?") },
             text = {
-                Text("Backup date: $pendingBackupDate\n\nThe app will fetch the latest live file first, preserve its current booking safety settings, then publish the restored website content to $BackupPath. This creates a new GitHub commit. No other repository file is changed.")
+                Text("Backup date: $pendingBackupDate\n\nThe app will fetch the latest file from its isolated development branch, preserve the current booking safety settings, then save the restored content to $BackupPath on that same branch. This creates a GitHub commit but does not publish to the live website. No other repository file is changed.")
             },
             confirmButton = {
                 TextButton(onClick = {
@@ -158,7 +184,7 @@ internal fun BackupRestoreScreen() {
                                 remoteSha = result.sha
                                 health = "HEALTHY · RESTORE COMMITTED"
                                 checkedAt = stamp()
-                                status = "Restore committed to GitHub: " + (result.commit?.take(7) ?: "commit confirmed") + ". Protected booking settings were kept from the live website."
+                                status = "Restore saved to the app development branch: " + (result.commit?.take(7) ?: "commit confirmed") + ". Booking settings from the latest development-branch version were preserved."
                             } catch (e: Exception) {
                                 status = e.message ?: "Restore failed. No success was reported."
                             } finally { busy = false }
@@ -179,14 +205,15 @@ internal fun BackupRestoreScreen() {
                 val snapshot = withContext(Dispatchers.IO) { repository.read(token) }
                 val data = JSONObject(snapshot.content)
                 WebsiteSafetyRules.validateWebsiteContent(data)
+                val privateSnapshot = withContext(Dispatchers.IO) { privateRepository.read(token) }
                 remoteSha = snapshot.sha
-                health = "HEALTHY"
+                health = "HEALTHY · BOTH REPOSITORIES"
                 checkedAt = stamp()
-                status = "GitHub API reachable. Live website JSON parsed and required arrays verified."
+                status = "Owner App repository and private appointment repository are reachable. Website JSON and private inbox schema validated."
             } catch (e: Exception) {
                 health = "CHECK FAILED"
                 checkedAt = stamp()
-                status = e.message ?: "Live health check failed."
+                status = e.message ?: "Development-branch check failed."
             } finally { busy = false }
         }
     }
@@ -216,7 +243,7 @@ internal fun BackupRestoreScreen() {
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation()
                 )
-                Text("Repository: The-Ark-Spa/the-ark-spa-salon · Permission: Contents Read and write. Token is encrypted using Android Keystore and never uploaded to the repository.", color = BackupMuted, fontSize = 10.sp)
+                Text("Repositories: The-Ark-Spa/the-ark-spa-salon + The-Ark-Spa/the-ark-spa-private-data · Permission: Contents Read and write on both selected repositories. Token is encrypted using Android Keystore and never uploaded.", color = BackupMuted, fontSize = 10.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {
                         try {
@@ -244,12 +271,33 @@ internal fun BackupRestoreScreen() {
             elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
         ) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("LIVE CONNECTION MONITOR", color = BackupGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text("OWNER SECURITY & DEVICE LOCK", color = BackupGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(deviceAuthStatus, color = if (deviceAuthStatus.startsWith("READY")) Color(0xFF23834A) else Color(0xFF9A6A19), fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                Text("Owner access is protected by Android biometric or secure device credentials. This app installation is bound to the enrolled device and automatically locks when the app moves to the background.", color = BackupMuted, fontSize = 11.sp)
+                Text("Security is mandatory for this owner-only app and cannot be switched off here.", color = BackupMuted, fontSize = 10.sp)
+                OutlinedButton(onClick = {
+                    runCatching {
+                        context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
+                    }.onFailure {
+                        status = "Could not open phone security settings."
+                    }
+                }) { Text("Open phone security settings") }
+            }
+        }
+
+        Card(
+            colors = CardDefaults.cardColors(containerColor = BackupPanel),
+            shape = MaterialTheme.shapes.large,
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x59C99A3A)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("GITHUB CONNECTION MONITOR", color = BackupGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 Text(health, color = if (health.startsWith("HEALTHY")) Color(0xFF9FE0B4) else BackupCream, fontWeight = FontWeight.Bold)
                 Text("Last check: $checkedAt", color = BackupMuted, fontSize = 11.sp)
                 Text(if (remoteSha.isBlank()) "Remote content SHA: not loaded" else "Remote content SHA: " + remoteSha.take(12), color = BackupMuted, fontSize = 10.sp)
                 Button(onClick = { checkHealth() }, enabled = !busy) { Text(if (busy) "Checking…" else "Check GitHub & website data") }
-                Text("Checks authenticated GitHub access, reads the live JSON and validates its core data arrays. This is an on-demand check, not an always-on uptime monitor.", color = BackupMuted, fontSize = 10.sp)
+                Text("Checks authenticated access to both approved repositories, validates website JSON and the private appointment inbox. This is an on-demand check, not an always-on uptime monitor.", color = BackupMuted, fontSize = 10.sp)
             }
         }
 
@@ -261,7 +309,7 @@ internal fun BackupRestoreScreen() {
         ) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("CREATE BACKUP", color = BackupGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Text("Fetches the latest live data and saves a versioned JSON backup to a location you choose on your phone (Downloads, Drive, or another document provider).", color = BackupMuted, fontSize = 11.sp)
+                Text("Fetches the latest saved development-branch content and saves a versioned JSON backup to a location you choose on your phone (Downloads, Drive, or another document provider).", color = BackupMuted, fontSize = 11.sp)
                 Button(onClick = { exportPicker.launch("the-ark-spa-backup.json") }, enabled = !busy && hasToken) {
                     Text("Create website backup")
                 }
@@ -277,11 +325,27 @@ internal fun BackupRestoreScreen() {
         ) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("RESTORE BACKUP", color = BackupGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Text("Select a previously created Ark Spa backup. The file is validated first. Restore then fetches the current GitHub version and asks for confirmation before publishing.", color = BackupMuted, fontSize = 11.sp)
+                Text("Select a previously created Ark Spa backup. The file is validated first. Restore then fetches the latest development-branch version and asks for confirmation before saving.", color = BackupMuted, fontSize = 11.sp)
                 OutlinedButton(onClick = { importPicker.launch(arrayOf("application/json", "text/json", "text/plain")) }, enabled = !busy) {
                     Text("Choose backup file")
                 }
-                Text("Restore keeps the current live bookingMode, bookingEnabled and website appointment safety flags. SHA protection prevents overwriting a version that changed during the operation.", color = BackupMuted, fontSize = 10.sp)
+                Text("Restore keeps the latest development-branch bookingMode, bookingEnabled and website appointment safety flags. SHA protection prevents overwriting a version that changed during the operation.", color = BackupMuted, fontSize = 10.sp)
+            }
+        }
+
+        Card(
+            colors = CardDefaults.cardColors(containerColor = BackupPanel),
+            shape = MaterialTheme.shapes.large,
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x59C99A3A)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("APP INFORMATION", color = BackupGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text("The Ark Spa Owner App", color = BackupCream, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text("Version: $appVersion", color = BackupMuted, fontSize = 11.sp)
+                Text("Repository: The-Ark-Spa/the-ark-spa-salon", color = BackupMuted, fontSize = 11.sp)
+                Text("Owner-only · Device-bound access · GitHub development-branch data", color = BackupMuted, fontSize = 10.sp)
+                Text("No Supabase, Cloudflare, or external website-data server is used by this app.", color = BackupMuted, fontSize = 10.sp)
             }
         }
 
