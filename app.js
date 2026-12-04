@@ -61,6 +61,8 @@
     {id:'homeGalleryPreview',label:'Home Gallery Preview'}
   ];
   function galleryDefaultsFrom(saved){
+    const libraryDefaults=saved.galleryLibrary&&Array.isArray(saved.galleryLibrary.defaults)?saved.galleryLibrary.defaults.filter(Boolean):[];
+    if(libraryDefaults.length)return libraryDefaults;
     if(Array.isArray(saved.galleryDefaults)&&saved.galleryDefaults.length)return saved.galleryDefaults.filter(Boolean);
     if(Array.isArray(saved.gallery)&&saved.gallery.length)return saved.gallery.filter(Boolean);
     return JSON.parse(JSON.stringify(DEFAULT.gallery));
