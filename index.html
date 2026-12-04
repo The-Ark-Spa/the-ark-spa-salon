@@ -233,16 +233,17 @@ function offerHomeIconSvg(isDiscount){
 }
 function applyHomeOffer(o){
   if(!o)return;
-  const mode=arkData.bookingMode||'both';
+  const whatsappEnabled=arkData.whatsappBookingEnabled!==false;
+  const formEnabled=arkData.websiteAppointmentsEnabled===true||arkData.appBookingEnabled===true;
   const active=getActiveOffers();
   const offerIndex=active.indexOf(o);
   const offerLabel=o.type==='percentage'?((Number(o.percent)||0)+'% OFF'):[formatMoney(o.rate),o.duration||''].filter(Boolean).join(' · ');
   const offerName=o.title|| (o.type==='percentage'?'Discount':'Special Offer');
   const waMessage='Hello The Ark Spa & Salon, I would like to book an appointment for the '+offerName+' offer ('+offerLabel+').';
   const appointmentUrl='appointment.html?offer='+encodeURIComponent('__offerindex__'+offerIndex);
-  if(mode==='whatsapp'){const n=(arkData.whatsapp||ARK_DEFAULT.whatsapp||'').replace(/\D/g,'');if(n)location.href='https://wa.me/91'+n+'?text='+encodeURIComponent(waMessage);return}
-  if(mode==='website'){location.href=appointmentUrl;return}
-  if(mode==='none'){alert('Online booking is currently unavailable. Please call or WhatsApp The Ark Spa & Salon.');return}
+  if(!whatsappEnabled&&!formEnabled){alert('Online booking is currently unavailable. Please call The Ark Spa & Salon.');return}
+  if(whatsappEnabled&&!formEnabled){const n=(arkData.whatsapp||ARK_DEFAULT.whatsapp||'').replace(/\D/g,'');if(n)location.href='https://wa.me/91'+n+'?text='+encodeURIComponent(waMessage);return}
+  if(formEnabled&&!whatsappEnabled){location.href=appointmentUrl;return}
   const m=document.createElement('div');
   m.className='modal show';
   m.innerHTML='<div class="modal-box booking-choice"><button class="close">×</button><div class="choice-logo"><img src="'+escapeAttr(arkData.brand.logoUrl||ARK_DEFAULT.brand.logoUrl)+'" alt="The Ark logo"></div><h3>Apply Offer</h3><p>'+escapeHtml(offerName)+' · '+escapeHtml(offerLabel)+'</p><div class="choice-grid"><button class="choice-card" data-choice="website"><span>📅</span><b>Website Appointment</b></button><button class="choice-card" data-choice="wa"><span>💬</span><b>WhatsApp Appointment</b></button></div></div>';
