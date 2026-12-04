@@ -328,7 +328,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                     "hero" to ("Hero Image & Layout" to "Adjust the Buddha hero image and responsive positioning"),
                     "brand" to ("Logo & Brand Identity" to "Edit logo reference, business name and tagline"),
                     "contact" to ("Contact, Social & Footer" to "Update contact details, social links and footer text"),
-                    "forms" to ("Forms Management" to "Manage the existing Contact and Booking form settings")
+                    "forms" to ("Forms Management" to "Manage the existing appointment form labels and messages")
                 )
                 modules.forEach { (key, details) ->
                     Card(
