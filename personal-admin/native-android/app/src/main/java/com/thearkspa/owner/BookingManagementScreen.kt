@@ -3,6 +3,7 @@ package com.thearkspa.owner
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,6 +64,29 @@ private val bookingModeOptions = listOf(
     BookingModeOption("none", "Off", "Hide online booking actions.", false, false)
 )
 
+private val appointmentFilters = listOf("All", "New", "Pending", "Confirmed", "Cancelled")
+
+/** Real inbox record shape. Do not populate this from preview/demo data. */
+internal data class OwnerAppointment(
+    val id: String,
+    val customerName: String,
+    val mobileNumber: String,
+    val preferredDate: String,
+    val preferredTime: String,
+    val peopleCount: Int,
+    val status: String,
+    val totalAmount: String,
+    val people: List<OwnerAppointmentPerson>
+)
+
+internal data class OwnerAppointmentPerson(
+    val therapy: String,
+    val duration: String,
+    val offer: String,
+    val regularRate: String,
+    val finalRate: String
+)
+
 @Composable
 internal fun BookingManagementScreen() {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -74,9 +98,19 @@ internal fun BookingManagementScreen() {
     var menuExpanded by remember { mutableStateOf(false) }
     var confirmSave by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+    var selectedFilter by rememberSaveable { mutableStateOf("All") }
     var status by rememberSaveable { mutableStateOf("Loading the current booking configuration…") }
     var loadedSha by rememberSaveable { mutableStateOf("") }
     var loadedContent by rememberSaveable { mutableStateOf("") }
+
+    // The website currently redirects form submissions to WhatsApp; it does not persist
+    // customer records. Keep the inbox genuinely empty until a private, real data source exists.
+    val appointments = emptyList<OwnerAppointment>()
+    val visibleAppointments = appointments.filter {
+        selectedFilter == "All" ||
+            (selectedFilter == "New" && it.status.equals("Pending", true)) ||
+            it.status.equals(selectedFilter, true)
+    }
 
     fun loadSettings() {
         val token = vault.read()
@@ -224,12 +258,54 @@ internal fun BookingManagementScreen() {
             border = BorderStroke(1.dp, Color(0x59C99A3A)),
             elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
         ) {
-            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("APPOINTMENT INBOX", color = BookingGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Text("Customer requests, details and appointment actions", color = BookingGreen, fontWeight = FontWeight.SemiBold)
-                Text("The current booking form hands the request to WhatsApp and does not create a stored appointment record. The inbox is therefore kept unavailable rather than displaying fabricated records. Once a real submission store exists, this section can list requests and provide status, confirm, cancel, delete and export actions.", color = BookingMuted, fontSize = 11.sp)
-                Surface(color = Color(0xFFF3EBDD), shape = MaterialTheme.shapes.medium) {
-                    Text("INBOX: NO STORED APPOINTMENT SOURCE", modifier = Modifier.padding(12.dp), color = BookingGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Customer requests", color = BookingGreen, fontWeight = FontWeight.SemiBold)
+                    Text("${appointments.size} TOTAL", color = BookingMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    appointmentFilters.forEach { filter ->
+                        if (selectedFilter == filter) {
+                            Surface(color = BookingGreen, shape = MaterialTheme.shapes.small) {
+                                Text(filter, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        } else {
+                            Surface(
+                                color = Color(0xFFF3EBDD),
+                                shape = MaterialTheme.shapes.small,
+                                modifier = Modifier.clickable { selectedFilter = filter }
+                            ) {
+                                Text(filter, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = BookingGreen, fontSize = 11.sp)
+                            }
+                        }
+                    }
+                }
+                if (visibleAppointments.isEmpty()) {
+                    Surface(color = Color(0xFFF3EBDD), shape = MaterialTheme.shapes.medium) {
+                        Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text("NO SAVED APPOINTMENTS YET", color = BookingGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                "The current website form sends booking details to WhatsApp but does not save them in a private inbox. No sample or invented customer records are shown here.",
+                                color = BookingMuted,
+                                fontSize = 11.sp,
+                                lineHeight = 16.sp
+                            )
+                        }
+                    }
+                } else {
+                    visibleAppointments.forEach { appointment ->
+                        // Inbox cards stay collapsed by default; one tap reveals the full record.
+                        CompactAppointmentCard(
+                            appointment = appointment,
+                            onConfirm = { /* connect to private inbox persistence when available */ },
+                            onCancel = { /* connect to private inbox persistence when available */ },
+                            onDelete = { /* connect to private inbox persistence when available */ }
+                        )
+                    }
                 }
             }
         }
@@ -238,5 +314,57 @@ internal fun BookingManagementScreen() {
             Text(status, modifier = Modifier.padding(13.dp), color = Color(0xFFFBF6E9), fontSize = 11.sp)
         }
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun CompactAppointmentCard(
+    appointment: OwnerAppointment,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+    onDelete: () -> Unit
+) {
+    var expanded by rememberSaveable(appointment.id) { mutableStateOf(false) }
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded },
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFEFA)),
+        border = BorderStroke(1.dp, Color(0x339B7A3D)),
+        shape = MaterialTheme.shapes.medium,
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(appointment.customerName.ifBlank { "Name not provided" }, color = BookingGreen, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(appointment.status.uppercase(), color = BookingGold, fontWeight = FontWeight.Bold, fontSize = 9.sp)
+            }
+            Text(
+                "${appointment.mobileNumber}  ·  ${appointment.preferredDate}  ·  ${appointment.preferredTime}",
+                color = BookingMuted,
+                fontSize = 10.sp
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("${appointment.peopleCount} people", color = BookingGreen, fontSize = 10.sp)
+                Text(if (expanded) "Hide details  ⌃" else "View details  ⌄", color = BookingGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
+            if (expanded) {
+                appointment.people.forEachIndexed { index, person ->
+                    Surface(color = Color(0xFFF7F0E3), shape = MaterialTheme.shapes.small) {
+                        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("PERSON ${index + 1}", color = BookingGold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text(person.therapy, color = BookingGreen, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Duration: ${person.duration}", color = BookingMuted, fontSize = 10.sp)
+                            if (person.offer.isNotBlank()) Text("Offer: ${person.offer}", color = BookingMuted, fontSize = 10.sp)
+                            Text("Regular: ${person.regularRate}  ·  Final: ${person.finalRate}", color = BookingMuted, fontSize = 10.sp)
+                        }
+                    }
+                }
+                Text("Total amount: ${appointment.totalAmount}", color = BookingGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    TextButton(onClick = onConfirm) { Text("Confirm", color = BookingGreen, fontSize = 11.sp) }
+                    TextButton(onClick = onCancel) { Text("Cancel", color = BookingGold, fontSize = 11.sp) }
+                    TextButton(onClick = onDelete) { Text("Delete", color = Color(0xFF9A3F35), fontSize = 11.sp) }
+                }
+            }
+        }
     }
 }
