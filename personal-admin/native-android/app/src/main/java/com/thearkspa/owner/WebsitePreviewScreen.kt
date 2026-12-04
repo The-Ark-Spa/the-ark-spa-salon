@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 
-private const val ARK_PUBLIC_SITE_URL = "https://the-ark-spa.github.io/the-ark-spa-salon/"
+private const val ARK_PUBLIC_SITE_URL = "https://the-ark-spa.github.io/the-ark-spa/"
 
 @Composable
 fun WebsitePreviewScreen() {
