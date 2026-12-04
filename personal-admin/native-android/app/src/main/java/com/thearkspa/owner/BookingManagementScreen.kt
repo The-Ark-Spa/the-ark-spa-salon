@@ -152,6 +152,10 @@ internal fun BookingManagementScreen() {
             status = "Load the latest settings before saving."
             return
         }
+        if (selectedMode == "both" || selectedMode == "website") {
+            status = "Website appointment mode is inactive until secure private appointment storage is implemented."
+            return
+        }
         val option = bookingModeOptions.first { it.id == selectedMode }
         busy = true
         scope.launch {
@@ -221,13 +225,14 @@ internal fun BookingManagementScreen() {
                     DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                         bookingModeOptions.forEach { option ->
                             DropdownMenuItem(
+                                enabled = option.id != "both" && option.id != "website",
                                 text = {
                                     Column {
                                         Text(option.title, fontWeight = FontWeight.SemiBold)
                                         Text(option.description, color = BookingMuted, fontSize = 10.sp)
                                     }
                                 },
-                                onClick = { selectedMode = option.id; menuExpanded = false }
+                                onClick = { if (option.id != "both" && option.id != "website") selectedMode = option.id; menuExpanded = false }
                             )
                         }
                     }
