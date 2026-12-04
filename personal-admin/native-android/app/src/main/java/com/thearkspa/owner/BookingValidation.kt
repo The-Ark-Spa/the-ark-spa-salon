@@ -27,8 +27,19 @@ internal fun isValidOptionalIsoDate(value: String): Boolean =
     value.isBlank() || isValidBookingDate(value)
 
 internal fun isValidTimeRange(opening: String, closing: String): Boolean {
-    val start = try { LocalTime.parse(opening) } catch (_: Exception) { return false }
-    val end = try { LocalTime.parse(closing) } catch (_: Exception) { return false }
+    fun parse(value: String): LocalTime? {
+        return try {
+            LocalTime.parse(value)
+        } catch (_: Exception) {
+            try {
+                LocalTime.parse(value.trim().uppercase(), java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.ENGLISH))
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+    val start = parse(opening) ?: return false
+    val end = parse(closing) ?: return false
     return end.isAfter(start)
 }
 
