@@ -131,7 +131,7 @@ fun WebsitePreviewScreen() {
                         ): Boolean {
                             val uri = request.url
                             val scheme = uri.scheme?.lowercase()
-                            if (scheme == "http" || scheme == "https") return false
+                            if ((scheme == "http" || scheme == "https") && uri.host == "the-ark-spa.github.io") return false
                             return try {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, uri))
                                 true
