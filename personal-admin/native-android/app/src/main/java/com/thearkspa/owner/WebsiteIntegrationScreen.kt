@@ -467,7 +467,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                         it.put("gallery", a)
                         val lib = it.optJSONObject("galleryLibrary") ?: JSONObject()
                         lib.put("version", 1).put("maxImages", 20)
-                        if (!lib.has("defaults")) lib.put("defaults", JSONArray(savedDefaults.toString()))
+                        lib.put("defaults", JSONArray(a.toString()))
                         if (!lib.has("images")) lib.put("images", JSONArray())
                         it.put("galleryLibrary", lib)
                     }
@@ -477,7 +477,13 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                         ?: data.optJSONObject("galleryLibrary")?.optJSONArray("defaults")
                         ?: runCatching { JSONObject(original).optJSONArray("gallery") }.getOrNull()
                         ?: JSONArray()
-                    edit { it.put("gallery", JSONArray(defaults.toString())) }
+                    edit {
+                        it.put("gallery", JSONArray(defaults.toString()))
+                        val lib = it.optJSONObject("galleryLibrary") ?: JSONObject()
+                        lib.put("version", 1).put("maxImages", 20).put("defaults", JSONArray(defaults.toString()))
+                        if (!lib.has("images")) lib.put("images", JSONArray())
+                        it.put("galleryLibrary", lib)
+                    }
                 }) { Text("Restore Original Gallery") }
                 Text("Existing gallery images: " + gallery.length(), color = IntegrationMuted, fontSize = 10.sp)
             }
