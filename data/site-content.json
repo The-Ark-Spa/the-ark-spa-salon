@@ -250,6 +250,16 @@
       "scopeType": "category",
       "category": "Full Body Massage",
       "serviceNames": []
+    },
+    {
+      "type": "percentage",
+      "title": "Discount",
+      "description": "",
+      "percent": 50,
+      "active": false,
+      "scopeType": "all",
+      "category": "",
+      "serviceNames": []
     }
   ],
   "websiteBookingEnabled": false,
