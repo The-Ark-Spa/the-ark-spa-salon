@@ -92,6 +92,14 @@
     "about": "Reducing Stress · Increasing Relaxation",
     "copyright": "© 2026 The Ark Spa & Salon. All Rights Reserved."
   },
+  "forms": {
+    "booking": {
+      "title": "Book Your Appointment",
+      "fields": ["Full Name (Optional)", "Mobile Number * (+91)", "Therapy *", "Preferred Date *", "Preferred Time *"],
+      "submitText": "Submit Appointment",
+      "successMessage": "WhatsApp opened with your appointment details. Please send the message to submit your request."
+    }
+  },
   "menu": [
     {
       "category": "Full Body Massage",
