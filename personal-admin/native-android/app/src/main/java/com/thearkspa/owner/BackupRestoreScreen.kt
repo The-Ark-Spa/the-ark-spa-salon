@@ -246,13 +246,33 @@ internal fun BackupRestoreScreen() {
                 Text("Repositories: The-Ark-Spa/the-ark-spa-salon + The-Ark-Spa/the-ark-spa-private-data · Permission: Contents Read and write on both selected repositories. Token is encrypted using Android Keystore and never uploaded.", color = BackupMuted, fontSize = 10.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {
-                        try {
-                            vault.save(tokenDraft.trim())
-                            tokenDraft = ""
-                            hasToken = true
-                            status = "GitHub token encrypted and saved. Manage and Booking will use this saved connection automatically."
-                        } catch (e: Exception) { status = e.message ?: "Token save failed." }
-                    }, enabled = tokenDraft.isNotBlank() && !busy) { Text("Save connection") }
+                        val candidate = tokenDraft.trim()
+                        busy = true
+                        status = "Checking token access to both approved GitHub repositories…"
+                        scope.launch {
+                            try {
+                                // Verify real read access to both repositories before replacing
+                                // the currently saved credential. A local vault write alone
+                                // must never be reported as a working GitHub connection.
+                                withContext(Dispatchers.IO) {
+                                    repository.read(candidate)
+                                    privateRepository.read(candidate)
+                                }
+                                vault.save(candidate)
+                                val stored = vault.read()
+                                check(stored == candidate) { "The token could not be read back from secure device storage." }
+                                tokenDraft = ""
+                                hasToken = true
+                                health = "HEALTHY · BOTH REPOSITORIES"
+                                checkedAt = stamp()
+                                status = "SUCCESS — GitHub token verified for both repositories and securely saved on this device. Manage and Booking can now use this connection."
+                            } catch (e: Exception) {
+                                status = "ERROR — Token was not saved. " + (e.message ?: "GitHub verification failed.")
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    }, enabled = tokenDraft.isNotBlank() && !busy) { Text(if (busy) "Verifying…" else "Verify & save connection") }
                     TextButton(onClick = {
                         vault.clear()
                         hasToken = false
@@ -260,6 +280,28 @@ internal fun BackupRestoreScreen() {
                         health = "TOKEN REQUIRED"
                         status = "GitHub token removed from this device."
                     }, enabled = hasToken && !busy) { Text("Forget token", color = BackupGold) }
+                }
+                Surface(
+                    color = when {
+                        busy -> Color(0xFFFFF2D6)
+                        status.startsWith("SUCCESS") -> Color(0xFFE5F4E8)
+                        status.startsWith("ERROR") || status.contains("failed", ignoreCase = true) || status.contains("could not", ignoreCase = true) -> Color(0xFFFFE8E5)
+                        else -> Color(0xFFF3EBD9)
+                    },
+                    shape = MaterialTheme.shapes.medium
+                ) {
+                    Text(
+                        status,
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        color = when {
+                            busy -> Color(0xFF79551A)
+                            status.startsWith("SUCCESS") -> Color(0xFF17633A)
+                            status.startsWith("ERROR") || status.contains("failed", ignoreCase = true) || status.contains("could not", ignoreCase = true) -> Color(0xFF9B3028)
+                            else -> BackupCream
+                        },
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         }
