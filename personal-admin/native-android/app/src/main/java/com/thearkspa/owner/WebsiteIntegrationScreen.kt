@@ -27,7 +27,7 @@ import java.util.Locale
 
 // Match the live Ark website and Web Admin: warm ivory surfaces, deep-forest text,
  // restrained antique-gold accents, and no full-screen green fill.
-private val IntegrationCream = Color(0xFFFBF6E9)
+private val IntegrationCream = Color(0xFF173D32)
 private val IntegrationGold = Color(0xFF9A7022)
 private val IntegrationMuted = Color(0xFF65716B)
 private val IntegrationPanel = Color(0xFFFFFDF7)
@@ -264,8 +264,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                             Text(gallery.length().toString(), color = IntegrationCream, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                         }
                     }
-                    Text("Active offers: " + (0 until offers.length()).count { offers.optJSONObject(it)?.optBoolean("active") == true } +
-                        " · Booking mode: " + (data.optString("bookingMode").ifBlank { "not set" }).uppercase(),
+                    Text("Active offers: " + (0 until offers.length()).count { offers.optJSONObject(it)?.optBoolean("active") == true },
                         color = IntegrationMuted, fontSize = 11.sp)
                 }
                 ArkEditorCard("CONNECTIVITY & SYSTEM HEALTH", "On-demand checks for the public website, Web Admin, GitHub and this owner app.") {
@@ -293,10 +292,12 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 val modules = listOf(
                     "rates" to ("Rates & Services" to "Edit service rates and durations"),
                     "offers" to ("Offers & Discounts" to "Create and manage promotions"),
-                    "gallery" to ("Gallery" to "Manage website gallery image paths"),
+                    "gallery" to ("Gallery & Media" to "Manage website gallery images"),
                     "hero" to ("Hero Image & Layout" to "Adjust the Buddha hero image and responsive positioning"),
                     "brand" to ("Logo & Brand Identity" to "Edit logo reference, business name and tagline"),
-                    "contact" to ("Contact, Social & Footer" to "Update contact details, social links and footer text")
+                    "contact" to ("Contact, Social & Footer" to "Update contact details, social links and footer text"),
+                    "content" to ("Website Content" to "Manage website content and opening / closing hours"),
+                    "forms" to ("Forms Management" to "Manage the existing Contact and Booking form settings")
                 )
                 modules.forEach { (key, details) ->
                     Card(
@@ -328,6 +329,9 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                     val rateMode = item.optString("rateMode", "Default")
                     Text(item.optString("name") + " · " + item.optString("category"), color = IntegrationCream, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                     Text("CURRENT MODE: " + rateMode.uppercase(), color = IntegrationGold, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                    ArkEditorField("THERAPY / SERVICE NAME", item.optString("name"), { v -> edit { it.optJSONArray("menu")?.optJSONObject(i)?.put("name", v) } })
+                    ArkEditorField("CATEGORY", item.optString("category"), { v -> edit { it.optJSONArray("menu")?.optJSONObject(i)?.put("category", v) } })
+                    ArkEditorField("DESCRIPTION / DETAILS", item.optString("description"), { v -> edit { it.optJSONArray("menu")?.optJSONObject(i)?.put("description", v) } }, true)
                     ArkEditorField("PERMANENT DEFAULT RATE (₹)", permanentRate, { v ->
                         edit { data ->
                             val service = data.optJSONArray("menu")?.optJSONObject(i) ?: return@edit
@@ -419,7 +423,8 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                         it.put("gallery", a)
                         it.put("galleryDefaults", JSONArray(a.toString()))
                         val lib = it.optJSONObject("galleryLibrary") ?: JSONObject()
-                        lib.put("version", 1).put("maxImages", 20).put("defaults", JSONArray(a.toString()))
+                        lib.put("version", 1).put("maxImages", 20)
+                        if (!lib.has("defaults")) lib.put("defaults", JSONArray(a.toString()))
                         if (!lib.has("images")) lib.put("images", JSONArray())
                         it.put("galleryLibrary", lib)
                     }
@@ -460,6 +465,31 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 ArkEditorField("FOOTER COPYRIGHT", footer.optString("copyright"), { setChild("footer", "copyright", it) })
             }
 
+            if (selectedSection == "content") ArkEditorCard("7 · WEBSITE CONTENT", "Edit the existing website text and the business opening / closing times.") {
+                val footerData = data.optJSONObject("footer") ?: JSONObject()
+                ArkEditorField("ABOUT US / FOOTER INTRO", footerData.optString("about"), { setChild("footer", "about", it) }, true)
+                ArkEditorField("OPENING TIME", data.optString("openingTime"), { setTop("openingTime", it) })
+                ArkEditorField("CLOSING TIME", data.optString("closingTime"), { setTop("closingTime", it) })
+                ArkEditorField("FOOTER COPYRIGHT", footerData.optString("copyright"), { setChild("footer", "copyright", it) })
+            }
+
+            if (selectedSection == "forms") ArkEditorCard("8 · FORMS MANAGEMENT", "Manage the existing Contact Form and Booking Form settings. Booking mode itself remains only in the Booking tab.") {
+                val forms = data.optJSONObject("forms") ?: JSONObject()
+                val contactForm = forms.optJSONObject("contact") ?: JSONObject()
+                val bookingForm = forms.optJSONObject("booking") ?: JSONObject()
+                Text("CONTACT FORM", color = IntegrationGold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                ArkEditorField("FORM TITLE", contactForm.optString("title", "Get in Touch"), { v -> edit { d -> val f=d.optJSONObject("forms")?:JSONObject(); val c=f.optJSONObject("contact")?:JSONObject(); c.put("title",v); f.put("contact",c); d.put("forms",f) } })
+                ArkEditorField("FIELD LABELS (one per line)", (contactForm.optJSONArray("fields") ?: JSONArray(listOf("Name *","Email *","Message *"))).let { a -> (0 until a.length()).joinToString("\\n") { a.optString(it) } }, { v -> edit { d -> val f=d.optJSONObject("forms")?:JSONObject(); val c=f.optJSONObject("contact")?:JSONObject(); c.put("fields", JSONArray().also { a -> v.lines().map(String::trim).filter(String::isNotBlank).forEach(a::put) }); f.put("contact",c); d.put("forms",f) } }, true)
+                ArkEditorField("SUBMIT BUTTON TEXT", contactForm.optString("submitText", "Send Message"), { v -> edit { d -> val f=d.optJSONObject("forms")?:JSONObject(); val c=f.optJSONObject("contact")?:JSONObject(); c.put("submitText",v); f.put("contact",c); d.put("forms",f) } })
+                ArkEditorField("SUCCESS MESSAGE", contactForm.optString("successMessage", "Thank you! We will contact you soon."), { v -> edit { d -> val f=d.optJSONObject("forms")?:JSONObject(); val c=f.optJSONObject("contact")?:JSONObject(); c.put("successMessage",v); f.put("contact",c); d.put("forms",f) } }, true)
+                Divider(color = IntegrationBorder)
+                Text("BOOKING FORM", color = IntegrationGold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                ArkEditorField("FORM TITLE", bookingForm.optString("title", "Book an Appointment"), { v -> edit { d -> val f=d.optJSONObject("forms")?:JSONObject(); val b=f.optJSONObject("booking")?:JSONObject(); b.put("title",v); f.put("booking",b); d.put("forms",f) } })
+                ArkEditorField("FIELD LABELS (one per line)", (bookingForm.optJSONArray("fields") ?: JSONArray(listOf("Name *","Phone *","Therapy *","Date *","Time *"))).let { a -> (0 until a.length()).joinToString("\\n") { a.optString(it) } }, { v -> edit { d -> val f=d.optJSONObject("forms")?:JSONObject(); val b=f.optJSONObject("booking")?:JSONObject(); b.put("fields", JSONArray().also { a -> v.lines().map(String::trim).filter(String::isNotBlank).forEach(a::put) }); f.put("booking",b); d.put("forms",f) } }, true)
+                ArkEditorField("SUBMIT BUTTON TEXT", bookingForm.optString("submitText", "Send Booking Request"), { v -> edit { d -> val f=d.optJSONObject("forms")?:JSONObject(); val b=f.optJSONObject("booking")?:JSONObject(); b.put("submitText",v); f.put("booking",b); d.put("forms",f) } })
+                ArkEditorField("SUCCESS MESSAGE", bookingForm.optString("successMessage", "Your request will be sent via WhatsApp."), { v -> edit { d -> val f=d.optJSONObject("forms")?:JSONObject(); val b=f.optJSONObject("booking")?:JSONObject(); b.put("successMessage",v); f.put("booking",b); d.put("forms",f) } }, true)
+            }
+
             ArkEditorCard("PUBLISH CHANGES", "Only the single content JSON file is in scope for this app.") {
                 Text(if (dirty) "UNPUBLISHED DRAFT CHANGES" else "NO UNSAVED CHANGES", color = if (dirty) IntegrationGold else IntegrationMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Button(onClick = { confirmPublish = true }, enabled = connected && dirty && !busy && sha != null,
@@ -471,7 +501,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
         }
 
         Surface(color = Color(0xFF092D20), shape = MaterialTheme.shapes.medium) {
-            Text(status, modifier = Modifier.padding(13.dp), color = IntegrationCream, fontSize = 11.sp)
+            Text(status, modifier = Modifier.padding(13.dp), color = Color(0xFFFFFDF7), fontSize = 11.sp)
         }
     }
 }
