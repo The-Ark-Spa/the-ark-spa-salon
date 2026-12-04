@@ -163,8 +163,11 @@
   window.WA_INQUIRY_MESSAGE='Hello The Ark Spa & Salon, I have an inquiry regarding your services.';
   window.WA_BOOKING_MESSAGE='Hello The Ark Spa & Salon, I would like to book an appointment.';
   window.wa=function(message){
+    if(arkData.whatsappBookingEnabled===false){alert('WhatsApp Booking is currently turned OFF. Please use another available booking option.');return false;}
     const n=(arkData.whatsapp||DEFAULT.whatsapp).replace(/\D/g,'');
+    if(!n){alert('WhatsApp contact number is not configured.');return false;}
     window.open('https://wa.me/91'+n+'?text='+encodeURIComponent(message||window.WA_INQUIRY_MESSAGE),'_blank','noopener');
+    return true;
   };
   window.callArk=()=>{location.href='tel:'+(arkData.phone||DEFAULT.phone)};
   window.mapArk=()=>window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(arkData.address||DEFAULT.address),'_blank','noopener');
