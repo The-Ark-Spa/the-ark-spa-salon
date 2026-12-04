@@ -352,7 +352,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                                     setRateMode(service, manual = false)
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = IntegrationGold, contentColor = Color(0xFF17251D))
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0D5A41), contentColor = Color(0xFFFFFDF7))
                         ) { Text("Default", fontSize = 11.sp) }
                         Button(
                             onClick = {
@@ -362,7 +362,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                                 }
                             },
                             enabled = manualRate.isNotBlank(),
-                            colors = ButtonDefaults.buttonColors(containerColor = IntegrationGold, contentColor = Color(0xFF17251D))
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0D5A41), contentColor = Color(0xFFFFFDF7))
                         ) { Text("Manual", fontSize = 11.sp) }
                     }
                     ArkEditorField("DURATION", item.optString("duration"), { v -> edit { it.optJSONArray("menu")?.optJSONObject(i)?.put("duration", v) } })
@@ -522,7 +522,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
             ArkEditorCard("PUBLISH CHANGES", "Only the single content JSON file is in scope for this app.") {
                 Text(if (dirty) "UNPUBLISHED DRAFT CHANGES" else "NO UNSAVED CHANGES", color = if (dirty) IntegrationGold else IntegrationMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Button(onClick = { confirmPublish = true }, enabled = connected && dirty && !busy && sha != null,
-                    colors = ButtonDefaults.buttonColors(containerColor = IntegrationGold, contentColor = Color(0xFF17251D))) {
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0D5A41), contentColor = Color(0xFFFFFDF7))) {
                     Text("Review & publish website")
                 }
                 Text("Website HTML, CSS, JavaScript, Web Admin, appointment settings and other files are not written by this app.", color = IntegrationMuted, fontSize = 10.sp)
