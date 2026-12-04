@@ -420,15 +420,21 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                     val a = JSONArray()
                     galleryDraft.lines().map { it.trim() }.filter { it.isNotBlank() }.forEach { a.put(it) }
                     edit {
+                        val savedDefaults = it.optJSONArray("galleryDefaults")
+                            ?: JSONArray((it.optJSONArray("gallery") ?: JSONArray()).toString())
+                        it.put("galleryDefaults", savedDefaults)
                         it.put("gallery", a)
-                        it.put("galleryDefaults", JSONArray(a.toString()))
                         val lib = it.optJSONObject("galleryLibrary") ?: JSONObject()
                         lib.put("version", 1).put("maxImages", 20)
-                        if (!lib.has("defaults")) lib.put("defaults", JSONArray(a.toString()))
+                        if (!lib.has("defaults")) lib.put("defaults", JSONArray(savedDefaults.toString()))
                         if (!lib.has("images")) lib.put("images", JSONArray())
                         it.put("galleryLibrary", lib)
                     }
-                }) { Text("Apply gallery draft") }
+                }) { Text("Save Gallery") }
+                OutlinedButton(onClick = {
+                    val defaults = data.optJSONArray("galleryDefaults") ?: JSONArray()
+                    edit { it.put("gallery", JSONArray(defaults.toString())) }
+                }) { Text("Restore Original Gallery") }
                 Text("Existing gallery images: " + gallery.length(), color = IntegrationMuted, fontSize = 10.sp)
             }
 
