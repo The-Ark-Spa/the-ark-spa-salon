@@ -88,8 +88,9 @@ if (!admin.includes('id="restoreBackupFile"') || !admin.includes('id="restoreBac
 }
 if (!controller.includes('restoreBackupBtn')) failures.push('Admin backup restore control is not wired');
 const siteData = JSON.parse(fs.readFileSync(path.join(root, 'data/site-content.json'), 'utf8'));
-if (!['whatsapp','whatsapp_app'].includes(siteData.bookingMode) || siteData.websiteAppointmentsEnabled !== false) {
-  failures.push('Booking policy mismatch: WhatsApp must be ON and website appointments OFF');
+const appMode = siteData.bookingMode === 'whatsapp_app';
+if (!['whatsapp','whatsapp_app'].includes(siteData.bookingMode) || siteData.whatsappBookingEnabled !== true || siteData.appBookingEnabled !== appMode || siteData.websiteBookingEnabled !== appMode || siteData.websiteAppointmentsEnabled !== appMode) {
+  failures.push('Booking policy mismatch: WhatsApp Only must disable website appointments; WhatsApp + App must enable both.');
 }
 if (!Array.isArray(siteData.gallery) || siteData.gallery.length === 0) {
   failures.push('Site gallery is missing');
