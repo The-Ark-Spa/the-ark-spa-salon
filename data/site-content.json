@@ -256,7 +256,7 @@
       "title": "Discount",
       "description": "",
       "percent": 50,
-      "active": false,
+      "active": true,
       "scopeType": "all",
       "category": "",
       "serviceNames": []
