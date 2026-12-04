@@ -63,7 +63,7 @@ private val WebsiteJsonSaver = Saver<JSONObject?, String>(
     restore = { value -> value.takeIf { it.isNotBlank() }?.let { JSONObject(it) } }
 )
 
-private data class ArkSystemHealth(val name: String, val state: String, val detail: String)
+private data class ArkSystemHealth(val name: String, val state: String, val detail: String, val lastSuccessfulSync: String? = null)
 
 private const val ArkPublicWebsiteUrl = "https://the-ark-spa.github.io/the-ark-spa-salon/"
 private const val ArkWebAdminUrl = "https://the-ark-spa.github.io/the-ark-spa-salon/admin.html"
@@ -106,7 +106,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
         ArkSystemHealth("Main Website", "Not checked", "Tap Check systems to verify the live page."),
         ArkSystemHealth("Web Admin Panel", "Not checked", "Tap Check systems to verify the admin page."),
         ArkSystemHealth("GitHub", "Not checked", "Requires the saved repository token."),
-        ArkSystemHealth("Owner Android App", "Running", "This app screen is active on this device.")
+        ArkSystemHealth("Owner Android App", "Connected", "This app screen is active on this device.")
     )) }
     var healthCheckedAt by rememberSaveable { mutableStateOf("Not checked yet") }
     var healthChecking by remember { mutableStateOf(false) }
@@ -165,13 +165,17 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                     website.copy(name = "Main Website"),
                     admin.copy(name = "Web Admin Panel"),
                     github,
-                    ArkSystemHealth("Owner Android App", "Running", "App is active · version " + runCatching {
+                    ArkSystemHealth("Owner Android App", "Connected", "App is active · version " + runCatching {
                         context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "unknown"
                     }.getOrDefault("unknown"))
                 )
             }
-            healthRows = results
-            healthCheckedAt = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault()).format(Date())
+            val checkedAt = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault()).format(Date())
+            val previousSuccess = healthRows.associate { it.name to it.lastSuccessfulSync }
+            healthRows = results.map { row ->
+                row.copy(lastSuccessfulSync = if (row.state == "Connected") checkedAt else previousSuccess[row.name])
+            }
+            healthCheckedAt = checkedAt
             healthChecking = false
         }
     }
@@ -280,6 +284,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                                 }, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                             }
                             Text(row.detail, color = IntegrationMuted, fontSize = 10.sp)
+                            Text("Last successful: " + (row.lastSuccessfulSync ?: "Not yet"), color = IntegrationMuted, fontSize = 9.sp)
                         }
                         Divider(color = IntegrationBorder)
                     }
