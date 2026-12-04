@@ -328,7 +328,6 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                     "hero" to ("Hero Image & Layout" to "Adjust the Buddha hero image and responsive positioning"),
                     "brand" to ("Logo & Brand Identity" to "Edit logo reference, business name and tagline"),
                     "contact" to ("Contact, Social & Footer" to "Update contact details, social links and footer text"),
-                    "content" to ("Website Content" to "Manage website content and opening / closing hours"),
                     "forms" to ("Forms Management" to "Manage the existing Contact and Booking form settings")
                 )
                 modules.forEach { (key, details) ->
@@ -518,32 +517,13 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 ArkEditorField("PHONE (10 DIGITS)", data.optString("phone"), { setTop("phone", it.filter(Char::isDigit).take(10)) })
                 ArkEditorField("WHATSAPP (10 DIGITS)", data.optString("whatsapp"), { setTop("whatsapp", it.filter(Char::isDigit).take(10)) })
                 ArkEditorField("ADDRESS", data.optString("address"), { setTop("address", it) }, true)
+                ArkEditorField("OPENING TIME", data.optString("openingTime"), { setTop("openingTime", it) })
+                ArkEditorField("CLOSING TIME", data.optString("closingTime"), { setTop("closingTime", it) })
                 for (key in listOf("instagram", "facebook", "youtube", "x")) {
                     ArkEditorField(key.uppercase() + " URL", social.optString(key), { setChild("social", key, it) })
                 }
                 ArkEditorField("FOOTER ABOUT", footer.optString("about"), { setChild("footer", "about", it) }, true)
                 ArkEditorField("FOOTER COPYRIGHT", footer.optString("copyright"), { setChild("footer", "copyright", it) })
-            }
-
-            if (selectedSection == "content") ArkEditorCard("7 · WEBSITE CONTENT", "Edit the existing website text and the business opening / closing times.") {
-                val footerData = data.optJSONObject("footer") ?: JSONObject()
-                ArkEditorField("ABOUT US / FOOTER INTRO", footerData.optString("about"), { setChild("footer", "about", it) }, true)
-                ArkEditorField("OPENING TIME", data.optString("openingTime"), { setTop("openingTime", it) })
-                ArkEditorField("CLOSING TIME", data.optString("closingTime"), { setTop("closingTime", it) })
-                ArkEditorField("FOOTER COPYRIGHT", footerData.optString("copyright"), { setChild("footer", "copyright", it) })
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = {
-                        val base = runCatching { JSONObject(original) }.getOrNull()
-                        edit { d ->
-                            val oldFooter = base?.optJSONObject("footer")
-                            if (oldFooter != null) d.put("footer", JSONObject(oldFooter.toString())) else d.remove("footer")
-                            listOf("openingTime", "closingTime").forEach { key ->
-                                if (base?.has(key) == true) d.put(key, base.get(key)) else d.remove(key)
-                            }
-                        }
-                    }) { Text("Reset") }
-                    Button(onClick = { status = "Website content saved as an app draft. Publish to write the GitHub content file." }) { Text("Save Content") }
-                }
             }
 
             if (selectedSection == "forms") ArkEditorCard("8 · FORMS MANAGEMENT", "Manage the existing Contact Form and Booking Form settings. Booking mode itself remains only in the Booking tab.") {
