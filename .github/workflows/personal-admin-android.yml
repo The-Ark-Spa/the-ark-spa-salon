@@ -27,6 +27,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      - name: Validate website JavaScript
+        run: |
+          node --check ../../app.js
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path('../../appointment.html').read_text(encoding='utf-8')
+          scripts = re.findall(r'<script\\b(?![^>]*\\bsrc=)[^>]*>(.*?)</script>', html, flags=re.IGNORECASE | re.DOTALL)
+          Path('/tmp/ark-appointment-inline.js').write_text('\n'.join(scripts), encoding='utf-8')
+          PY
+          node --check /tmp/ark-appointment-inline.js
+
       - name: Set up JDK 17
         uses: actions/setup-java@v5
         with:
