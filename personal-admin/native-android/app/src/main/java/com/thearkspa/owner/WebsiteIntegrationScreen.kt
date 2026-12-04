@@ -208,12 +208,57 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 }
             }
 
-            if (selectedSection == "rates") ArkEditorCard("1 · RATES & SERVICES", "Existing catalogue only. Service names, descriptions and categories stay unchanged to preserve the website's current catalogue.") {
+            if (selectedSection == "rates") ArkEditorCard("1 · RATES & SERVICES", "Permanent Default Rate and temporary Manual override are separate. Switching back to Default restores the currently saved permanent rate.") {
                 for (i in 0 until menu.length()) {
                     val item = menu.optJSONObject(i) ?: continue
+                    val permanentRate = item.optString("defaultRate").ifBlank { item.optString("rate") }
+                    val manualRate = item.optString("manualRate")
+                    val rateMode = item.optString("rateMode", "Default")
                     Text(item.optString("name") + " · " + item.optString("category"), color = IntegrationCream, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                    ArkEditorField("RATE", item.optString("rate"), { v -> edit { it.optJSONArray("menu")?.optJSONObject(i)?.put("rate", v) } })
+                    Text("CURRENT MODE: " + rateMode.uppercase(), color = IntegrationGold, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                    ArkEditorField("PERMANENT DEFAULT RATE (₹)", permanentRate, { v ->
+                        edit { data ->
+                            val service = data.optJSONArray("menu")?.optJSONObject(i) ?: return@edit
+                            service.put("defaultRate", v)
+                            if (!service.optString("rateMode", "Default").equals("Manual", true)) service.put("rate", v)
+                        }
+                    })
+                    ArkEditorField("TEMPORARY MANUAL RATE (₹)", manualRate, { v ->
+                        edit { data ->
+                            val service = data.optJSONArray("menu")?.optJSONObject(i) ?: return@edit
+                            service.put("manualRate", v)
+                            if (service.optString("rateMode", "Default").equals("Manual", true)) service.put("rate", v)
+                        }
+                    })
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = {
+                                edit { data ->
+                                    val service = data.optJSONArray("menu")?.optJSONObject(i) ?: return@edit
+                                    val savedDefault = service.optString("defaultRate").ifBlank { service.optString("rate") }
+                                    service.put("defaultRate", savedDefault)
+                                    service.put("rateMode", "Default")
+                                    service.put("rate", savedDefault)
+                                    service.remove("manualRate")
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = IntegrationGold, contentColor = Color(0xFF17251D))
+                        ) { Text("Default", fontSize = 11.sp) }
+                        Button(
+                            onClick = {
+                                if (manualRate.isNotBlank()) edit { data ->
+                                    val service = data.optJSONArray("menu")?.optJSONObject(i) ?: return@edit
+                                    service.put("defaultRate", service.optString("defaultRate").ifBlank { service.optString("rate") })
+                                    service.put("rateMode", "Manual")
+                                    service.put("rate", service.optString("manualRate"))
+                                }
+                            },
+                            enabled = manualRate.isNotBlank(),
+                            colors = ButtonDefaults.buttonColors(containerColor = IntegrationGold, contentColor = Color(0xFF17251D))
+                        ) { Text("Manual", fontSize = 11.sp) }
+                    }
                     ArkEditorField("DURATION", item.optString("duration"), { v -> edit { it.optJSONArray("menu")?.optJSONObject(i)?.put("duration", v) } })
+                    Divider(color = IntegrationBorder)
                 }
             }
 
