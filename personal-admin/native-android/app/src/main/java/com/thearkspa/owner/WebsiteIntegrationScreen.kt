@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -19,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import coil.compose.AsyncImage
 import java.net.HttpURLConnection
 import java.net.URL
 import java.text.SimpleDateFormat
@@ -56,6 +58,11 @@ private fun ArkEditorCard(title: String, subtitle: String = "", content: @Compos
             content()
         }
     }
+}
+
+private fun arkWebsiteAssetUrl(path: String): String {
+    if (path.startsWith("https://") || path.startsWith("http://")) return path
+    return "https://raw.githubusercontent.com/The-Ark-Spa/the-ark-spa-salon/main/" + path.removePrefix("/")
 }
 
 private val WebsiteJsonSaver = Saver<JSONObject?, String>(
@@ -464,6 +471,12 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
             }
 
             if (selectedSection == "hero") ArkEditorCard("4 · HERO IMAGE & LAYOUT", "Edit the existing Buddha hero image reference and responsive crop settings. Binary image upload is not available in this server-free GitHub-only build.") {
+                AsyncImage(
+                    model = arkWebsiteAssetUrl(hero.optString("imageUrl")),
+                    contentDescription = "Current Buddha hero image",
+                    modifier = Modifier.fillMaxWidth().height(154.dp),
+                    contentScale = ContentScale.Crop
+                )
                 ArkEditorField("HERO IMAGE PATH / URL", hero.optString("imageUrl"), { v -> edit {
                     val h = it.optJSONObject("hero") ?: JSONObject()
                     h.put("imageUrl", v).put("customImage", v.isNotBlank())
@@ -480,6 +493,12 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
             }
 
             if (selectedSection == "brand") ArkEditorCard("5 · LOGO & BRAND IDENTITY", "Edit the existing logo asset reference and the brand text used by the live website. Uploading binary files directly from the app is not available in this GitHub-only workflow.") {
+                AsyncImage(
+                    model = arkWebsiteAssetUrl(brand.optString("logoUrl")),
+                    contentDescription = "Current Ark Spa logo",
+                    modifier = Modifier.size(112.dp),
+                    contentScale = ContentScale.Fit
+                )
                 ArkEditorField("LOGO PATH / URL", brand.optString("logoUrl"), { setChild("brand", "logoUrl", it) })
                 ArkEditorField("BUSINESS NAME", brand.optString("name"), { setChild("brand", "name", it) })
                 ArkEditorField("TAGLINE", brand.optString("tagline"), { setChild("brand", "tagline", it) })
