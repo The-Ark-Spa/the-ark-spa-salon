@@ -38,6 +38,52 @@ class WebsiteSafetyRulesTest {
         WebsiteSafetyRules.validateWebsiteContent(data)
     }
 
+    @Test
+    fun acceptsManualRateOnlyWhenPermanentDefaultIsPreserved() {
+        val service = JSONObject()
+            .put("name", "Deep Tissue Massage")
+            .put("category", "Full Body Massage")
+            .put("rate", "₹900")
+            .put("defaultRate", "₹1200")
+            .put("manualRate", "₹900")
+            .put("rateMode", "Manual")
+        WebsiteSafetyRules.validateWebsiteContent(validWebsite().put("menu", JSONArray().put(service)))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsManualRateWithoutPermanentDefault() {
+        val service = JSONObject()
+            .put("name", "Deep Tissue Massage")
+            .put("category", "Full Body Massage")
+            .put("rate", "₹900")
+            .put("manualRate", "₹900")
+            .put("rateMode", "Manual")
+        WebsiteSafetyRules.validateWebsiteContent(validWebsite().put("menu", JSONArray().put(service)))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsManualModeWhenPublishedRateDoesNotMatchOverride() {
+        val service = JSONObject()
+            .put("name", "Deep Tissue Massage")
+            .put("category", "Full Body Massage")
+            .put("rate", "₹1200")
+            .put("defaultRate", "₹1200")
+            .put("manualRate", "₹900")
+            .put("rateMode", "Manual")
+        WebsiteSafetyRules.validateWebsiteContent(validWebsite().put("menu", JSONArray().put(service)))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsDefaultModeWhenPublishedRateDoesNotMatchBaseline() {
+        val service = JSONObject()
+            .put("name", "Deep Tissue Massage")
+            .put("category", "Full Body Massage")
+            .put("rate", "₹900")
+            .put("defaultRate", "₹1200")
+            .put("rateMode", "Default")
+        WebsiteSafetyRules.validateWebsiteContent(validWebsite().put("menu", JSONArray().put(service)))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsMissingRequiredField() {
         WebsiteSafetyRules.validateWebsiteContent(validWebsite().apply { remove("hero") })
