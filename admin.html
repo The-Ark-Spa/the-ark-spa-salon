@@ -287,6 +287,17 @@
 .admin-local-login-card button:disabled{opacity:.6}
 .admin-local-login-card #adminLocalLoginMessage{min-height:20px;color:#a52c35;font-size:13px}
 #dashboard[hidden]{display:none!important}
+</style><style id="github-connection-visibility-fix">
+/* Keep the GitHub token field and connection state above the decorative admin wallpaper. */
+#githubSyncCard::before,#githubSyncCard::after{display:none!important;content:none!important}
+#githubSyncCard{position:relative!important;isolation:isolate!important;overflow:visible!important}
+#githubSyncCard>*{position:relative!important;z-index:2!important}
+#githubSyncCard .admin-actions{display:flex!important;align-items:center!important;gap:10px!important}
+#githubSyncCard #githubWriteToken{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:3!important;flex:1 1 260px!important;width:100%!important;min-width:0!important;min-height:48px!important;box-sizing:border-box!important;background:#fff!important;color:#073f2d!important;border:2px solid #b99a58!important;border-radius:12px!important;padding:12px 14px!important;font-size:15px!important}
+#githubSyncCard #githubWriteToken::placeholder{color:#65716b!important;opacity:1!important}
+#githubSyncCard #githubSyncStatus{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:3!important;padding:10px 12px!important;border:1px solid rgba(7,63,45,.22)!important;border-radius:10px!important;background:#fffdf7!important;line-height:1.5!important}
+#githubSyncCard button{position:relative!important;z-index:3!important;min-height:46px!important;opacity:1}
+@media(max-width:600px){#githubSyncCard .admin-actions{display:grid!important;grid-template-columns:1fr 1fr!important}#githubSyncCard #githubWriteToken{grid-column:1/-1!important}#githubSyncCard #connectGitHub,#githubSyncCard #disconnectGitHub{width:100%!important}}
 </style></head><body class="admin-body">
 <div id="adminLocalLogin" class="admin-local-login" hidden>
  <form id="adminLocalLoginForm" class="admin-local-login-card" novalidate>
