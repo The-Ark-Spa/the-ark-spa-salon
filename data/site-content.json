@@ -2,7 +2,7 @@
   "phone": "9584885121",
   "whatsapp": "9584885121",
   "address": "Shop no. 30, 2nd Floor, Malhar Mall, Vijay Nagar, Indore",
-  "bookingMode": "whatsapp",
+  "bookingMode": "whatsapp_app",
   "bookingEnabled": true,
   "websiteAppointmentsEnabled": false,
   "brand": {
@@ -240,5 +240,7 @@
     "assets/spa-gallery-03.jpg"
   ],
   "offers": [],
-  "websiteBookingEnabled": false
+  "websiteBookingEnabled": false,
+  "whatsappBookingEnabled": true,
+  "appBookingEnabled": true
 }
