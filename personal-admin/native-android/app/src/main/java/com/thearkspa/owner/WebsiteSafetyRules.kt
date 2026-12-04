@@ -31,6 +31,13 @@ internal object WebsiteSafetyRules {
         require(data.optJSONObject("brand") != null) { "Website brand must be an object." }
         require(data.optJSONObject("hero") != null) { "Website hero must be an object." }
         require(data.optString("bookingMode").isNotBlank()) { "Website booking mode is missing." }
+        if (data.has("openingTime") || data.has("closingTime")) {
+            val opening = data.optString("openingTime")
+            val closing = data.optString("closingTime")
+            require(opening.isNotBlank() && closing.isNotBlank() && isValidTimeRange(opening, closing)) {
+                "Opening and closing times must both be valid, and closing time must be later."
+            }
+        }
 
         val menu = data.getJSONArray("menu")
         for (index in 0 until menu.length()) {
