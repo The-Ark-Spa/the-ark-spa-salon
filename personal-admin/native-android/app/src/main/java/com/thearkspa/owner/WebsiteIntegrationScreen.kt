@@ -65,6 +65,26 @@ private val WebsiteJsonSaver = Saver<JSONObject?, String>(
 
 private data class ArkSystemHealth(val name: String, val state: String, val detail: String, val lastSuccessfulSync: String? = null)
 
+private val ArkSystemHealthSaver = Saver<List<ArkSystemHealth>, String>(
+    save = { rows ->
+        JSONArray().apply {
+            rows.forEach { row ->
+                put(JSONObject().put("name", row.name).put("state", row.state)
+                    .put("detail", row.detail).put("lastSuccessfulSync", row.lastSuccessfulSync ?: ""))
+            }
+        }.toString()
+    },
+    restore = { raw ->
+        val array = JSONArray(raw)
+        (0 until array.length()).mapNotNull { index ->
+            array.optJSONObject(index)?.let { row ->
+                ArkSystemHealth(row.optString("name"), row.optString("state"), row.optString("detail"),
+                    row.optString("lastSuccessfulSync").takeIf { it.isNotBlank() })
+            }
+        }
+    }
+)
+
 private const val ArkPublicWebsiteUrl = "https://the-ark-spa.github.io/the-ark-spa-salon/"
 private const val ArkWebAdminUrl = "https://the-ark-spa.github.io/the-ark-spa-salon/admin.html"
 
@@ -102,7 +122,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     var connected by rememberSaveable { mutableStateOf(false) }
     var confirmPublish by remember { mutableStateOf(false) }
     var selectedSection by rememberSaveable { mutableStateOf(initialSection) }
-    var healthRows by remember { mutableStateOf(listOf(
+    var healthRows by rememberSaveable(stateSaver = ArkSystemHealthSaver) { mutableStateOf(listOf(
         ArkSystemHealth("Main Website", "Not checked", "Tap Check systems to verify the live page."),
         ArkSystemHealth("Web Admin Panel", "Not checked", "Tap Check systems to verify the admin page."),
         ArkSystemHealth("GitHub", "Not checked", "Requires the saved repository token."),
