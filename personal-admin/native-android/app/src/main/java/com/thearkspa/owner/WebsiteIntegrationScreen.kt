@@ -118,6 +118,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val vault = remember { GitHubTokenVault(context.applicationContext) }
     val repository = remember { GitHubWebsiteRepository() }
+    val privateRepository = remember { GitHubPrivateDataRepository() }
     val scope = rememberCoroutineScope()
     var token by remember { mutableStateOf("") }
     var hasToken by remember { mutableStateOf(vault.hasToken()) }
@@ -183,7 +184,8 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 } else {
                     runCatching {
                         repository.read(credential)
-                        ArkSystemHealth("GitHub", "Connected", "Authenticated repository read succeeded.")
+                        privateRepository.read(credential)
+                        ArkSystemHealth("GitHub", "Connected", "Authenticated read succeeded for the Owner App repository and private appointment repository.")
                     }.getOrElse {
                         ArkSystemHealth("GitHub", "Error", it.message ?: "Repository check failed")
                     }
