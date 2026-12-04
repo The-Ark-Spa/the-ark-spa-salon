@@ -99,6 +99,7 @@ internal fun BookingManagementScreen() {
     var confirmSave by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var selectedFilter by rememberSaveable { mutableStateOf("All") }
+    var expandedAppointmentId by rememberSaveable { mutableStateOf("") }
     var status by rememberSaveable { mutableStateOf("Loading the current booking configuration…") }
     var loadedSha by rememberSaveable { mutableStateOf("") }
     var loadedContent by rememberSaveable { mutableStateOf("") }
@@ -107,9 +108,7 @@ internal fun BookingManagementScreen() {
     // customer records. Keep the inbox genuinely empty until a private, real data source exists.
     val appointments = emptyList<OwnerAppointment>()
     val visibleAppointments = appointments.filter {
-        selectedFilter == "All" ||
-            (selectedFilter == "New" && it.status.equals("Pending", true)) ||
-            it.status.equals(selectedFilter, true)
+        selectedFilter == "All" || it.status.equals(selectedFilter, true)
     }
 
     fun loadSettings() {
@@ -301,6 +300,10 @@ internal fun BookingManagementScreen() {
                         // Inbox cards stay collapsed by default; one tap reveals the full record.
                         CompactAppointmentCard(
                             appointment = appointment,
+                            expanded = expandedAppointmentId == appointment.id,
+                            onToggle = {
+                                expandedAppointmentId = if (expandedAppointmentId == appointment.id) "" else appointment.id
+                            },
                             onConfirm = { /* connect to private inbox persistence when available */ },
                             onCancel = { /* connect to private inbox persistence when available */ },
                             onDelete = { /* connect to private inbox persistence when available */ }
@@ -320,13 +323,14 @@ internal fun BookingManagementScreen() {
 @Composable
 private fun CompactAppointmentCard(
     appointment: OwnerAppointment,
+    expanded: Boolean,
+    onToggle: () -> Unit,
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
     onDelete: () -> Unit
 ) {
-    var expanded by rememberSaveable(appointment.id) { mutableStateOf(false) }
     Card(
-        modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded },
+        modifier = Modifier.fillMaxWidth().clickable { onToggle() },
         colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFEFA)),
         border = BorderStroke(1.dp, Color(0x339B7A3D)),
         shape = MaterialTheme.shapes.medium,
