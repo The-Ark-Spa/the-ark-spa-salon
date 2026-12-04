@@ -64,7 +64,7 @@ The Manage tab now connects directly to this repository's GitHub Contents API:
 - A successful publish creates a GitHub commit; the existing Pages workflow may then publish the changed content.
 
 ### GitHub credential setup
-Create a fine-grained personal access token in GitHub, restrict repository access to `The-Ark-Spa/the-ark-spa-salon`, and grant **Contents: Read and write** only. Save it inside Manage. The app encrypts the token using AES-256-GCM with an Android Keystore key; it is not stored in source code, committed, or included in Android backup. Use **Forget token** to remove it from this device and revoke the token in GitHub when no longer needed.
+Create a fine-grained personal access token in GitHub and select exactly these two repositories: `The-Ark-Spa/the-ark-spa-salon` and `The-Ark-Spa/the-ark-spa-private-data`. Grant **Contents: Read and write** only. The token is used by the native Owner App for the website content file in the app repository and the private appointment JSON in the private data repository. Do not select the public main website repository. Save it inside Manage. The app encrypts the token using AES-256-GCM with an Android Keystore key; it is not stored in source code, committed, or included in Android backup. Use **Forget token** to remove it from this device and revoke the token in GitHub when no longer needed.
 
 This is a direct GitHub integration; it adds no Cloudflare, Supabase, Worker, database, or separate server. The GitHub token grants the app the repository permissions configured for that token. Keep it private and use a narrowly scoped, expiring token.
 
@@ -151,3 +151,10 @@ The release workflow fails closed if any signing secret is missing. It writes th
 ### Release completion boundary
 
 The release pipeline and secure signing configuration are committed, but no signed APK or public version tag is claimed yet. Those require the owner's private keystore and secrets. After downloading the signed APK, install it on the owner's Android phone and verify biometric lock, token save/read/publish, backup export/import and restore before treating the app as owner-accepted.
+
+
+## Private appointment data foundation
+
+The private repository `The-Ark-Spa/the-ark-spa-private-data` now has a versioned empty appointment inbox, private owner settings document, appointment schema and backup handling rules. The Android app includes a dedicated GitHub Contents API client for the private appointment file. The Settings connection check and Manage connectivity check verify access to both approved repositories.
+
+**Not yet complete:** the Booking screen is not yet wired to read and update appointment records from the private repository. The public website and browser Web Admin also do not yet submit/read private appointment records; a private repository cannot be safely accessed directly from public browser JavaScript. Do not enable website appointment mode or claim cross-client appointment sync until a secure, approved authentication flow exists and is tested.
