@@ -213,6 +213,7 @@
     document.querySelectorAll('[data-address]').forEach(e=>e.textContent=arkData.address);
     document.querySelectorAll('[data-business-hours]').forEach(e=>e.textContent=(arkData.openingTime||DEFAULT.openingTime)+' – '+(arkData.closingTime||DEFAULT.closingTime));
     document.querySelectorAll('[data-footer-about]').forEach(e=>e.textContent=arkData.footer.about);
+    document.querySelectorAll('[data-footer-copyright]').forEach(e=>e.textContent=arkData.footer.copyright);
     document.querySelectorAll('[data-socials]').forEach(renderSocials);
     document.querySelectorAll('[data-call]').forEach(a=>a.onclick=e=>{e.preventDefault();callArk()});
     document.querySelectorAll('[data-map]').forEach(a=>a.onclick=e=>{e.preventDefault();mapArk()});
