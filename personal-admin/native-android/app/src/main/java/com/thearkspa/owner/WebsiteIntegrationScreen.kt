@@ -19,6 +19,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 // Match the live Ark website and Web Admin: warm ivory surfaces, deep-forest text,
  // restrained antique-gold accents, and no full-screen green fill.
@@ -58,6 +63,29 @@ private val WebsiteJsonSaver = Saver<JSONObject?, String>(
     restore = { value -> value.takeIf { it.isNotBlank() }?.let { JSONObject(it) } }
 )
 
+private data class ArkSystemHealth(val name: String, val state: String, val detail: String)
+
+private const val ArkPublicWebsiteUrl = "https://the-ark-spa.github.io/the-ark-spa-salon/"
+private const val ArkWebAdminUrl = "https://the-ark-spa.github.io/the-ark-spa-salon/admin.html"
+
+@Throws(Exception::class)
+private fun checkArkEndpoint(url: String): ArkSystemHealth {
+    val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+        requestMethod = "GET"
+        connectTimeout = 8000
+        readTimeout = 8000
+        instanceFollowRedirects = true
+        setRequestProperty("Cache-Control", "no-cache")
+    }
+    return try {
+        val code = connection.responseCode
+        if (code in 200..399) ArkSystemHealth(url, "Connected", "HTTP $code")
+        else ArkSystemHealth(url, "Error", "HTTP $code")
+    } finally {
+        connection.disconnect()
+    }
+}
+
 @Composable
 internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -74,6 +102,14 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     var connected by rememberSaveable { mutableStateOf(false) }
     var confirmPublish by remember { mutableStateOf(false) }
     var selectedSection by rememberSaveable { mutableStateOf(initialSection) }
+    var healthRows by remember { mutableStateOf(listOf(
+        ArkSystemHealth("Main Website", "Not checked", "Tap Check systems to verify the live page."),
+        ArkSystemHealth("Web Admin Panel", "Not checked", "Tap Check systems to verify the admin page."),
+        ArkSystemHealth("GitHub", "Not checked", "Requires the saved repository token."),
+        ArkSystemHealth("Owner Android App", "Running", "This app screen is active on this device.")
+    )) }
+    var healthCheckedAt by rememberSaveable { mutableStateOf("Not checked yet") }
+    var healthChecking by remember { mutableStateOf(false) }
 
     fun edit(block: (JSONObject) -> Unit) {
         val current = root ?: return
@@ -105,6 +141,41 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
             } finally { busy = false }
         }
     }
+    fun checkSystems() {
+        if (healthChecking) return
+        healthChecking = true
+        scope.launch {
+            val results = withContext(Dispatchers.IO) {
+                val website = runCatching { checkArkEndpoint(ArkPublicWebsiteUrl) }
+                    .getOrElse { ArkSystemHealth("Main Website", "Error", it.message ?: "Connection failed") }
+                val admin = runCatching { checkArkEndpoint(ArkWebAdminUrl) }
+                    .getOrElse { ArkSystemHealth("Web Admin Panel", "Error", it.message ?: "Connection failed") }
+                val credential = vault.read()
+                val github = if (credential.isNullOrBlank()) {
+                    ArkSystemHealth("GitHub", "Warning", "No GitHub token saved in Settings.")
+                } else {
+                    runCatching {
+                        repository.read(credential)
+                        ArkSystemHealth("GitHub", "Connected", "Authenticated repository read succeeded.")
+                    }.getOrElse {
+                        ArkSystemHealth("GitHub", "Error", it.message ?: "Repository check failed")
+                    }
+                }
+                listOf(
+                    website.copy(name = "Main Website"),
+                    admin.copy(name = "Web Admin Panel"),
+                    github,
+                    ArkSystemHealth("Owner Android App", "Running", "App is active · version " + runCatching {
+                        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "unknown"
+                    }.getOrDefault("unknown"))
+                )
+            }
+            healthRows = results
+            healthCheckedAt = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault()).format(Date())
+            healthChecking = false
+        }
+    }
+
     fun addOffer(type: String) {
         edit { data ->
             val old = data.optJSONArray("offers") ?: JSONArray()
@@ -176,8 +247,49 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
             }
         } else {
             if (selectedSection == null) {
+                Text("MANAGEMENT OVERVIEW", color = IntegrationGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Your business at a glance", color = IntegrationCream, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                ArkEditorCard("MANAGEMENT SUMMARY", "Live counts from the latest data loaded from the authorized GitHub repository.") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.weight(1f)) {
+                            Text("THERAPIES & SERVICES", color = IntegrationGold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text(menu.length().toString(), color = IntegrationCream, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text("OFFERS", color = IntegrationGold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text(offers.length().toString(), color = IntegrationCream, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text("GALLERY", color = IntegrationGold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text(gallery.length().toString(), color = IntegrationCream, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Text("Active offers: " + (0 until offers.length()).count { offers.optJSONObject(it)?.optBoolean("active") == true } +
+                        " · Booking mode: " + (data.optString("bookingMode").ifBlank { "not set" }).uppercase(),
+                        color = IntegrationMuted, fontSize = 11.sp)
+                }
+                ArkEditorCard("CONNECTIVITY & SYSTEM HEALTH", "On-demand checks for the public website, Web Admin, GitHub and this owner app.") {
+                    Text("Last checked: $healthCheckedAt", color = IntegrationMuted, fontSize = 10.sp)
+                    healthRows.forEach { row ->
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(row.name, color = IntegrationCream, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                                Text(row.state.uppercase(), color = when (row.state) {
+                                    "Connected", "Running" -> Color(0xFF4C9B69)
+                                    "Error" -> Color(0xFFD46A55)
+                                    else -> IntegrationGold
+                                }, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                            }
+                            Text(row.detail, color = IntegrationMuted, fontSize = 10.sp)
+                        }
+                        Divider(color = IntegrationBorder)
+                    }
+                    Button(onClick = { checkSystems() }, enabled = !healthChecking) {
+                        Text(if (healthChecking) "Checking systems…" else "Check systems")
+                    }
+                }
                 Text("WEBSITE MANAGEMENT", color = IntegrationGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text("Choose one section to edit", color = IntegrationCream, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                Text("Choose one section to edit", color = IntegrationCream, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 val modules = listOf(
                     "rates" to ("Rates & Services" to "Edit service rates and durations"),
                     "offers" to ("Offers & Discounts" to "Create and manage promotions"),
