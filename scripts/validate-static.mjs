@@ -88,9 +88,16 @@ if (!admin.includes('id="restoreBackupFile"') || !admin.includes('id="restoreBac
 }
 if (!controller.includes('restoreBackupBtn')) failures.push('Admin backup restore control is not wired');
 const siteData = JSON.parse(fs.readFileSync(path.join(root, 'data/site-content.json'), 'utf8'));
-const appMode = siteData.bookingMode === 'whatsapp_app';
-if (!['whatsapp','whatsapp_app'].includes(siteData.bookingMode) || siteData.whatsappBookingEnabled !== true || siteData.appBookingEnabled !== appMode || siteData.websiteBookingEnabled !== appMode || siteData.websiteAppointmentsEnabled !== appMode) {
-  failures.push('Booking policy mismatch: WhatsApp Only must disable website appointments; WhatsApp + App must enable both.');
+const whatsappEnabled = siteData.whatsappBookingEnabled;
+const websiteAppointmentEnabled = siteData.websiteAppointmentsEnabled;
+const appBookingEnabled = siteData.appBookingEnabled;
+const formEnabled = websiteAppointmentEnabled === true || appBookingEnabled === true;
+const expectedBookingMode = whatsappEnabled && formEnabled ? 'both' : whatsappEnabled ? 'whatsapp' : formEnabled ? 'website' : 'none';
+if (typeof whatsappEnabled !== 'boolean' || typeof websiteAppointmentEnabled !== 'boolean' || typeof appBookingEnabled !== 'boolean' || siteData.websiteBookingEnabled !== formEnabled || siteData.bookingEnabled !== (whatsappEnabled || formEnabled) || siteData.bookingMode !== expectedBookingMode) {
+  failures.push('Booking policy mismatch: the three independent controls, shared form availability, and legacy booking mode must stay synchronized.');
+}
+if (!admin.includes('id="bookingWhatsApp"') || !admin.includes('id="bookingWebsite"') || !admin.includes('id="bookingApp"') || !admin.includes('function hydrateBookingMode')) {
+  failures.push('Booking Mode must expose and hydrate all three independent controls.');
 }
 if (!Array.isArray(siteData.gallery) || siteData.gallery.length === 0) {
   failures.push('Site gallery is missing');
