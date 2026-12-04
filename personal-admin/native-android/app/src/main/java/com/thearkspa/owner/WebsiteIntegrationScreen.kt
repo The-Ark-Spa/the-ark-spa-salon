@@ -477,6 +477,19 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 ArkEditorField("OPENING TIME", data.optString("openingTime"), { setTop("openingTime", it) })
                 ArkEditorField("CLOSING TIME", data.optString("closingTime"), { setTop("closingTime", it) })
                 ArkEditorField("FOOTER COPYRIGHT", footerData.optString("copyright"), { setChild("footer", "copyright", it) })
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = {
+                        val base = runCatching { JSONObject(original) }.getOrNull()
+                        edit { d ->
+                            val oldFooter = base?.optJSONObject("footer")
+                            if (oldFooter != null) d.put("footer", JSONObject(oldFooter.toString())) else d.remove("footer")
+                            listOf("openingTime", "closingTime").forEach { key ->
+                                if (base?.has(key) == true) d.put(key, base.get(key)) else d.remove(key)
+                            }
+                        }
+                    }) { Text("Reset") }
+                    Button(onClick = { status = "Website content saved as an app draft. Publish to write the GitHub content file." }) { Text("Save Content") }
+                }
             }
 
             if (selectedSection == "forms") ArkEditorCard("8 · FORMS MANAGEMENT", "Manage the existing Contact Form and Booking Form settings. Booking mode itself remains only in the Booking tab.") {
@@ -494,6 +507,16 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 ArkEditorField("FIELD LABELS (one per line)", (bookingForm.optJSONArray("fields") ?: JSONArray(listOf("Name *","Phone *","Therapy *","Date *","Time *"))).let { a -> (0 until a.length()).joinToString("\\n") { a.optString(it) } }, { v -> edit { d -> val f=d.optJSONObject("forms")?:JSONObject(); val b=f.optJSONObject("booking")?:JSONObject(); b.put("fields", JSONArray().also { a -> v.lines().map(String::trim).filter(String::isNotBlank).forEach(a::put) }); f.put("booking",b); d.put("forms",f) } }, true)
                 ArkEditorField("SUBMIT BUTTON TEXT", bookingForm.optString("submitText", "Send Booking Request"), { v -> edit { d -> val f=d.optJSONObject("forms")?:JSONObject(); val b=f.optJSONObject("booking")?:JSONObject(); b.put("submitText",v); f.put("booking",b); d.put("forms",f) } })
                 ArkEditorField("SUCCESS MESSAGE", bookingForm.optString("successMessage", "Your request will be sent via WhatsApp."), { v -> edit { d -> val f=d.optJSONObject("forms")?:JSONObject(); val b=f.optJSONObject("booking")?:JSONObject(); b.put("successMessage",v); f.put("booking",b); d.put("forms",f) } }, true)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = {
+                        val base = runCatching { JSONObject(original) }.getOrNull()
+                        edit { d ->
+                            val oldForms = base?.optJSONObject("forms")
+                            if (oldForms != null) d.put("forms", JSONObject(oldForms.toString())) else d.remove("forms")
+                        }
+                    }) { Text("Reset") }
+                    Button(onClick = { status = "Form settings saved as an app draft. Publish to write the GitHub content file." }) { Text("Save Form") }
+                }
             }
 
             ArkEditorCard("PUBLISH CHANGES", "Only the single content JSON file is in scope for this app.") {
