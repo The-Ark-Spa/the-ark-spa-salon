@@ -2,8 +2,8 @@
   "phone": "9584885121",
   "whatsapp": "9584885121",
   "address": "Shop no. 30, 2nd Floor, Malhar Mall, Vijay Nagar, Indore",
-  "bookingMode": "none",
-  "bookingEnabled": false,
+  "bookingMode": "whatsapp",
+  "bookingEnabled": true,
   "websiteAppointmentsEnabled": false,
   "brand": {
     "name": "The Ark Spa & Salon",
@@ -263,6 +263,6 @@
     }
   ],
   "websiteBookingEnabled": false,
-  "whatsappBookingEnabled": false,
+  "whatsappBookingEnabled": true,
   "appBookingEnabled": false
 }
