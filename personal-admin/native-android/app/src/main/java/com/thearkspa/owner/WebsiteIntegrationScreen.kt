@@ -92,7 +92,7 @@ private val ArkSystemHealthSaver = Saver<List<ArkSystemHealth>, String>(
     }
 )
 
-private const val ArkPublicWebsiteUrl = "https://the-ark-spa.github.io/the-ark-spa-salon/"
+private const val ArkPublicWebsiteUrl = "https://the-ark-spa.github.io/the-ark-spa/"
 private const val ArkWebAdminUrl = "https://the-ark-spa.github.io/the-ark-spa-salon/admin.html"
 
 @Throws(Exception::class)
@@ -209,9 +209,8 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
 
     fun addOffer(type: String) {
         edit { data ->
-            val old = data.optJSONArray("offers") ?: JSONArray()
-            val next = JSONArray()
-            for (i in 0 until old.length()) if (old.optJSONObject(i)?.optString("type") != type) next.put(old.get(i))
+            val existing = data.optJSONArray("offers") ?: JSONArray()
+            val next = JSONArray(existing.toString())
             val item = JSONObject().put("type", type).put("title", if (type == "percentage") "Discount" else "Special Offer")
                 .put("description", "").put("active", false).put("scopeType", "all").put("category", "")
                 .put("serviceNames", JSONArray())
@@ -224,7 +223,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     if (confirmPublish) AlertDialog(
         onDismissRequest = { confirmPublish = false },
         title = { Text("Publish website changes?") },
-        text = { Text("This publishes only data/site-content.json to main. Website HTML, CSS, JavaScript and the existing Web Admin are not changed.") },
+        text = { Text("This saves only data/site-content.json to the app development branch. It does NOT publish changes to the live website or modify the production Web Admin.") },
         confirmButton = {
             TextButton(onClick = {
                 confirmPublish = false
