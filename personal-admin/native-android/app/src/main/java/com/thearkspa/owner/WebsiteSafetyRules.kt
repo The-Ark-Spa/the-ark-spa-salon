@@ -38,6 +38,21 @@ internal object WebsiteSafetyRules {
                 ?: throw IllegalArgumentException("Menu entries must be valid service objects.")
             require(service.optString("name").isNotBlank()) { "Menu service name is missing." }
             require(service.optString("category").isNotBlank()) { "Menu service category is missing." }
+            if (service.has("rateMode")) {
+                val mode = service.optString("rateMode")
+                require(mode == "Default" || mode == "Manual") { "Service rate mode must be Default or Manual." }
+                require(service.optString("defaultRate").isNotBlank()) { "Permanent Default Rate cannot be empty." }
+                if (mode == "Manual") {
+                    require(service.optString("manualRate").isNotBlank()) { "Manual mode requires a Manual Rate." }
+                    require(service.optString("rate") == service.optString("manualRate")) {
+                        "Published service rate must match the active Manual Rate."
+                    }
+                } else {
+                    require(service.optString("rate") == service.optString("defaultRate")) {
+                        "Published service rate must match the permanent Default Rate."
+                    }
+                }
+            }
         }
         val gallery = data.getJSONArray("gallery")
         for (index in 0 until gallery.length()) {
