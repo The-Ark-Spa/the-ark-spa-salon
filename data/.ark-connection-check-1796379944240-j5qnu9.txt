@@ -1,1 +1,0 @@
-Temporary connection check; safe to delete.
