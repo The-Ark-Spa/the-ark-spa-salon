@@ -4,7 +4,7 @@
   "address": "Shop no. 30, 2nd Floor, Malhar Mall, Vijay Nagar, Indore",
   "bookingMode": "whatsapp_app",
   "bookingEnabled": true,
-  "websiteAppointmentsEnabled": false,
+  "websiteAppointmentsEnabled": true,
   "brand": {
     "name": "The Ark Spa & Salon",
     "tagline": "Reducing Stress · Increasing Relaxation",
@@ -262,7 +262,7 @@
       "serviceNames": []
     }
   ],
-  "websiteBookingEnabled": false,
+  "websiteBookingEnabled": true,
   "whatsappBookingEnabled": true,
   "appBookingEnabled": true
 }
