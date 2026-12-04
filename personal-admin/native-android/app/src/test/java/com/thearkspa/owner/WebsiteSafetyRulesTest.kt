@@ -217,4 +217,23 @@ class WebsiteSafetyRulesTest {
         val restored = WebsiteSafetyRules.prepareRestore(backup, live)
         assertFalse(restored.has("websiteAppointmentsEnabled"))
     }
+
+    @Test
+    fun acceptsConfiguredTwelveHourBusinessHours() {
+        WebsiteSafetyRules.validateWebsiteContent(validWebsite()
+            .put("openingTime", "11:00 AM")
+            .put("closingTime", "9:00 PM"))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsClosingTimeBeforeOpeningTime() {
+        WebsiteSafetyRules.validateWebsiteContent(validWebsite()
+            .put("openingTime", "9:00 PM")
+            .put("closingTime", "11:00 AM"))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsOnlyOneBusinessHourField() {
+        WebsiteSafetyRules.validateWebsiteContent(validWebsite().put("openingTime", "11:00 AM"))
+    }
 }
