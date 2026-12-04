@@ -11,6 +11,8 @@ internal data class WebsiteSnapshot(val content: String, val sha: String, val co
 
 /** Reads and writes exactly data/site-content.json in the new Ark Spa repository. */
 internal class GitHubWebsiteRepository {
+    // Development builds stay on the recovery branch; production main is untouched until approval.
+    private val contentBranch = "recovery/port-owner-app-features"
     fun read(token: String): WebsiteSnapshot {
         val response = JSONObject(request("GET", token, null))
         val encoded = response.getString("content").replace("\n", "")
@@ -26,7 +28,7 @@ internal class GitHubWebsiteRepository {
             .put("message", "Update website content from The Ark Spa Owner App")
             .put("content", Base64.encodeToString(content.toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
             .put("sha", currentSha)
-            .put("branch", "main")
+            .put("branch", contentBranch)
         val response = JSONObject(request("PUT", token, body.toString()))
         val contentObject = response.optJSONObject("content")
             ?: throw IOException("GitHub did not confirm the updated website file.")
@@ -35,7 +37,7 @@ internal class GitHubWebsiteRepository {
     }
 
     private fun request(method: String, token: String, body: String?): String {
-        val url = URL("https://api.github.com/repos/The-Ark-Spa/the-ark-spa-salon/contents/data/site-content.json")
+        val url = URL("https://api.github.com/repos/The-Ark-Spa/the-ark-spa-salon/contents/data/site-content.json?ref=" + contentBranch)
         val connection = (url.openConnection() as HttpURLConnection).apply {
             requestMethod = method
             connectTimeout = 15000
