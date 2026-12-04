@@ -6,6 +6,7 @@ import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.time.Instant
 
 internal data class WebsiteSnapshot(val content: String, val sha: String, val commit: String?)
 
@@ -22,17 +23,20 @@ internal class GitHubWebsiteRepository {
     }
 
     fun publish(token: String, content: String, currentSha: String): WebsiteSnapshot {
-        val parsed = JSONObject(content)
-        WebsiteSafetyRules.validateWebsiteContent(parsed)
+        val publishedContent = JSONObject(content)
+            .apply { remove("_localDraftAt") }
+            .put("_publishedAt", Instant.now().toString())
+            .toString(2)
+        WebsiteSafetyRules.validateWebsiteContent(JSONObject(publishedContent))
         val body = JSONObject()
             .put("message", "Update website content from The Ark Spa Owner App")
-            .put("content", Base64.encodeToString(content.toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
+            .put("content", Base64.encodeToString(publishedContent.toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
             .put("sha", currentSha)
             .put("branch", contentBranch)
         val response = JSONObject(request("PUT", token, body.toString()))
         val contentObject = response.optJSONObject("content")
             ?: throw IOException("GitHub did not confirm the updated website file.")
-        return WebsiteSnapshot(content, contentObject.getString("sha"),
+        return WebsiteSnapshot(publishedContent, contentObject.getString("sha"),
             response.optJSONObject("commit")?.optString("sha"))
     }
 
