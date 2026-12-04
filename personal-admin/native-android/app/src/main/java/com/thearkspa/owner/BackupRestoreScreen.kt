@@ -1,8 +1,12 @@
 package com.thearkspa.owner
 
 import android.net.Uri
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.biometric.BiometricManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -55,6 +59,27 @@ private const val MaxBackupBytes = 2 * 1024 * 1024
 internal fun BackupRestoreScreen() {
     val context = LocalContext.current
     val vault = remember { GitHubTokenVault(context.applicationContext) }
+    val deviceAuthStatus = remember {
+        val authenticators = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        } else {
+            BiometricManager.Authenticators.BIOMETRIC_STRONG
+        }
+        when (BiometricManager.from(context).canAuthenticate(authenticators)) {
+            BiometricManager.BIOMETRIC_SUCCESS -> "READY · SECURE DEVICE AUTHENTICATION AVAILABLE"
+            BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> "ACTION REQUIRED · SET UP PHONE SCREEN LOCK OR BIOMETRICS"
+            BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> "UNAVAILABLE · THIS DEVICE HAS NO SUPPORTED BIOMETRIC HARDWARE"
+            BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE -> "TEMPORARILY UNAVAILABLE · TRY AGAIN LATER"
+            else -> "NOT READY · CHECK PHONE SECURITY SETTINGS"
+        }
+    }
+    val appVersion = remember {
+        runCatching {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "Unknown"
+        }.getOrDefault("Unknown")
+    }
     val repository = remember { GitHubWebsiteRepository() }
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
@@ -244,6 +269,27 @@ internal fun BackupRestoreScreen() {
             elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
         ) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("OWNER SECURITY & DEVICE LOCK", color = BackupGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(deviceAuthStatus, color = if (deviceAuthStatus.startsWith("READY")) Color(0xFF23834A) else Color(0xFF9A6A19), fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                Text("Owner access is protected by Android biometric or secure device credentials. This app installation is bound to the enrolled device and automatically locks when the app moves to the background.", color = BackupMuted, fontSize = 11.sp)
+                Text("Security is mandatory for this owner-only app and cannot be switched off here.", color = BackupMuted, fontSize = 10.sp)
+                OutlinedButton(onClick = {
+                    runCatching {
+                        context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
+                    }.onFailure {
+                        status = "Could not open phone security settings."
+                    }
+                }) { Text("Open phone security settings") }
+            }
+        }
+
+        Card(
+            colors = CardDefaults.cardColors(containerColor = BackupPanel),
+            shape = MaterialTheme.shapes.large,
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x59C99A3A)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("LIVE CONNECTION MONITOR", color = BackupGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 Text(health, color = if (health.startsWith("HEALTHY")) Color(0xFF9FE0B4) else BackupCream, fontWeight = FontWeight.Bold)
                 Text("Last check: $checkedAt", color = BackupMuted, fontSize = 11.sp)
@@ -282,6 +328,22 @@ internal fun BackupRestoreScreen() {
                     Text("Choose backup file")
                 }
                 Text("Restore keeps the current live bookingMode, bookingEnabled and website appointment safety flags. SHA protection prevents overwriting a version that changed during the operation.", color = BackupMuted, fontSize = 10.sp)
+            }
+        }
+
+        Card(
+            colors = CardDefaults.cardColors(containerColor = BackupPanel),
+            shape = MaterialTheme.shapes.large,
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x59C99A3A)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("APP INFORMATION", color = BackupGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text("The Ark Spa Owner App", color = BackupCream, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text("Version: $appVersion", color = BackupMuted, fontSize = 11.sp)
+                Text("Repository: The-Ark-Spa/the-ark-spa-salon", color = BackupMuted, fontSize = 11.sp)
+                Text("Owner-only · Device-bound access · GitHub-backed website data", color = BackupMuted, fontSize = 10.sp)
+                Text("No Supabase, Cloudflare, or external website-data server is used by this app.", color = BackupMuted, fontSize = 10.sp)
             }
         }
 
