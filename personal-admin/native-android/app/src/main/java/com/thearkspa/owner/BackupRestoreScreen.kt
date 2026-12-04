@@ -83,7 +83,7 @@ internal fun BackupRestoreScreen() {
     val repository = remember { GitHubWebsiteRepository() }
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("Connect using the saved GitHub token to check the live website and create a backup.") }
+    var status by remember { mutableStateOf("Connect using the saved GitHub token to check the app development-branch content and create a backup.") }
     var health by remember { mutableStateOf("NOT CHECKED") }
     var checkedAt by remember { mutableStateOf("Not checked yet") }
     var remoteSha by remember { mutableStateOf("") }
@@ -113,7 +113,7 @@ internal fun BackupRestoreScreen() {
                             it.write(backup.toString(2).toByteArray(Charsets.UTF_8))
                         } ?: error("Could not open the selected backup destination.")
                     }
-                    status = "Backup saved. It contains the website content JSON only; no token or app credentials."
+                    status = "Backup saved. It contains the development-branch website content JSON only; no token or app credentials."
                 } catch (e: Exception) {
                     status = e.message ?: "Backup could not be completed."
                 } finally { busy = false }
@@ -207,11 +207,11 @@ internal fun BackupRestoreScreen() {
                 remoteSha = snapshot.sha
                 health = "HEALTHY"
                 checkedAt = stamp()
-                status = "GitHub API reachable. Live website JSON parsed and required arrays verified."
+                status = "GitHub API reachable. Development-branch content JSON parsed and required arrays verified."
             } catch (e: Exception) {
                 health = "CHECK FAILED"
                 checkedAt = stamp()
-                status = e.message ?: "Live health check failed."
+                status = e.message ?: "Development-branch check failed."
             } finally { busy = false }
         }
     }
@@ -295,7 +295,7 @@ internal fun BackupRestoreScreen() {
                 Text("Last check: $checkedAt", color = BackupMuted, fontSize = 11.sp)
                 Text(if (remoteSha.isBlank()) "Remote content SHA: not loaded" else "Remote content SHA: " + remoteSha.take(12), color = BackupMuted, fontSize = 10.sp)
                 Button(onClick = { checkHealth() }, enabled = !busy) { Text(if (busy) "Checking…" else "Check GitHub & website data") }
-                Text("Checks authenticated GitHub access, reads the live JSON and validates its core data arrays. This is an on-demand check, not an always-on uptime monitor.", color = BackupMuted, fontSize = 10.sp)
+                Text("Checks authenticated GitHub access, reads the app development-branch JSON and validates its core data arrays. This is an on-demand check, not an always-on uptime monitor.", color = BackupMuted, fontSize = 10.sp)
             }
         }
 
