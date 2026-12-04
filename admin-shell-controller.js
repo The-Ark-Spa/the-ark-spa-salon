@@ -46,7 +46,7 @@ function init(){
   document.addEventListener('click',e=>{
     const tab=e.target.closest?.('.admin-tab[data-tab]');if(tab){e.preventDefault();showTab(tab.dataset.tab);return}
     const sec=e.target.closest?.('.admin-section-card>.section-toggle');if(sec){e.preventDefault();toggle(sec);return}
-    const logout=e.target.closest?.('#logoutBtn');if(logout){e.preventDefault();if(logout.dataset.busy==='1')return;busy(logout,'Logging out…',async()=>{if(window.adminAuth?.signOut)await window.adminAuth.signOut();window.location.replace('index.html')});return}
+    const logout=e.target.closest?.('#logoutBtn');if(logout){e.preventDefault();if(logout.dataset.busy==='1')return;busy(logout,'Logging out…',async()=>{window.arkGitHubDisconnect?.();if(window.adminAuth?.signOut)await window.adminAuth.signOut();window.location.replace('index.html')});return}
     const preview=e.target.closest?.('#heroPreviewTapArea');if(preview&&typeof window.heroOpenAdjust==='function'){e.preventDefault();window.heroOpenAdjust();return}
     const b=e.target.closest?.('button');if(b&&idActions[b.id]){e.preventDefault();callAction(b,idActions[b.id]);return}
     const adminAction=e.target.closest?.('[data-admin-action]');if(adminAction){e.preventDefault();const fn=window[adminAction.dataset.adminAction];if(typeof fn==='function')busy(adminAction,adminAction.dataset.busyLabel||'Working…',()=>fn(adminAction));return}
