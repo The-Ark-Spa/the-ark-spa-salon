@@ -241,14 +241,13 @@
   ],
   "offers": [
     {
-      "type": "special",
-      "title": "Sunday",
+      "type": "percentage",
+      "title": "Discount",
       "description": "",
-      "rate": 1099,
-      "duration": "45 Minutes",
+      "percent": 50,
       "active": false,
-      "scopeType": "category",
-      "category": "Full Body Massage",
+      "scopeType": "all",
+      "category": "",
       "serviceNames": []
     }
   ],
