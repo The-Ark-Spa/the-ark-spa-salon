@@ -551,11 +551,11 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 }) { Text("Reset Form Settings") }
             }
 
-            ArkEditorCard("PUBLISH CHANGES", "Only the single content JSON file is in scope for this app.") {
+            ArkEditorCard("SAVE DEVELOPMENT DRAFT", "Only the single content JSON file is saved to the isolated app development branch. Live website publication is not connected yet.") {
                 Text(if (dirty) "UNPUBLISHED DRAFT CHANGES" else "NO UNSAVED CHANGES", color = if (dirty) IntegrationGold else IntegrationMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Button(onClick = { confirmPublish = true }, enabled = connected && dirty && !busy && sha != null,
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0D5A41), contentColor = Color(0xFFFFFDF7))) {
-                    Text("Review & publish website")
+                    Text("Save draft to GitHub")
                 }
                 Text("Website HTML, CSS, JavaScript, Web Admin, appointment settings and other files are not written by this app.", color = IntegrationMuted, fontSize = 10.sp)
             }
