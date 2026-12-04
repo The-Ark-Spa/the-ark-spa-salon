@@ -168,7 +168,7 @@ internal fun BookingManagementScreen() {
                 loadedContent = result.content
                 loadedSha = result.sha
                 savedMode = option.id
-                status = "Booking settings saved to GitHub. Commit: " + (result.commit?.take(7) ?: "confirmed") + "."
+                status = "Booking settings saved to the app development branch. Commit: " + (result.commit?.take(7) ?: "confirmed") + "."
             } catch (e: Exception) {
                 status = e.message ?: "Save failed. Reload before trying again."
             } finally {
@@ -183,7 +183,7 @@ internal fun BookingManagementScreen() {
         AlertDialog(
             onDismissRequest = { confirmSave = false },
             title = { Text("Save booking mode?") },
-            text = { Text("This updates the booking flags in data/site-content.json on the repository's main branch. Website booking remains subject to the website's own currently enabled/disabled code path.") },
+            text = { Text("This saves booking flags to data/site-content.json on the app development branch only. It does not publish changes to the live website. Website-only appointments remain unavailable until a real private booking inbox is implemented.") },
             confirmButton = {
                 TextButton(onClick = { confirmSave = false; saveSettings() }) { Text("Save settings") }
             },
@@ -203,7 +203,7 @@ internal fun BookingManagementScreen() {
     ) {
         Text("BOOKING CONTROL", color = BookingGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         Text("Appointments", color = BookingGreen, fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
-        Text("All appointment controls live here. Your selected mode is saved to the website content configuration.", color = BookingMuted, fontSize = 12.sp)
+        Text("All appointment controls live here. The current mode is saved to the app development branch; live website publication is not connected yet.", color = BookingMuted, fontSize = 12.sp)
 
         Card(
             colors = CardDefaults.cardColors(containerColor = BookingCard),
