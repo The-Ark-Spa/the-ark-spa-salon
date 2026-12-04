@@ -161,7 +161,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 original = JSONObject(snapshot.content).toString()
                 sha = snapshot.sha
                 connected = true
-                status = "Loaded latest website data from main. Edits are drafts until published."
+                status = "Loaded latest website data from the development branch. Edits are drafts until published."
             } catch (e: Exception) {
                 connected = false
                 status = e.message ?: "Could not load website data."
