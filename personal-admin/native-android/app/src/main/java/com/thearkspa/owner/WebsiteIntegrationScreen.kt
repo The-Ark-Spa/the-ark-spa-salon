@@ -473,7 +473,10 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                     }
                 }) { Text("Save Gallery") }
                 OutlinedButton(onClick = {
-                    val defaults = data.optJSONArray("galleryDefaults") ?: JSONArray()
+                    val defaults = data.optJSONArray("galleryDefaults")
+                        ?: data.optJSONObject("galleryLibrary")?.optJSONArray("defaults")
+                        ?: runCatching { JSONObject(original).optJSONArray("gallery") }.getOrNull()
+                        ?: JSONArray()
                     edit { it.put("gallery", JSONArray(defaults.toString())) }
                 }) { Text("Restore Original Gallery") }
                 Text("Existing gallery images: " + gallery.length(), color = IntegrationMuted, fontSize = 10.sp)
@@ -526,7 +529,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 ArkEditorField("FOOTER COPYRIGHT", footer.optString("copyright"), { setChild("footer", "copyright", it) })
             }
 
-            if (selectedSection == "forms") ArkEditorCard("8 · FORMS MANAGEMENT", "Manage the existing Contact Form and Booking Form settings. Booking mode itself remains only in the Booking tab.") {
+            if (selectedSection == "forms") ArkEditorCard("7 · FORMS MANAGEMENT", "Manage the existing Contact Form and Booking Form settings. Booking mode itself remains only in the Booking tab.") {
                 val forms = data.optJSONObject("forms") ?: JSONObject()
                 val contactForm = forms.optJSONObject("contact") ?: JSONObject()
                 val bookingForm = forms.optJSONObject("booking") ?: JSONObject()
