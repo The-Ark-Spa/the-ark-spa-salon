@@ -161,7 +161,7 @@ internal fun BackupRestoreScreen() {
             onDismissRequest = { pendingRestore = null },
             title = { Text("Restore this website backup?") },
             text = {
-                Text("Backup date: $pendingBackupDate\n\nThe app will fetch the latest live file first, preserve its current booking safety settings, then publish the restored website content to $BackupPath. This creates a new GitHub commit. No other repository file is changed.")
+                Text("Backup date: $pendingBackupDate\n\nThe app will fetch the latest file from its isolated development branch, preserve the current booking safety settings, then save the restored content to $BackupPath on that same branch. This creates a GitHub commit but does not publish to the live website. No other repository file is changed.")
             },
             confirmButton = {
                 TextButton(onClick = {
@@ -183,7 +183,7 @@ internal fun BackupRestoreScreen() {
                                 remoteSha = result.sha
                                 health = "HEALTHY · RESTORE COMMITTED"
                                 checkedAt = stamp()
-                                status = "Restore committed to GitHub: " + (result.commit?.take(7) ?: "commit confirmed") + ". Protected booking settings were kept from the live website."
+                                status = "Restore saved to the app development branch: " + (result.commit?.take(7) ?: "commit confirmed") + ". Booking settings from the latest development-branch version were preserved."
                             } catch (e: Exception) {
                                 status = e.message ?: "Restore failed. No success was reported."
                             } finally { busy = false }
@@ -290,7 +290,7 @@ internal fun BackupRestoreScreen() {
             elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
         ) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("LIVE CONNECTION MONITOR", color = BackupGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text("GITHUB CONNECTION MONITOR", color = BackupGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 Text(health, color = if (health.startsWith("HEALTHY")) Color(0xFF9FE0B4) else BackupCream, fontWeight = FontWeight.Bold)
                 Text("Last check: $checkedAt", color = BackupMuted, fontSize = 11.sp)
                 Text(if (remoteSha.isBlank()) "Remote content SHA: not loaded" else "Remote content SHA: " + remoteSha.take(12), color = BackupMuted, fontSize = 10.sp)
@@ -307,7 +307,7 @@ internal fun BackupRestoreScreen() {
         ) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("CREATE BACKUP", color = BackupGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Text("Fetches the latest live data and saves a versioned JSON backup to a location you choose on your phone (Downloads, Drive, or another document provider).", color = BackupMuted, fontSize = 11.sp)
+                Text("Fetches the latest saved development-branch content and saves a versioned JSON backup to a location you choose on your phone (Downloads, Drive, or another document provider).", color = BackupMuted, fontSize = 11.sp)
                 Button(onClick = { exportPicker.launch("the-ark-spa-backup.json") }, enabled = !busy && hasToken) {
                     Text("Create website backup")
                 }
@@ -323,11 +323,11 @@ internal fun BackupRestoreScreen() {
         ) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("RESTORE BACKUP", color = BackupGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Text("Select a previously created Ark Spa backup. The file is validated first. Restore then fetches the current GitHub version and asks for confirmation before publishing.", color = BackupMuted, fontSize = 11.sp)
+                Text("Select a previously created Ark Spa backup. The file is validated first. Restore then fetches the latest development-branch version and asks for confirmation before saving.", color = BackupMuted, fontSize = 11.sp)
                 OutlinedButton(onClick = { importPicker.launch(arrayOf("application/json", "text/json", "text/plain")) }, enabled = !busy) {
                     Text("Choose backup file")
                 }
-                Text("Restore keeps the current live bookingMode, bookingEnabled and website appointment safety flags. SHA protection prevents overwriting a version that changed during the operation.", color = BackupMuted, fontSize = 10.sp)
+                Text("Restore keeps the latest development-branch bookingMode, bookingEnabled and website appointment safety flags. SHA protection prevents overwriting a version that changed during the operation.", color = BackupMuted, fontSize = 10.sp)
             }
         }
 
@@ -342,7 +342,7 @@ internal fun BackupRestoreScreen() {
                 Text("The Ark Spa Owner App", color = BackupCream, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 Text("Version: $appVersion", color = BackupMuted, fontSize = 11.sp)
                 Text("Repository: The-Ark-Spa/the-ark-spa-salon", color = BackupMuted, fontSize = 11.sp)
-                Text("Owner-only · Device-bound access · GitHub-backed website data", color = BackupMuted, fontSize = 10.sp)
+                Text("Owner-only · Device-bound access · GitHub development-branch data", color = BackupMuted, fontSize = 10.sp)
                 Text("No Supabase, Cloudflare, or external website-data server is used by this app.", color = BackupMuted, fontSize = 10.sp)
             }
         }
