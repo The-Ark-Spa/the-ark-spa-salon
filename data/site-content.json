@@ -239,7 +239,19 @@
     "assets/spa-gallery-06.jpg",
     "assets/spa-gallery-03.jpg"
   ],
-  "offers": [],
+  "offers": [
+    {
+      "type": "special",
+      "title": "Sunday",
+      "description": "",
+      "rate": 1099,
+      "duration": "45 Minutes",
+      "active": false,
+      "scopeType": "category",
+      "category": "Full Body Massage",
+      "serviceNames": []
+    }
+  ],
   "websiteBookingEnabled": false,
   "whatsappBookingEnabled": true,
   "appBookingEnabled": true
