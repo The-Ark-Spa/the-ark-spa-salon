@@ -444,7 +444,17 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 }
             }
 
-            if (selectedSection == "gallery") ArkEditorCard("3 · GALLERY", "One valid existing repository asset path or hosted image URL per line.") {
+            if (selectedSection == "gallery") ArkEditorCard("3 · GALLERY & MEDIA", "Manage the existing website gallery image paths and preserve the original defaults.") {
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    for (i in 0 until minOf(gallery.length(), 5)) {
+                        AsyncImage(
+                            model = arkWebsiteAssetUrl(gallery.optString(i)),
+                            contentDescription = "Gallery image ${i + 1}",
+                            modifier = Modifier.size(58.dp),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                }
                 val lines = (0 until gallery.length()).joinToString("\n") { gallery.optString(it) }
                 var galleryDraft by remember(data.toString()) { mutableStateOf(lines) }
                 ArkEditorField("GALLERY IMAGE PATHS", galleryDraft, { galleryDraft = it }, true)
