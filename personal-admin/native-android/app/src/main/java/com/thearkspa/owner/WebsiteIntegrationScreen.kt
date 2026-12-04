@@ -219,15 +219,13 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                     ArkEditorField("PERMANENT DEFAULT RATE (₹)", permanentRate, { v ->
                         edit { data ->
                             val service = data.optJSONArray("menu")?.optJSONObject(i) ?: return@edit
-                            service.put("defaultRate", v)
-                            if (!service.optString("rateMode", "Default").equals("Manual", true)) service.put("rate", v)
+                            savePermanentDefault(service, v)
                         }
                     })
                     ArkEditorField("TEMPORARY MANUAL RATE (₹)", manualRate, { v ->
                         edit { data ->
                             val service = data.optJSONArray("menu")?.optJSONObject(i) ?: return@edit
-                            service.put("manualRate", v)
-                            if (service.optString("rateMode", "Default").equals("Manual", true)) service.put("rate", v)
+                            saveManualRate(service, v)
                         }
                     })
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -235,11 +233,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                             onClick = {
                                 edit { data ->
                                     val service = data.optJSONArray("menu")?.optJSONObject(i) ?: return@edit
-                                    val savedDefault = service.optString("defaultRate").ifBlank { service.optString("rate") }
-                                    service.put("defaultRate", savedDefault)
-                                    service.put("rateMode", "Default")
-                                    service.put("rate", savedDefault)
-                                    service.remove("manualRate")
+                                    setRateMode(service, manual = false)
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = IntegrationGold, contentColor = Color(0xFF17251D))
@@ -248,9 +242,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                             onClick = {
                                 if (manualRate.isNotBlank()) edit { data ->
                                     val service = data.optJSONArray("menu")?.optJSONObject(i) ?: return@edit
-                                    service.put("defaultRate", service.optString("defaultRate").ifBlank { service.optString("rate") })
-                                    service.put("rateMode", "Manual")
-                                    service.put("rate", service.optString("manualRate"))
+                                    setRateMode(service, manual = true)
                                 }
                             },
                             enabled = manualRate.isNotBlank(),
