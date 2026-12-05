@@ -440,6 +440,8 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
             if (selectedSection == "brand") ArkEditorCard("BRAND IDENTITY", "Edit the public business name and tagline. The existing logo asset is preserved; custom image upload remains managed by the hosted Web Admin.") {
                 ArkEditorField("BUSINESS NAME", brand.optString("name", "The Ark Spa & Salon"), { value -> setChild("brand", "name", value) })
                 ArkEditorField("BRAND TAGLINE", brand.optString("tagline", "Reducing Stress · Increasing Relaxation"), { value -> setChild("brand", "tagline", value) })
+                ArkEditorField("LOGO IMAGE PATH / URL", brand.optString("logoUrl"), { value -> setChild("brand", "logoUrl", value.trim()) })
+                Text("Use an existing repository asset path or hosted image URL. Persistent file upload remains in the hosted Web Admin.", color = IntegrationMuted, fontSize = 10.sp)
                 Text("Current logo reference", color = IntegrationMuted, fontSize = 11.sp)
                 Text(brand.optString("logoUrl").ifBlank { "Permanent default Ark logo" }, color = Color(0xFF073F2D), fontSize = 12.sp)
                 OutlinedButton(onClick = { setChild("brand", "logoUrl", "") }) { Text("Remove custom logo / Restore default") }
