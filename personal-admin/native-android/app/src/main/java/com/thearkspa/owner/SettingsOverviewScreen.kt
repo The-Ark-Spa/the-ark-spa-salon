@@ -23,8 +23,8 @@ import org.json.JSONObject
 private val SettingsDeep = Color(0xFF073F2D)
 private val SettingsGold = Color(0xFFC99A3A)
 private val SettingsMuted = Color(0xFF65716B)
-private val SettingsCream = Color(0xFFFBF6E9)
-private val SettingsPanel = Color(0xFFFFFDF7)
+private val SettingsCream = Color(0xFFEAE1D2)
+private val SettingsPanel = Color(0xFFF0E8DA)
 private const val PUBLIC_SITE = "https://the-ark-spa.github.io/the-ark-spa/index.html"
 private const val ADMIN_PANEL = "https://the-ark-spa.github.io/the-ark-spa/admin.html"
 private const val REPOSITORY = "https://github.com/The-Ark-Spa/the-ark-spa-salon"
@@ -192,7 +192,7 @@ internal fun SettingsOverviewScreen() {
 
 @Composable
 private fun SummaryMetric(label: String, value: String, modifier: Modifier = Modifier) {
-    Surface(modifier, color = Color(0xFFF4EBD8), shape = RoundedCornerShape(12.dp)) {
+    Surface(modifier, color = Color(0xFFE3D8C6), shape = RoundedCornerShape(12.dp)) {
         Column(Modifier.padding(horizontal = 10.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(value, color = SettingsDeep, fontSize = 19.sp, fontWeight = FontWeight.Bold)
             Text(label, color = SettingsMuted, fontSize = 9.sp)
