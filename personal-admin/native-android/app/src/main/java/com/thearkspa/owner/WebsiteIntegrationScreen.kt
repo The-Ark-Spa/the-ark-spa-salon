@@ -160,6 +160,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     val brand = data?.optJSONObject("brand") ?: JSONObject()
     val hero = data?.optJSONObject("hero") ?: JSONObject()
     val social = data?.optJSONObject("social") ?: JSONObject()
+    val businessHours = data?.optJSONObject("businessHours") ?: JSONObject()
     val dirty = data != null && data.toString() != original
 
     Column(
@@ -406,6 +407,9 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 ArkEditorField("PHONE (10 DIGITS)", data.optString("phone"), { setTop("phone", it.filter(Char::isDigit).take(10)) })
                 ArkEditorField("WHATSAPP (10 DIGITS)", data.optString("whatsapp"), { setTop("whatsapp", it.filter(Char::isDigit).take(10)) })
                 ArkEditorField("ADDRESS", data.optString("address"), { setTop("address", it) }, true)
+                ArkEditorField("OPENING DAYS", businessHours.optString("days", "Daily"), { setChild("businessHours", "days", it) })
+                ArkEditorField("OPENING TIME", businessHours.optString("openingTime", "11:00 AM"), { setChild("businessHours", "openingTime", it) })
+                ArkEditorField("CLOSING TIME", businessHours.optString("closingTime", "9:00 PM"), { setChild("businessHours", "closingTime", it) })
                 for (key in listOf("instagram", "facebook", "youtube", "x")) {
                     ArkEditorField(key.uppercase() + " URL", social.optString(key), { setChild("social", key, it) })
                 }
