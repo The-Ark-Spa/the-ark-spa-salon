@@ -89,8 +89,24 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
         scope.launch {
             try {
                 val snapshot = withContext(Dispatchers.IO) { repository.read(credential) }
-                root = JSONObject(snapshot.content)
-                original = JSONObject(snapshot.content).toString()
+                val normalized = JSONObject(snapshot.content)
+                val services = normalized.optJSONArray("menu") ?: JSONArray()
+                for (i in 0 until services.length()) {
+                    val service = services.optJSONObject(i) ?: continue
+                    val currentRate = service.optString("rate")
+                    if (!service.has("defaultRate") || service.optString("defaultRate").isBlank()) {
+                        service.put("defaultRate", currentRate)
+                    }
+                    if (!service.has("manualRate")) service.put("manualRate", "")
+                    if (!service.has("manualEnabled")) service.put("manualEnabled", false)
+                    if (service.optBoolean("manualEnabled", false) && service.optString("manualRate").isNotBlank()) {
+                        service.put("rate", service.optString("manualRate"))
+                    } else {
+                        service.put("rate", service.optString("defaultRate"))
+                    }
+                }
+                root = normalized
+                original = normalized.toString()
                 sha = snapshot.sha
                 connected = true
                 status = "Loaded latest website data from main. Edits are drafts until published."
