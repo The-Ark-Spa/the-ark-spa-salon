@@ -391,7 +391,7 @@ private fun ArkOwnerApp() {
                         if (selectedTab == 2) BookingManagementScreen()
                     }
                     stateHolder.SaveableStateProvider("settings-tab") {
-                        if (selectedTab == 3) BackupRestoreScreen()
+                        if (selectedTab == 3) SettingsOverviewScreen()
                     }
                 }
             }
