@@ -73,7 +73,8 @@ private val ArkDeep = Color(0xFF073F2D)
 private val ArkGreen = Color(0xFF0D5A41)
 private val ArkGold = Color(0xFFC99A3A)
 private val ArkLightGold = Color(0xFFE7C66B)
-private val ArkCream = Color(0xFFFBF6E9)
+private val ArkCream = Color(0xFFEAE1D2)
+private val ArkMutedCream = Color(0xFFF0E8DA)
 private val ArkMuted = Color(0xFFB8C9BE)
 private val ArkColorScheme = lightColorScheme(
     primary = ArkGreen,
@@ -83,7 +84,7 @@ private val ArkColorScheme = lightColorScheme(
     tertiary = ArkLightGold,
     background = ArkCream,
     onBackground = ArkDeep,
-    surface = Color(0xFFFFFDF7),
+    surface = ArkMutedCream,
     onSurface = ArkDeep,
     surfaceVariant = Color(0xFFF4EBD8),
     onSurfaceVariant = Color(0xFF65716B),
@@ -243,35 +244,37 @@ private fun OwnerLockScreen(
     onAuthenticate: () -> Unit,
     onOpenSecuritySettings: () -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
+    Box(modifier = Modifier.fillMaxSize()) {
+        AsyncImage(
+            model = ArkBuddhaHeroUrl,
+            contentDescription = "Soft Buddha background",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+        Box(
+            Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFFFBF6E9), Color(0xFFFFFDF7), Color(0xFFF4EBD8))
+                    0.0f to Color(0xB806241B),
+                    0.48f to Color(0xD908241B),
+                    1.0f to Color(0xF2081D16)
                 )
             )
-            .padding(26.dp),
-        contentAlignment = Alignment.Center
-    ) {
+        )
         Column(
+            modifier = Modifier.fillMaxSize().padding(26.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Surface(
-                shape = RoundedCornerShape(25.dp),
-                color = ArkCream,
-                modifier = Modifier.size(76.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    AsyncImage(
-                        model = ArkLogoUrl,
-                        contentDescription = "The Ark Spa logo",
-                        modifier = Modifier.padding(7.dp).fillMaxSize(),
-                        contentScale = ContentScale.Fit
-                    )
-                }
-            }
+
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            AsyncImage(
+                model = ArkLogoUrl,
+                contentDescription = "The Ark Spa logo",
+                modifier = Modifier.size(94.dp),
+                contentScale = ContentScale.Fit
+            )
             Spacer(Modifier.height(22.dp))
             Text(
                 "THE ARK SPA & SALON",
@@ -283,7 +286,7 @@ private fun OwnerLockScreen(
             Spacer(Modifier.height(8.dp))
             Text(
                 if (isFirstEnrollment) "Secure this device" else "Owner access locked",
-                color = ArkCream,
+                color = Color(0xFFF0E8DA),
                 fontSize = 25.sp,
                 fontFamily = FontFamily.Serif,
                 fontWeight = FontWeight.SemiBold
@@ -308,7 +311,7 @@ private fun OwnerLockScreen(
             )
             Spacer(Modifier.height(18.dp))
             Surface(
-                color = Color(0xFF092D20),
+                color = Color(0xCC173B30),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -318,7 +321,7 @@ private fun OwnerLockScreen(
                     horizontalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
                     Icon(Icons.Rounded.Security, contentDescription = null, tint = ArkLightGold)
-                    Text(message, color = ArkCream, fontSize = 11.sp, lineHeight = 17.sp)
+                    Text(message, color = Color(0xFFE5DED0), fontSize = 11.sp, lineHeight = 17.sp)
                 }
             }
             Spacer(Modifier.height(20.dp))
@@ -326,8 +329,8 @@ private fun OwnerLockScreen(
                 onClick = onAuthenticate,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = ArkGold,
-                    contentColor = Color(0xFF17251D)
+                    containerColor = Color(0xFFB89A62),
+                    contentColor = Color(0xFF14251D)
                 )
             ) {
                 Text(
