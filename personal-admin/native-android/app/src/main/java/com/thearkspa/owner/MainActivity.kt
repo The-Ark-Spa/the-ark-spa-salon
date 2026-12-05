@@ -357,13 +357,12 @@ private fun OwnerLockScreen(
 
 @Composable
 private fun ArkOwnerApp() {
-    var selectedTab by remember { mutableIntStateOf(0) }
-    var showWebsitePreview by rememberSaveable { mutableStateOf(false) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     val stateHolder = rememberSaveableStateHolder()
-    val tabs = listOf("Home", "Manage", "Booking", "Settings")
+    val tabs = listOf("Home", "Manage", "Appointments", "Settings")
     val icons = listOf(
-        Icons.Rounded.Dashboard,
         Icons.Rounded.Language,
+        Icons.Rounded.Campaign,
         Icons.Rounded.CalendarMonth,
         Icons.Rounded.Settings
     )
@@ -389,22 +388,12 @@ private fun ArkOwnerApp() {
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     stateHolder.SaveableStateProvider("home-tab") {
-                        if (selectedTab == 0) {
-                            if (showWebsitePreview) WebsitePreviewScreen(onBack = { showWebsitePreview = false })
-                            else HomeScreen { module ->
-                                when (module) {
-                                    "Website Preview" -> showWebsitePreview = true
-                                    "Manage" -> selectedTab = 1
-                                    "Appointments" -> selectedTab = 2
-                                    "Settings" -> selectedTab = 3
-                                }
-                            }
-                        }
+                        if (selectedTab == 0) WebsitePreviewScreen(showToolbar = false)
                     }
                     stateHolder.SaveableStateProvider("manage-tab") {
                         if (selectedTab == 1) WebsiteIntegrationScreen()
                     }
-                    stateHolder.SaveableStateProvider("booking-tab") {
+                    stateHolder.SaveableStateProvider("appointments-tab") {
                         if (selectedTab == 2) BookingManagementScreen()
                     }
                     stateHolder.SaveableStateProvider("settings-tab") {
