@@ -11,12 +11,12 @@
   const TIME = /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
 
   function normalizedPhone(value) {
-    const digits = String(value == null ? "" : value).replace(/\\D/g, "");
+    const digits = String(value == null ? "" : value).replace(/\D/g, "");
     return digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits;
   }
 
   function validDate(value) {
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value || ""))) return false;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ""))) return false;
     const date = new Date(value + "T00:00:00Z");
     return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
   }
