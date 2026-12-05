@@ -82,7 +82,7 @@ The Manage tab now provides structured editors backed by the live repository JSO
 - **Gallery:** update the published gallery URL/path list and its matching `galleryDefaults` / `galleryLibrary.defaults` values.
 - **Hero & brand:** update the logo reference, hero image reference and desktop/mobile crop positions and zoom.
 - **Contact & footer:** update phone, WhatsApp, address, social links and footer text.
-- **Booking safety:** booking mode is displayed read-only; WhatsApp remains active and website appointment submission remains disabled.
+- **Booking:** the native Booking tab provides a dropdown for Both, WhatsApp Only, Website Only and Off, reads the current booking mode from `data/site-content.json`, and saves the matching booking flags after owner confirmation. This changes configuration only; it does not create appointment records. The current public booking form hands requests to WhatsApp and has no persistent inbox source, so appointment listing, status changes, confirm/cancel/delete and export remain unavailable rather than showing fake records.
 
 Changes remain a draft until the owner confirms publishing. Publishing still writes only `data/site-content.json` with its current Git SHA, so stale updates are rejected. New binary image uploads are not provided because the existing GitHub-only site has no image-upload API; use an image path/URL already present in the repository. Appointment inbox management is not claimed as complete because the current public configuration keeps website appointment submission off.
 

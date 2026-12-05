@@ -53,9 +53,9 @@ private fun ArkEditorCard(title: String, subtitle: String = "", content: @Compos
     }
 }
 
-private val WebsiteJsonSaver = Saver<JSONObject?, String?>(
-    save = { value -> value?.toString() },
-    restore = { value -> value?.let { JSONObject(it) } }
+private val WebsiteJsonSaver = Saver<JSONObject?, String>(
+    save = { value -> value?.toString() ?: "" },
+    restore = { value -> value.takeIf { it.isNotBlank() }?.let { JSONObject(it) } }
 )
 
 @Composable
@@ -163,11 +163,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
 
     Column(
         Modifier.fillMaxSize()
-            .background(
-                androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(Color(0xFFFBF6E9), Color(0xFFFFFDF7), Color(0xFFF4EBD8))
-                )
-            )
+            .then(rememberArkPremiumBackdrop())
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
