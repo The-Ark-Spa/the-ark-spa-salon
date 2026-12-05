@@ -38,11 +38,33 @@ internal data class PrivateDataSnapshot(
 
 /** Owner-authorized access to the private operational-data repository. */
 internal class GitHubPrivateDataRepository {
+    private fun validateAppointmentsDocument(document: JSONObject) {
+        if (document.optInt("schemaVersion", 0) != 1) throw IOException("Unsupported private appointments schema version.")
+        val rows = document.optJSONArray("appointments")
+            ?: throw IOException("Private appointments list is missing or invalid.")
+        val ids = mutableSetOf<String>()
+        for (index in 0 until rows.length()) {
+            val item = rows.optJSONObject(index) ?: throw IOException("Appointment record ${index + 1} is invalid.")
+            val id = item.optString("id").trim()
+            val customer = item.optJSONObject("customer") ?: throw IOException("Appointment record ${index + 1} has no customer object.")
+            val service = item.optJSONObject("service") ?: throw IOException("Appointment record ${index + 1} has no service object.")
+            val booking = item.optJSONObject("booking") ?: throw IOException("Appointment record ${index + 1} has no booking object.")
+            if (id.isBlank() || !ids.add(id)) throw IOException("Appointment record ${index + 1} has a missing or duplicate ID.")
+            if (item.optString("createdAt").isBlank()) throw IOException("Appointment record ${index + 1} has no creation timestamp.")
+            if (item.optString("status", "new") !in VALID_STATUSES) throw IOException("Appointment record ${index + 1} has an invalid status.")
+            if (customer.optString("name").isBlank() || !customer.optString("phone").matches(Regex("^[0-9+() -]{7,20}$"))) throw IOException("Appointment record ${index + 1} has invalid customer details.")
+            if (service.optString("name").isBlank()) throw IOException("Appointment record ${index + 1} has no service name.")
+            if (!booking.optString("date").matches(Regex("^\\d{4}-\\d{2}-\\d{2}$"))) throw IOException("Appointment record ${index + 1} has an invalid booking date.")
+            if (!booking.optString("time").matches(Regex("^([01]\\d|2[0-3]):[0-5]\\d$"))) throw IOException("Appointment record ${index + 1} has an invalid booking time.")
+            if (booking.optString("channel") !in setOf("whatsapp", "website", "phone", "walk_in")) throw IOException("Appointment record ${index + 1} has an invalid booking channel.")
+        }
+    }
+
     fun readAppointments(token: String): PrivateAppointmentsSnapshot {
         val file = readFile(APPOINTMENTS_PATH, token)
         val document = decodeDocument(file)
-        val rows = document.optJSONArray("appointments")
-            ?: throw IOException("Private appointments list is missing or invalid.")
+        validateAppointmentsDocument(document)
+        val rows = document.getJSONArray("appointments")
         val appointments = buildList {
             for (index in 0 until rows.length()) {
                 val item = rows.optJSONObject(index)
@@ -95,9 +117,7 @@ internal class GitHubPrivateDataRepository {
         val settingsFile = readFile(OWNER_SETTINGS_PATH, token)
         val appointments = decodeDocument(appointmentsFile)
         val settings = decodeDocument(settingsFile)
-        if (appointments.optInt("schemaVersion", 0) != 1 || appointments.optJSONArray("appointments") == null) {
-            throw IOException("Private appointments document failed schema validation.")
-        }
+        validateAppointmentsDocument(appointments)
         if (settings.optInt("schemaVersion", 0) != 1 || settings.optJSONObject("settings") == null) {
             throw IOException("Private owner settings document failed schema validation.")
         }
@@ -186,9 +206,7 @@ internal class GitHubPrivateDataRepository {
             ?: throw IOException("Backup has no private appointments document.")
         val settings = backup.optJSONObject("ownerPrivateSettings")
             ?: throw IOException("Backup has no private settings document.")
-        require(appointments.optInt("schemaVersion", 0) == 1 && appointments.optJSONArray("appointments") != null) {
-            "Backup appointments document failed validation."
-        }
+        validateAppointmentsDocument(appointments)
         require(settings.optInt("schemaVersion", 0) == 1 && settings.optJSONObject("settings") != null) {
             "Backup private settings document failed validation."
         }
