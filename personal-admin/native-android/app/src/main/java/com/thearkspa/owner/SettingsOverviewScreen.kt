@@ -84,6 +84,9 @@ internal fun SettingsOverviewScreen() {
     var checking by remember { mutableStateOf(false) }
     var tokenPresent by remember { mutableStateOf(vault.hasToken()) }
     var privateAppointmentsCount by remember { mutableStateOf("Not checked") }
+    var privateSettingsJson by rememberSaveable { mutableStateOf("{}") }
+    var privateSettingsSha by remember { mutableStateOf("") }
+    var privateSettingsStatus by rememberSaveable { mutableStateOf("Private settings not loaded yet.") }
 
     fun refreshSummary() {
         val token = vault.read()
@@ -99,7 +102,10 @@ internal fun SettingsOverviewScreen() {
             try {
                 val snapshot = withContext(Dispatchers.IO) { repository.read(token) }
                 val privateSnapshot = withContext(Dispatchers.IO) { privateRepository.readAppointments(token) }
-                withContext(Dispatchers.IO) { privateRepository.readOwnerSettings(token) }
+                val privateSettings = withContext(Dispatchers.IO) { privateRepository.readOwnerSettingsSnapshot(token) }
+                privateSettingsJson = privateSettings.document.optJSONObject("settings")?.toString(2) ?: "{}"
+                privateSettingsSha = privateSettings.sha
+                privateSettingsStatus = "Private settings loaded · SHA " + privateSettings.sha.take(10)
                 val data = JSONObject(snapshot.content)
                 val menu = data.optJSONArray("menu")
                 val offers = data.optJSONArray("offers")
@@ -125,6 +131,32 @@ internal fun SettingsOverviewScreen() {
                 githubState = "Connection error"
                 syncState = "Read failed"
                 checkedAt = java.time.Instant.now().toString()
+            } finally { checking = false }
+        }
+    }
+
+    fun savePrivateSettings() {
+        val token = vault.read()
+        if (token.isNullOrBlank()) { privateSettingsStatus = "GitHub token required."; return }
+        val expectedSha = privateSettingsSha
+        if (expectedSha.isBlank()) { privateSettingsStatus = "Refresh private settings before saving."; return }
+        val parsed = try { JSONObject(privateSettingsJson) } catch (e: Exception) {
+            privateSettingsStatus = "Invalid JSON: " + (e.message ?: "Check the format.")
+            return
+        }
+        checking = true
+        scope.launch {
+            try {
+                val commit = withContext(Dispatchers.IO) {
+                    privateRepository.updateOwnerSettings(token, parsed, expectedSha)
+                }
+                val latest = withContext(Dispatchers.IO) { privateRepository.readOwnerSettingsSnapshot(token) }
+                privateSettingsJson = latest.document.optJSONObject("settings")?.toString(2) ?: "{}"
+                privateSettingsSha = latest.sha
+                privateSettingsStatus = "Saved to private repository · commit " + commit.take(10)
+                refreshSummary()
+            } catch (e: Exception) {
+                privateSettingsStatus = e.message ?: "Private settings save failed."
             } finally { checking = false }
         }
     }
@@ -175,6 +207,24 @@ internal fun SettingsOverviewScreen() {
             Text("Last successful data read: " + syncState, color = SettingsMuted, fontSize = 10.sp)
             Text("Last checked: " + checkedAt, color = SettingsMuted, fontSize = 9.sp)
             Text("Website/Admin links open the hosted pages. Their availability is not marked healthy until an actual external check is available.", color = SettingsMuted, fontSize = 10.sp, lineHeight = 15.sp)
+        }
+
+        SettingsPanel("PRIVATE OWNER SETTINGS") {
+            Text("Owner-only operational settings are stored in the private repository and shared with the Web Admin. Edit the JSON object only when you know the required setting keys.", color = SettingsMuted, fontSize = 10.sp, lineHeight = 15.sp)
+            OutlinedTextField(
+                value = privateSettingsJson,
+                onValueChange = { privateSettingsJson = it },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 6,
+                maxLines = 12,
+                label = { Text("Private settings JSON object") },
+                enabled = !checking
+            )
+            Text(privateSettingsStatus, color = SettingsMuted, fontSize = 10.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { refreshSummary() }, enabled = !checking) { Text("Refresh") }
+                Button(onClick = { savePrivateSettings() }, enabled = !checking && privateSettingsSha.isNotBlank()) { Text(if (checking) "Saving…" else "Save private settings") }
+            }
         }
 
         SettingsPanel("QUICK ACCESS · OPEN LINKS") {
