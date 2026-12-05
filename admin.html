@@ -656,11 +656,50 @@ function renderAppointments(rows){
     '</div>';
   }).join('')||'<div class="appointment-empty">No appointments yet.</div>';
 }
-async function loadAppointments(){if(window.appointmentCount)appointmentCount.textContent='OFF — shared appointment storage is not configured';if(window.appointmentRows)appointmentRows.innerHTML='<p class="admin-note">Appointment management is retained but locked in GitHub-only mode. WhatsApp booking remains active.</p>';}
+function normalizePrivateAppointment(record){
+  const customer=record&&record.customer||{},service=record&&record.service||{},booking=record&&record.booking||{};
+  const status=String(record&&record.status||'new').toLowerCase();
+  return {id:String(record&&record.id||''),createdAt:record&&record.createdAt||'',date:booking.date||'',time:booking.time||'',name:customer.name||'',phone:customer.phone||'',status:({new:'Pending',confirmed:'Confirmed',completed:'Completed',cancelled:'Cancelled',no_show:'No Show'})[status]||status,service:service.name||'',selectedDuration:service.durationMinutes?String(service.durationMinutes)+' Minutes':'',duration:service.durationMinutes?String(service.durationMinutes)+' Minutes':'',finalPrice:service.quotedPrice==null?'':String(service.quotedPrice),guestCount:1,people:[],ownerNotes:record&&record.ownerNotes||''};
+}
+async function loadAppointments(){
+  if(window.appointmentCount)appointmentCount.textContent='Loading private inbox…';
+  if(window.appointmentRows)appointmentRows.innerHTML='<p class="admin-note">Loading appointments from the private owner repository…</p>';
+  try{
+    if(typeof window.arkPrivateLoadAppointments!=='function')throw new Error('Private GitHub integration is not loaded. Refresh the Admin Panel.');
+    const snapshot=await window.arkPrivateLoadAppointments();
+    const records=Array.isArray(snapshot.document.appointments)?snapshot.document.appointments:[];
+    renderAppointments(records.map(normalizePrivateAppointment));
+    if(window.appointmentCount)appointmentCount.textContent=records.length+' Private Appointment'+(records.length===1?'':'s');
+  }catch(error){
+    if(window.appointmentCount)appointmentCount.textContent='Private inbox unavailable';
+    if(window.appointmentRows)appointmentRows.innerHTML='<p class="admin-note">Private appointment read failed: '+escapeHtml(error&&error.message?error.message:String(error))+'</p>';
+  }
+}
 
 async function copyAppointmentPhone(id,button){const a=(window.appointmentsData||[]).find(x=>x.id===id);if(!a||!a.phone)return;try{await navigator.clipboard.writeText(String(a.phone));const old=button.textContent;button.textContent='Copied';setTimeout(()=>button.textContent=old,1200)}catch(e){const t=document.createElement('textarea');t.value=String(a.phone);document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();button.textContent='Copied';setTimeout(()=>button.textContent='Copy',1200)}}
-async function setAppointmentStatus(id,status){alert('Appointment status updates are locked in GitHub-only mode.');}
-async function deleteAppointment(id){alert('Appointment deletion is locked in GitHub-only mode.');}
+async function setAppointmentStatus(id,status){
+  const normalized=({Confirmed:'confirmed',Cancelled:'cancelled',Completed:'completed','No Show':'no_show',Pending:'new'})[String(status)]||'new';
+  try{
+    await window.arkPrivateMutateAppointments(document=>{
+      const item=document.appointments.find(x=>String(x.id)===String(id));
+      if(!item)throw new Error('Appointment not found. Refresh the private inbox.');
+      item.status=normalized;item.updatedAt=new Date().toISOString();document.updatedAt=item.updatedAt;return document;
+    },'Update private Ark appointment status from Web Admin');
+    await loadAppointments();
+  }catch(error){alert('Appointment status update failed: '+(error&&error.message?error.message:String(error)))}
+}
+async function deleteAppointment(id){
+  if(!confirm('Permanently delete this appointment from the private owner repository?'))return;
+  try{
+    await window.arkPrivateMutateAppointments(document=>{
+      const before=document.appointments.length;
+      document.appointments=document.appointments.filter(x=>String(x.id)!==String(id));
+      if(document.appointments.length===before)throw new Error('Appointment not found. Refresh the private inbox.');
+      document.updatedAt=new Date().toISOString();return document;
+    },'Delete private Ark appointment from Web Admin');
+    await loadAppointments();
+  }catch(error){alert('Appointment deletion failed: '+(error&&error.message?error.message:String(error)))}
+}
 async function downloadSiteBackup(){try{const data={format:'the-ark-spa-github-local-backup',version:1,createdAt:new Date().toISOString(),siteContent:window.arkData};const b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(b);const a=document.createElement('a');a.href=url;a.download='the-ark-spa-settings-'+Date.now()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='✓ Browser settings export downloaded. Commit this JSON to GitHub for repository backup.'}catch(e){recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='Export failed: '+e.message}}
 async function restoreSiteBackup(){const input=$('restoreBackupFile'),file=input&&input.files&&input.files[0];if(!file){recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='Choose a backup JSON file first.';return;}if(file.size>2*1024*1024){recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='Backup is larger than 2 MB. Export a smaller settings backup.';return;}try{const parsed=JSON.parse(await file.text());if(parsed.format!=='the-ark-spa-github-local-backup'||parsed.version!==1||!parsed.siteContent||typeof parsed.siteContent!=='object'||Array.isArray(parsed.siteContent))throw new Error('This is not a supported Ark backup file.');const restored={...parsed.siteContent,bookingMode:'whatsapp',bookingEnabled:true,whatsappBookingEnabled:true,websiteBookingEnabled:false,websiteAppointmentsEnabled:false};await arkSave(restored);await arkLoad();await hydrate();input.value='';recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='✓ Backup restored to GitHub. WhatsApp remains active; website appointment submission remains OFF.'}catch(e){recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='Backup restore failed: '+(e&&e.message?e.message:String(e));}}
 async function handleResetOffers(){if(!confirm('Reset offers only?'))return;try{await arkSave({offers:[]});arkData.offers=[];renderOffers();recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='✓ Offers reset and saved to GitHub.'}catch(e){recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='Reset failed: '+e.message}}
