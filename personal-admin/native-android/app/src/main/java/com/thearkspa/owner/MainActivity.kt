@@ -352,11 +352,12 @@ private fun OwnerLockScreen(
 @Composable
 private fun ArkOwnerApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
+    var showWebsitePreview by rememberSaveable { mutableStateOf(false) }
     val stateHolder = rememberSaveableStateHolder()
     val tabs = listOf("Home", "Manage", "Booking", "Settings")
     val icons = listOf(
-        Icons.Rounded.Language,
         Icons.Rounded.Dashboard,
+        Icons.Rounded.Language,
         Icons.Rounded.CalendarMonth,
         Icons.Rounded.Settings
     )
@@ -382,7 +383,17 @@ private fun ArkOwnerApp() {
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     stateHolder.SaveableStateProvider("home-tab") {
-                        if (selectedTab == 0) WebsitePreviewScreen()
+                        if (selectedTab == 0) {
+                            if (showWebsitePreview) WebsitePreviewScreen(onBack = { showWebsitePreview = false })
+                            else HomeScreen { module ->
+                                when (module) {
+                                    "Website Preview" -> showWebsitePreview = true
+                                    "Manage" -> selectedTab = 1
+                                    "Appointments" -> selectedTab = 2
+                                    "Settings" -> selectedTab = 3
+                                }
+                            }
+                        }
                     }
                     stateHolder.SaveableStateProvider("manage-tab") {
                         if (selectedTab == 1) WebsiteIntegrationScreen()
@@ -402,10 +413,10 @@ private fun ArkOwnerApp() {
 @Composable
 private fun HomeScreen(onModuleClick: (String) -> Unit) {
     val modules = listOf(
-        ModuleCard("Website", "Content & appearance", Icons.Rounded.Language),
-        ModuleCard("Appointments", "Booking control", Icons.Rounded.CalendarMonth),
-        ModuleCard("Offers", "Promotions & discounts", Icons.Rounded.Campaign),
-        ModuleCard("Overview", "Business at a glance", Icons.Rounded.Dashboard)
+        ModuleCard("Website Preview", "View the live public website", Icons.Rounded.Language),
+        ModuleCard("Manage", "Rates, offers & website content", Icons.Rounded.Dashboard),
+        ModuleCard("Appointments", "Booking controls & private inbox", Icons.Rounded.CalendarMonth),
+        ModuleCard("Settings", "Backup & system health", Icons.Rounded.Settings)
     )
     Column(
         modifier = Modifier
