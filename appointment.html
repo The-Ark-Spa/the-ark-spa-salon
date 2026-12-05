@@ -361,7 +361,7 @@ document.getElementById('bookingForm').addEventListener('submit',async e=>{
   window.dispatchEvent(new CustomEvent('ark:booking-intake-ready',{detail:{payload:bookingPayload}}));
   if(whatsappEnabled){
     const number=String(window.arkData?.whatsapp||window.arkData?.phone||'9584885121').replace(/\\D/g,'');
-    window.open('https://wa.me/'+number+'?text='+encodeURIComponent(lines.join('\\n')),'_blank');
+    window.open('https://wa.me/'+number+'?text='+encodeURIComponent(lines.join('\n')),'_blank');
     msgEl.textContent='WhatsApp opened with your appointment details. Please send the message to submit your request. Online booking delivery is prepared and awaits its receiver connection.';
     e.target.reset();guestCountEl.value='1';selectedOfferName='';selectedServiceName='';
     renderGuestSelections();updateSubmitState();
