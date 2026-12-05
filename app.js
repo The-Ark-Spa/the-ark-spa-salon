@@ -210,6 +210,10 @@
     const [appointmentsSnapshot,settingsSnapshot]=await Promise.all([
       window.arkPrivateLoadAppointments(),window.arkPrivateLoadSettings()
     ]);
+    const [appointmentsVerify,settingsVerify]=await Promise.all([
+      ghReadPrivate(PRIVATE_APPOINTMENTS_PATH,token),ghReadPrivate(PRIVATE_SETTINGS_PATH,token)
+    ]);
+    if(appointmentsVerify.sha!==appointmentsSnapshot.sha||settingsVerify.sha!==settingsSnapshot.sha)throw new Error('Private data changed while the backup was being prepared. Refresh and create the backup again.');
     const createdAt=new Date().toISOString(),safeStamp=createdAt.replace(/[:.]/g,'-');
     const backup={format:'the-ark-spa-private-owner-backup',version:1,createdAt,source:{appointmentsSha:appointmentsSnapshot.sha,settingsSha:settingsSnapshot.sha},appointments:appointmentsSnapshot.document,ownerPrivateSettings:settingsSnapshot.document};
     const path='backups/private-owner-data-'+safeStamp+'.json';
