@@ -117,6 +117,68 @@ class WebsiteSafetyRulesTest {
     }
 
     @Test
+    fun acceptsPermanentDefaultRateWhenManualOverrideIsOff() {
+        val service = JSONObject()
+            .put("name", "Deep Tissue Massage")
+            .put("category", "Full Body Massage")
+            .put("rate", "₹3499/4499")
+            .put("defaultRate", "₹3499/4499")
+            .put("manualRate", "₹2999/3999")
+            .put("manualEnabled", false)
+        WebsiteSafetyRules.validateWebsiteContent(validWebsite().put("menu", JSONArray().put(service)))
+    }
+
+    @Test
+    fun acceptsTemporaryManualRateWithoutChangingDefaultBaseline() {
+        val service = JSONObject()
+            .put("name", "Deep Tissue Massage")
+            .put("category", "Full Body Massage")
+            .put("rate", "₹2999/3999")
+            .put("defaultRate", "₹3499/4499")
+            .put("manualRate", "₹2999/3999")
+            .put("manualEnabled", true)
+        WebsiteSafetyRules.validateWebsiteContent(validWebsite().put("menu", JSONArray().put(service)))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsDisabledManualOverrideThatDoesNotRestoreDefaultRate() {
+        val service = JSONObject()
+            .put("name", "Deep Tissue Massage")
+            .put("category", "Full Body Massage")
+            .put("rate", "₹2999/3999")
+            .put("defaultRate", "₹3499/4499")
+            .put("manualRate", "₹2999/3999")
+            .put("manualEnabled", false)
+        WebsiteSafetyRules.validateWebsiteContent(validWebsite().put("menu", JSONArray().put(service)))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsEnabledManualOverrideWithoutManualValue() {
+        val service = JSONObject()
+            .put("name", "Deep Tissue Massage")
+            .put("category", "Full Body Massage")
+            .put("rate", "₹3499/4499")
+            .put("defaultRate", "₹3499/4499")
+            .put("manualRate", "")
+            .put("manualEnabled", true)
+        WebsiteSafetyRules.validateWebsiteContent(validWebsite().put("menu", JSONArray().put(service)))
+    }
+
+    @Test
+    fun acceptsOpeningAndClosingHours() {
+        WebsiteSafetyRules.validateWebsiteContent(
+            validWebsite().put("hours", JSONObject().put("open", "11:00 AM").put("close", "9:00 PM"))
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsIncompleteOpeningHours() {
+        WebsiteSafetyRules.validateWebsiteContent(
+            validWebsite().put("hours", JSONObject().put("open", "11:00 AM").put("close", ""))
+        )
+    }
+
+    @Test
     fun backupRoundTripContainsOnlyVersionedWebsiteContent() {
         val source = validWebsite()
         val backup = WebsiteSafetyRules.createBackupDocument(source, "2026-12-03T12:00:00Z", "abc123")
