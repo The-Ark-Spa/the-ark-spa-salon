@@ -43,7 +43,7 @@ permissions:
 
 jobs:
   android-build:
-    name: Compile, lint, test and verify fresh-install APK
+    name: Compile, lint, test and verify clean-install APK
     runs-on: ubuntu-latest
     defaults:
       run:
