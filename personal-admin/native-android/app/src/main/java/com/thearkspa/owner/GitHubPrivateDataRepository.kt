@@ -150,8 +150,7 @@ internal class GitHubPrivateDataRepository {
     }
 
     /** Create a versioned private-repository snapshot containing both private data documents. */
-    fun createBackup(token: String): String {
-        val snapshot = readAll(token)
+    fun createBackup(token: String, snapshot: PrivateDataSnapshot = readAll(token)): String {
         val createdAt = Instant.now()
         val safeStamp = createdAt.toString().replace(":", "-")
         val backup = JSONObject()
