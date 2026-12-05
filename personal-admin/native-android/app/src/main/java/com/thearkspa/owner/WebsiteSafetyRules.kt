@@ -105,9 +105,14 @@ internal object WebsiteSafetyRules {
     }
 
     fun parseBackupDocument(backup: JSONObject): JSONObject {
-        require(backup.optString("format") == BACKUP_FORMAT) {
-            "This is not a The Ark Spa owner backup."
+        val format = backup.optString("format")
+        if (format == "the-ark-spa-github-local-backup" && backup.optInt("version", -1) == 1) {
+            val legacyContent = backup.optJSONObject("siteContent")
+                ?: throw IllegalArgumentException("Legacy backup does not contain website content.")
+            validateWebsiteContent(legacyContent)
+            return JSONObject(legacyContent.toString())
         }
+        require(format == BACKUP_FORMAT) { "This is not a The Ark Spa owner backup." }
         require(backup.optInt("schemaVersion", -1) == BACKUP_SCHEMA_VERSION) {
             "Unsupported backup version."
         }
