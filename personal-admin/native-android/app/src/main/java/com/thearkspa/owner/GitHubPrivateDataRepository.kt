@@ -119,7 +119,7 @@ internal class GitHubPrivateDataRepository {
             }
         }
         val destinations = payload.optJSONObject("destinations") ?: throw IOException("Booking destinations are missing.")
-        if (!destinations.optBoolean("website")) throw IOException("Website booking destination is not enabled.")
+        if (!destinations.optBoolean("website") && !destinations.optBoolean("app")) throw IOException("No private booking destination is enabled.")
     }
 
     private fun toPrivateAppointmentRecord(payload: JSONObject): JSONObject {
