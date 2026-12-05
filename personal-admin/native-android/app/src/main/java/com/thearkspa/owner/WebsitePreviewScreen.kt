@@ -53,12 +53,24 @@ private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
   window.addEventListener('ark:booking-intake-ready', function (event) {
     var payload = event && event.detail && event.detail.payload;
     if (!payload) return;
+    var destinations = payload.destinations || {};
+    if (!destinations.website && !destinations.app) return;
     if (window.ArkOwnerBookingBridge && typeof window.ArkOwnerBookingBridge.submitBooking === 'function') {
       window.ArkOwnerBookingBridge.submitBooking(JSON.stringify(payload));
     } else {
       window.dispatchEvent(new CustomEvent('ark:booking-intake-result', {
         detail: { status: 'failed', bookingId: payload.id || '', reason: 'Secure owner bridge is unavailable in this browser.' }
       }));
+    }
+  });
+  window.addEventListener('ark:booking-intake-result', function (event) {
+    var result = event && event.detail ? event.detail : {};
+    var message = document.getElementById('msg');
+    if (!message) return;
+    if (result.status === 'received') {
+      message.textContent = 'Appointment saved securely to the Owner Private Repository.';
+    } else if (result.status === 'failed') {
+      message.textContent = 'Appointment was NOT saved: ' + (result.reason || 'Private receiver failed.') + ' Please use WhatsApp or contact the spa.';
     }
   });
 })();
