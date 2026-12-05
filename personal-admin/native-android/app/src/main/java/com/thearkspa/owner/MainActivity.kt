@@ -265,10 +265,6 @@ private fun OwnerLockScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
             AsyncImage(
                 model = ArkLogoUrl,
                 contentDescription = "The Ark Spa logo",
