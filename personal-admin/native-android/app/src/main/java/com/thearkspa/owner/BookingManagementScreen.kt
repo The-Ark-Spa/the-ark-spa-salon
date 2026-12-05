@@ -31,11 +31,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
 
-private val BookingBg = Color(0xFFFBF6E9)
+private val BookingBg = Color(0xFFEAE1D2)
 private val BookingGreen = Color(0xFF073F2D)
 private val BookingGold = Color(0xFFC99A3A)
 private val BookingMuted = Color(0xFF65716B)
-private val BookingPanel = Color(0xFFFFFDF7)
+private val BookingPanel = Color(0xFFF0E8DA)
 private val BookingBorder = Color(0x59C99A3A)
 
 private fun statusLabel(s: String) = when (s) {
@@ -285,7 +285,7 @@ internal fun BookingManagementScreen() {
                 OutlinedButton(onClick = { pdfLauncher.launch("The-Ark-Appointments.pdf") }, enabled = records.length() > 0 && !busy) { Text("Export PDF") }
             }
             if (records.length() == 0) {
-                Surface(color = Color(0xFFF3EBDD), shape = RoundedCornerShape(13.dp)) {
+                Surface(color = Color(0xFFE4D9C8), shape = RoundedCornerShape(13.dp)) {
                     Text("No appointment records are stored yet. No sample bookings are displayed.", Modifier.padding(13.dp), color = BookingMuted, fontSize = 11.sp)
                 }
             } else {
