@@ -82,6 +82,10 @@ internal fun BackupRestoreScreen() {
                     val token = vault.read() ?: error("Save the GitHub token in Settings first.")
                     val snapshot = withContext(Dispatchers.IO) { repository.read(token) }
                     val privateSnapshot = withContext(Dispatchers.IO) { privateRepository.readAll(token) }
+                    val publicVerification = withContext(Dispatchers.IO) { repository.read(token) }
+                    if (publicVerification.sha != snapshot.sha) {
+                        throw IOException("Website content changed while the backup was being prepared. No private backup commit was created; retry the backup.")
+                    }
                     val privateBackupCommit = withContext(Dispatchers.IO) { privateRepository.createBackup(token, privateSnapshot) }
                     val backup = WebsiteSafetyRules.createBackupDocument(
                         JSONObject(snapshot.content),
