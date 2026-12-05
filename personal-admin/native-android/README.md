@@ -159,7 +159,7 @@ The owner app and browser Web Admin now use the same private repository for owne
 - Private repository: The-Ark-Spa/the-ark-spa-private-data
 - Appointment file: data/appointments.json
 - Private settings file: data/owner-private-settings.json
-- Web Admin can load appointments, refresh the inbox, export records, update appointment status, and delete an appointment.
+- Web Admin can load appointments, refresh the inbox, export records, update appointment status (Confirm, Complete, No Show, Cancel), and delete an appointment.
 - Owner Android App can load/refresh the same inbox and update appointment status.
 - Both interfaces can read and edit the same owner-private settings JSON document. Saves use the current file SHA; a stale settings editor must refresh before saving.
 - Appointment mutations re-read and re-apply the selected status on GitHub content conflicts. Appointment records are validated against the version-1 data contract before read, save, backup or restore.
