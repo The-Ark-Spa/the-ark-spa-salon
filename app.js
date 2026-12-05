@@ -6,6 +6,7 @@
     hero:{imageUrl:'',customImage:false,desktop:{x:50,y:50,zoom:100,fit:'default'},mobile:{x:72,y:50,zoom:100,fit:'default'},elements:{welcome:{desktop:{x:0,y:0},mobile:{x:0,y:0}},title:{desktop:{x:0,y:0},mobile:{x:0,y:0}},tagline:{desktop:{x:0,y:0},mobile:{x:0,y:0}},desc:{desktop:{x:0,y:0},mobile:{x:0,y:0}},buttons:{desktop:{x:0,y:0},mobile:{x:0,y:155}}}},
     social:{instagram:'',facebook:'',youtube:'',x:'',whatsapp:''},
     footer:{about:'Reducing Stress · Increasing Relaxation',copyright:'© 2026 The Ark Spa & Salon. All Rights Reserved.'},
+    hours:{open:'11:00 AM',close:'9:00 PM'},
     menu:[
       {category:'Full Body Massage',name:'Deep Tissue Massage',description:'A strong full body massage releasing deep, muscular soreness and tension.',duration:'60/90 minutes',rate:'₹3499/4499'},
       {category:'Full Body Massage',name:'Swedish Massage',description:'Traditional European full body massage techniques are applied to relax aching muscles, stimulate circulation and eliminate toxins so that you look great and feel even better.',duration:'60/90 minutes',rate:'₹3499/4499'},
@@ -103,6 +104,7 @@
       hero:(()=>{const h=saved.hero&&typeof saved.hero==='object'?saved.hero:{};const d=h.desktop&&typeof h.desktop==='object'?h.desktop:{};const m=h.mobile&&typeof h.mobile==='object'?h.mobile:{};const e=h.elements&&typeof h.elements==='object'?h.elements:{};const base=JSON.parse(JSON.stringify(DEFAULT.hero));const pick=(src,key,fallback)=>Number.isFinite(Number(src&&src[key]))?Number(src[key]):fallback;const el={};Object.keys(base.elements).forEach(k=>{el[k]={desktop:{x:pick(e[k]&&e[k].desktop,'x',base.elements[k].desktop.x),y:pick(e[k]&&e[k].desktop,'y',base.elements[k].desktop.y),scale:Math.max(.55,Math.min(1.8,pick(e[k]&&e[k].desktop,'scale',1)))},mobile:{x:pick(e[k]&&e[k].mobile,'x',base.elements[k].mobile.x),y:pick(e[k]&&e[k].mobile,'y',base.elements[k].mobile.y),scale:Math.max(.55,Math.min(1.8,pick(e[k]&&e[k].mobile,'scale',1)))}}});return {imageUrl:String(h.imageUrl||''),customImage:!!h.customImage,desktop:{x:pick(d,'x',base.desktop.x),y:pick(d,'y',base.desktop.y),zoom:Math.max(100,Math.min(180,pick(d,'zoom',base.desktop.zoom))),fit:h.customImage?'cover':'default'},mobile:{x:pick(m,'x',base.mobile.x),y:pick(m,'y',base.mobile.y),zoom:Math.max(100,Math.min(180,pick(m,'zoom',base.mobile.zoom))),fit:h.customImage?'cover':'default'},elements:el};})(),
       social:{...DEFAULT.social,...(saved.social||{})},
       footer:{...DEFAULT.footer,...(saved.footer||{})},
+      hours:{...DEFAULT.hours,...(saved.hours||{})},
       menu:mergeMenu(saved.menu),
       galleryDefaults:galleryLibrary.defaults,
       galleryLibrary:{version:1,maxImages:GALLERY_LIBRARY_MAX,images:galleryLibrary.images,defaults:galleryLibrary.defaults},
@@ -233,6 +235,7 @@
     document.querySelectorAll('[data-phone]').forEach(e=>e.textContent=arkData.phone);
     document.querySelectorAll('[data-address]').forEach(e=>e.textContent=arkData.address);
     document.querySelectorAll('[data-footer-about]').forEach(e=>e.textContent=arkData.footer.about);
+    document.querySelectorAll('[data-opening-hours]').forEach(e=>e.textContent=(arkData.hours.open||'11:00 AM')+' – '+(arkData.hours.close||'9:00 PM'));
     document.querySelectorAll('[data-socials]').forEach(renderSocials);
     document.querySelectorAll('[data-call]').forEach(a=>a.onclick=e=>{e.preventDefault();callArk()});
     document.querySelectorAll('[data-map]').forEach(a=>a.onclick=e=>{e.preventDefault();mapArk()});
