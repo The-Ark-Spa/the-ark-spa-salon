@@ -74,6 +74,7 @@ internal fun SettingsOverviewScreen() {
     val context = LocalContext.current
     val vault = remember { GitHubTokenVault(context.applicationContext) }
     val repository = remember { GitHubWebsiteRepository() }
+    val privateRepository = remember { GitHubPrivateDataRepository() }
     val scope = rememberCoroutineScope()
     var counts by remember { mutableStateOf(SettingsCounts()) }
     var summaryState by remember { mutableStateOf("Waiting for GitHub connection") }
@@ -82,6 +83,7 @@ internal fun SettingsOverviewScreen() {
     var checkedAt by remember { mutableStateOf("Not checked yet") }
     var checking by remember { mutableStateOf(false) }
     var tokenPresent by remember { mutableStateOf(vault.hasToken()) }
+    var privateAppointmentsCount by remember { mutableStateOf("Not checked") }
 
     fun refreshSummary() {
         val token = vault.read()
@@ -96,6 +98,7 @@ internal fun SettingsOverviewScreen() {
         scope.launch {
             try {
                 val snapshot = withContext(Dispatchers.IO) { repository.read(token) }
+                val privateSnapshot = withContext(Dispatchers.IO) { privateRepository.readAppointments(token) }
                 val data = JSONObject(snapshot.content)
                 val menu = data.optJSONArray("menu")
                 val offers = data.optJSONArray("offers")
@@ -110,9 +113,10 @@ internal fun SettingsOverviewScreen() {
                     if (category.isNotBlank()) categories.add(category)
                 }
                 counts = SettingsCounts(menu?.length() ?: 0, offers?.length() ?: 0, active, gallery?.length() ?: 0, categories.size)
-                summaryState = "Live website data loaded"
-                githubState = "Connected · private token accepted"
-                syncState = "Read successful · " + snapshot.sha.take(10)
+                summaryState = "Live website + private data loaded"
+                githubState = "Connected · public + private repositories"
+                syncState = "Both reads successful · " + snapshot.sha.take(10) + " / " + privateSnapshot.sha.take(10)
+                privateAppointmentsCount = privateSnapshot.appointments.size.toString()
                 tokenPresent = true
                 checkedAt = java.time.Instant.now().toString()
             } catch (e: Exception) {
@@ -135,7 +139,7 @@ internal fun SettingsOverviewScreen() {
         Text("Business overview, system health, secure connection and app resources.", color = SettingsMuted, fontSize = 11.sp)
 
         SettingsPanel("MANAGEMENT SUMMARY") {
-            Text(summaryState, color = if (summaryState == "Live website data loaded") SettingsDeep else SettingsMuted, fontSize = 11.sp)
+            Text(summaryState, color = if (summaryState == "Live website + private data loaded") SettingsDeep else SettingsMuted, fontSize = 11.sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SummaryMetric("Therapies", counts.therapies.toString(), Modifier.weight(1f))
                 SummaryMetric("Categories", counts.categories.toString(), Modifier.weight(1f))
@@ -166,6 +170,7 @@ internal fun SettingsOverviewScreen() {
             Divider(color = Color(0x33C99A3A))
             HealthLine("Owner Android App", "Installed app is running · this screen is active", OWNER_APP_WORKFLOW)
             Text("GitHub connection: " + if (tokenPresent) "token saved on this device" else "token not configured", color = SettingsMuted, fontSize = 10.sp)
+            Text("Private appointments: " + privateAppointmentsCount, color = SettingsMuted, fontSize = 10.sp)
             Text("Last successful data read: " + syncState, color = SettingsMuted, fontSize = 10.sp)
             Text("Last checked: " + checkedAt, color = SettingsMuted, fontSize = 9.sp)
             Text("Website/Admin links open the hosted pages. Their availability is not marked healthy until an actual external check is available.", color = SettingsMuted, fontSize = 10.sp, lineHeight = 15.sp)
