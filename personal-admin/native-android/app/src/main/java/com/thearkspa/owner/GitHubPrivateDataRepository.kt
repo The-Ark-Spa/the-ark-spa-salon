@@ -147,8 +147,8 @@ internal class GitHubPrivateDataRepository {
         repeat(3) { attempt ->
             val current = readFile(APPOINTMENTS_PATH, token)
             val document = decodeDocument(current)
-            val rows = document.optJSONArray("appointments")
-                ?: throw IOException("Private appointments list is missing.")
+            validateAppointmentsDocument(document)
+            val rows = document.getJSONArray("appointments")
             var found = false
             for (index in 0 until rows.length()) {
                 val item = rows.optJSONObject(index) ?: continue
@@ -161,6 +161,7 @@ internal class GitHubPrivateDataRepository {
             }
             if (!found) throw IOException("Appointment not found. Refresh the private inbox.")
             document.put("updatedAt", Instant.now().toString())
+            validateAppointmentsDocument(document)
             try {
                 return writeDocument(APPOINTMENTS_PATH, token, document, current.getString("sha"),
                     "Update private Ark appointment status from Owner App")
