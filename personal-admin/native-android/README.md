@@ -38,6 +38,7 @@ If the app's local device-binding record becomes invalid, access fails closed. S
 - Opening and closing times are editable in Website Management and are rendered on the public Home and Services pages through the shared site-content data.
 - Booking destinations start with WhatsApp available while Website Appointment and App Booking are held OFF in the app until the owner enables them.
 - Connectivity checks perform real HTTP requests to the public site and Web Admin, and verify GitHub reads from both the public website-data repository and private appointment repository.
+- Full version-2 backups include both `data/site-content.json` and the private `data/appointments.json`; legacy website-only backups remain restorable. Restoring two repositories creates separate commits and cannot be atomic.
 - The public website is static GitHub Pages. Direct customer-to-private-inbox submission is intentionally not represented as working until a secure server-side receiver is authorized; no private GitHub token is exposed to website visitors.
 
 ## Build
