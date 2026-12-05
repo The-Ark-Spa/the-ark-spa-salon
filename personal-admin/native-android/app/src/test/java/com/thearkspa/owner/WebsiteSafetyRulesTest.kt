@@ -17,6 +17,7 @@ class WebsiteSafetyRulesTest {
         .put("brand", JSONObject().put("name", "The Ark Spa"))
         .put("hero", JSONObject())
         .put("bookingMode", "whatsapp")
+        .put("businessHours", JSONObject().put("days", "Daily").put("openingTime", "11:00 AM").put("closingTime", "9:00 PM"))
         .put("bookingEnabled", true)
         .put("websiteAppointmentsEnabled", false)
         .put("websiteBookingEnabled", false)
@@ -24,6 +25,19 @@ class WebsiteSafetyRulesTest {
     @Test
     fun acceptsCurrentWebsiteContentShape() {
         WebsiteSafetyRules.validateWebsiteContent(validWebsite())
+    }
+
+    @Test
+    fun acceptsAndValidatesBusinessOpeningHours() {
+        WebsiteSafetyRules.validateWebsiteContent(validWebsite())
+        val invalid = validWebsite().put("businessHours", JSONObject()
+            .put("days", "Daily").put("openingTime", "25:90").put("closingTime", "9:00 PM"))
+        try {
+            WebsiteSafetyRules.validateWebsiteContent(invalid)
+            throw AssertionError("Invalid opening time should be rejected.")
+        } catch (expected: IllegalArgumentException) {
+            assertTrue(expected.message!!.contains("opening and closing times"))
+        }
     }
 
     @Test
