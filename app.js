@@ -100,7 +100,7 @@
       phone:/^\d{10}$/.test(String(saved.phone||''))?String(saved.phone):DEFAULT.phone, whatsapp:/^\d{10}$/.test(String(saved.whatsapp||''))?String(saved.whatsapp):(/^\d{10}$/.test(String(saved.phone||''))?String(saved.phone):DEFAULT.whatsapp),
       address:saved.address||DEFAULT.address,
       bookingMode, bookingEnabled:whatsappBookingEnabled||websiteAppointmentsEnabled||appBookingEnabled, whatsappBookingEnabled, websiteBookingEnabled:websiteAppointmentsEnabled||appBookingEnabled, websiteAppointmentsEnabled, appBookingEnabled,
-      brand:{...DEFAULT.brand,logoUrl:customLogo||DEFAULT.brand.logoUrl},
+      brand:{...DEFAULT.brand,...(saved.brand||{}),logoUrl:customLogo||DEFAULT.brand.logoUrl},
       hero:(()=>{const h=saved.hero&&typeof saved.hero==='object'?saved.hero:{};const d=h.desktop&&typeof h.desktop==='object'?h.desktop:{};const m=h.mobile&&typeof h.mobile==='object'?h.mobile:{};const e=h.elements&&typeof h.elements==='object'?h.elements:{};const base=JSON.parse(JSON.stringify(DEFAULT.hero));const pick=(src,key,fallback)=>Number.isFinite(Number(src&&src[key]))?Number(src[key]):fallback;const el={};Object.keys(base.elements).forEach(k=>{el[k]={desktop:{x:pick(e[k]&&e[k].desktop,'x',base.elements[k].desktop.x),y:pick(e[k]&&e[k].desktop,'y',base.elements[k].desktop.y),scale:Math.max(.55,Math.min(1.8,pick(e[k]&&e[k].desktop,'scale',1)))},mobile:{x:pick(e[k]&&e[k].mobile,'x',base.elements[k].mobile.x),y:pick(e[k]&&e[k].mobile,'y',base.elements[k].mobile.y),scale:Math.max(.55,Math.min(1.8,pick(e[k]&&e[k].mobile,'scale',1)))}}});return {imageUrl:String(h.imageUrl||''),customImage:!!h.customImage,desktop:{x:pick(d,'x',base.desktop.x),y:pick(d,'y',base.desktop.y),zoom:Math.max(100,Math.min(180,pick(d,'zoom',base.desktop.zoom))),fit:h.customImage?'cover':'default'},mobile:{x:pick(m,'x',base.mobile.x),y:pick(m,'y',base.mobile.y),zoom:Math.max(100,Math.min(180,pick(m,'zoom',base.mobile.zoom))),fit:h.customImage?'cover':'default'},elements:el};})(),
       social:{...DEFAULT.social,...(saved.social||{})},
       footer:{...DEFAULT.footer,...(saved.footer||{})},
@@ -225,7 +225,7 @@
       test.onerror=()=>{if(el.dataset.logoPending===candidate&&el.dataset.logoLoaded!==fallback){el.src=fallback;el.dataset.logoLoaded=fallback;el.onerror=null}};
       test.src=candidate;
     });
-    document.querySelectorAll('[data-brand-name]').forEach(el=>el.textContent='THE ARK');
+    document.querySelectorAll('[data-brand-name]').forEach(el=>el.textContent=String(arkData.brand.name||'THE ARK').toUpperCase());
     document.querySelectorAll('[data-brand-tagline]').forEach(el=>el.textContent=arkData.brand.tagline);
   };
   let siteContentListener=null;
@@ -236,6 +236,7 @@
     document.querySelectorAll('[data-address]').forEach(e=>e.textContent=arkData.address);
     document.querySelectorAll('[data-footer-about]').forEach(e=>e.textContent=arkData.footer.about);
     document.querySelectorAll('[data-opening-hours]').forEach(e=>e.textContent=(arkData.hours.open||'11:00 AM')+' – '+(arkData.hours.close||'9:00 PM'));
+    document.querySelectorAll('[data-footer-copyright]').forEach(e=>e.textContent=arkData.footer.copyright||'');
     document.querySelectorAll('[data-socials]').forEach(renderSocials);
     document.querySelectorAll('[data-call]').forEach(a=>a.onclick=e=>{e.preventDefault();callArk()});
     document.querySelectorAll('[data-map]').forEach(a=>a.onclick=e=>{e.preventDefault();mapArk()});
