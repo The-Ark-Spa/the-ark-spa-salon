@@ -152,10 +152,11 @@
     const file=await ghReadPrivate(PRIVATE_SETTINGS_PATH,token);
     return {document:JSON.parse(ghDecode64(file.content)),sha:file.sha};
   };
-  window.arkPrivateMutateAppointments=async function(mutator,message){
+  window.arkPrivateMutateAppointments=async function(mutator,message,expectedSha){
     const token=ghToken();if(!token)throw new Error('Connect GitHub before changing private appointments.');
     for(let attempt=0;attempt<3;attempt++){
       const current=await ghReadPrivate(PRIVATE_APPOINTMENTS_PATH,token);
+      if(expectedSha&&current.sha!==expectedSha)throw new Error('Private appointments changed in the other Admin interface. Refresh before saving to avoid overwriting newer records.');
       const document=JSON.parse(ghDecode64(current.content));
       if(document.schemaVersion!==1||!Array.isArray(document.appointments))throw new Error('Private appointments file has an invalid schema version or appointments list.');
       const ids=new Set();
@@ -185,6 +186,22 @@
     if(!next||next.schemaVersion!==1||!next.settings||typeof next.settings!=='object'||Array.isArray(next.settings))throw new Error('Private owner settings update failed schema validation.');
     next.updatedAt=new Date().toISOString();
     return ghWritePrivate(PRIVATE_SETTINGS_PATH,token,next,current.sha,message||'Update private Ark owner settings from Web Admin');
+  };
+  window.arkPrivateCreateBackup=async function(){
+    const token=ghToken();if(!token)throw new Error('Connect GitHub before creating a private backup.');
+    const [appointmentsFile,settingsFile]=await Promise.all([
+      ghReadPrivate(PRIVATE_APPOINTMENTS_PATH,token),ghReadPrivate(PRIVATE_SETTINGS_PATH,token)
+    ]);
+    const appointments=JSON.parse(ghDecode64(appointmentsFile.content));
+    const ownerSettings=JSON.parse(ghDecode64(settingsFile.content));
+    if(appointments.schemaVersion!==1||!Array.isArray(appointments.appointments))throw new Error('Private appointments document failed backup validation.');
+    if(ownerSettings.schemaVersion!==1||!ownerSettings.settings||typeof ownerSettings.settings!=='object'||Array.isArray(ownerSettings.settings))throw new Error('Private owner settings document failed backup validation.');
+    const createdAt=new Date().toISOString(),safeStamp=createdAt.replace(/[:.]/g,'-');
+    const backup={format:'the-ark-spa-private-owner-backup',version:1,createdAt,source:{appointmentsSha:appointmentsFile.sha,settingsSha:settingsFile.sha},appointments,ownerPrivateSettings:ownerSettings};
+    const path='backups/private-owner-data-'+safeStamp+'.json';
+    const result=await ghRequest(privateApiUrl+'/contents/'+path,token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Create versioned private Ark owner-data backup',content:ghEncode64(JSON.stringify(backup,null,2)+'\\n'),branch:GH_BRANCH})});
+    if(!result||!result.content||!result.content.sha||!result.commit||!result.commit.sha)throw new Error('GitHub did not confirm the private backup commit.');
+    return {path,commit:result.commit.sha,backup};
   };
   window.arkGitHubConnect=async function(token){token=String(token||'').trim();if(!token)throw new Error('Paste a GitHub fine-grained token first.');const user=await ghRequest('https://api.github.com/user',token);const repoInfo=await ghRequest(ghApiUrl,token);if(repoInfo.permissions&&repoInfo.permissions.push===false)throw new Error('This GitHub account does not have write access to the public Ark repository.');const privateRepoInfo=await ghRequest(privateApiUrl,token);if(privateRepoInfo.permissions&&privateRepoInfo.permissions.push===false)throw new Error('This token has no write access to the private owner-data repository. Add that repository with Contents read/write permission.');await ghReadContent(token);await ghReadPrivate(PRIVATE_APPOINTMENTS_PATH,token);await ghReadPrivate(PRIVATE_SETTINGS_PATH,token);await ghVerifyWrite(token);await ghVerifyPrivateWrite(token);try{sessionStorage.setItem(GH_TOKEN_KEY,token);sessionStorage.setItem(GH_WRITE_VERIFIED_KEY,'1')}catch(e){throw new Error('This browser could not keep the GitHub connection for this session.')}return {login:user.login||'GitHub owner',writeVerified:true}};
   window.arkGitHubDisconnect=function(){try{sessionStorage.removeItem(GH_TOKEN_KEY);sessionStorage.removeItem(GH_WRITE_VERIFIED_KEY)}catch(e){}return true};
