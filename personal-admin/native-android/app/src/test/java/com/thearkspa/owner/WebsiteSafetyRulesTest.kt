@@ -140,6 +140,18 @@ class WebsiteSafetyRulesTest {
         assertTrue(backup.has("privateData"))
     }
 
+    @Test
+    fun acceptsLegacyWebAdminBackupForBackwardCompatibility() {
+        val source = validWebsite()
+        val legacy = JSONObject()
+            .put("format", "the-ark-spa-github-local-backup")
+            .put("version", 1)
+            .put("createdAt", "2026-12-03T12:00:00Z")
+            .put("siteContent", source)
+        val restored = WebsiteSafetyRules.parseBackupDocument(legacy)
+        assertEquals(source.toString(), restored.toString())
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsBackupFromAnotherRepository() {
         val backup = WebsiteSafetyRules.createBackupDocument(validWebsite(), "2026-12-03T12:00:00Z", "abc123")
