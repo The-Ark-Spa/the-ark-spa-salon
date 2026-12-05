@@ -16,33 +16,16 @@ android {
         versionName = "0.3.0"
     }
 
-    signingConfigs {
-        create("release") {
-            val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
-            val keyAliasValue = System.getenv("ANDROID_RELEASE_KEY_ALIAS")
-            val keyPasswordValue = System.getenv("ANDROID_RELEASE_KEY_PASSWORD")
-            val storePasswordValue = System.getenv("ANDROID_RELEASE_STORE_PASSWORD")
-            if (!keystorePath.isNullOrBlank() && !keyAliasValue.isNullOrBlank() &&
-                !keyPasswordValue.isNullOrBlank() && !storePasswordValue.isNullOrBlank()
-            ) {
-                storeFile = file(keystorePath)
-                keyAlias = keyAliasValue
-                keyPassword = keyPasswordValue
-                storePassword = storePasswordValue
-            }
-        }
-    }
-
     buildTypes {
         release {
-            isMinifyEnabled = true
-            signingConfig = signingConfigs.getByName("release")
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // This artifact is intended for a clean first install. Sign it with
+            // the CI debug key so no unpublished signing secrets are required.
+            // A stable owner release key must be configured before update releases.
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debug")
         }
         debug {
             applicationIdSuffix = ".debug"
-            // Explicitly sign the distributable debug APK with Gradle's debug
-            // keystore so a downloaded standalone APK is installable.
             signingConfig = signingConfigs.getByName("debug")
         }
     }
@@ -54,9 +37,7 @@ android {
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
 
-    // Use legacy JNI packaging so native libraries are extracted by Android.
-    // This avoids INSTALL_FAILED_INVALID_APK on devices that reject unaligned
-    // uncompressed native libraries in APK archives.
+    // Package native libraries in a device-compatible, extracted form.
     packaging {
         jniLibs {
             useLegacyPackaging = true
