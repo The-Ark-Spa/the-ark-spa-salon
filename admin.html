@@ -353,7 +353,7 @@
 </div>
 <div class="admin-section-card" id="githubSyncCard" style="margin:12px 0;padding:14px 16px;border:1px solid var(--ark-line);border-radius:15px;background:#fffdf8">
  <strong style="color:var(--green)">GitHub Content Connection</strong>
- <p class="admin-note" style="margin:5px 0 10px">Connect this browser to the Ark repository. Create a fine-grained GitHub token with Contents: Read and write access for this repository. The token is kept only in this browser session, never in website files.</p>
+ <p class="admin-note" style="margin:5px 0 10px">Connect this browser to the Ark public repository using a fine-grained token with Contents: Read and write access. The token stays in this browser session and is never committed to website files. Page scripts can access session tokens, so use a narrowly scoped token and disconnect when finished; this is not server-side authentication.</p>
  <div class="admin-actions" style="align-items:center;flex-wrap:wrap">
   <input id="githubWriteToken" type="password" autocomplete="off" spellcheck="false" placeholder="Paste GitHub fine-grained token" style="flex:1 1 260px;min-width:0;padding:11px;border:1px solid var(--ark-line);border-radius:10px">
   <button class="btn primary" id="connectGitHub" type="button">Connect GitHub</button>
