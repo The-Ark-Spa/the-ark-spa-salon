@@ -52,6 +52,7 @@ internal fun BookingManagementScreen() {
     var bookingMode by rememberSaveable { mutableStateOf("Not loaded") }
     var whatsappEnabled by rememberSaveable { mutableStateOf(false) }
     var websiteAppointmentsEnabled by rememberSaveable { mutableStateOf(false) }
+    var appBookingEnabled by rememberSaveable { mutableStateOf(false) }
     var appointments by remember { mutableStateOf(emptyList<PrivateAppointment>()) }
     var busy by remember { mutableStateOf(false) }
     var status by rememberSaveable { mutableStateOf("Connect both repositories using the GitHub token in Settings.") }
@@ -70,10 +71,10 @@ internal fun BookingManagementScreen() {
                 val website = withContext(Dispatchers.IO) { websiteRepository.read(token) }
                 val data = JSONObject(website.content)
                 bookingMode = data.optString("bookingMode", "whatsapp")
-                whatsappEnabled = data.optBoolean("bookingEnabled", bookingMode == "whatsapp")
-                websiteAppointmentsEnabled = data.optBoolean("websiteAppointmentsEnabled", false) ||
-                    data.optBoolean("websiteBookingEnabled", false)
-                status = "Website booking settings loaded. WhatsApp remains active; website appointments remain OFF."
+                whatsappEnabled = data.optBoolean("whatsappBookingEnabled", data.optBoolean("bookingEnabled", bookingMode == "whatsapp"))
+                websiteAppointmentsEnabled = data.optBoolean("websiteAppointmentsEnabled", data.optBoolean("websiteBookingEnabled", false))
+                appBookingEnabled = data.optBoolean("appBookingEnabled", false)
+                status = "Independent booking settings loaded from the website data."
             } catch (e: Exception) {
                 status = e.message ?: "Could not load website booking settings."
             }
@@ -137,7 +138,11 @@ internal fun BookingManagementScreen() {
                     Text("Website appointments", color = BookingMuted, fontSize = 12.sp)
                     Text(if (websiteAppointmentsEnabled) "ON" else "OFF", color = if (websiteAppointmentsEnabled) BookingGreen else BookingGold, fontWeight = FontWeight.Bold)
                 }
-                Text("Website appointment submission stays OFF. This connection does not enable it or change the live booking mode.", color = BookingMuted, fontSize = 11.sp)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("App booking", color = BookingMuted, fontSize = 12.sp)
+                    Text(if (appBookingEnabled) "ON" else "OFF", color = if (appBookingEnabled) BookingGreen else BookingGold, fontWeight = FontWeight.Bold)
+                }
+                Text("These are the three independently saved booking switches. This screen reads their current values without changing them.", color = BookingMuted, fontSize = 11.sp)
             }
         }
 
