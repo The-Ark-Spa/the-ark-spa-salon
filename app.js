@@ -122,7 +122,7 @@
     if(!data.brand||typeof data.brand!=='object'||Array.isArray(data.brand))throw new Error('Website brand must be an object.');
     if(!data.hero||typeof data.hero!=='object'||Array.isArray(data.hero))throw new Error('Website hero must be an object.');
     if(!String(data.bookingMode||'').trim())throw new Error('Website booking mode is missing.');
-    if(data.businessHours!==undefined){const h=data.businessHours;if(!h||typeof h!=='object'||Array.isArray(h)||!String(h.days||'').trim()||!String(h.openingTime||'').trim()||!String(h.closingTime||'').trim())throw new Error('Business opening hours are incomplete.');}
+    if(data.businessHours!==undefined){const h=data.businessHours,time=/^(0?[1-9]|1[0-2]):[0-5][0-9] ?([AaPp][Mm])$/;if(!h||typeof h!=='object'||Array.isArray(h)||!String(h.days||'').trim()||String(h.days).length>60||!time.test(String(h.openingTime||''))||!time.test(String(h.closingTime||'')))throw new Error('Business opening and closing times must use a valid 12-hour time such as 11:00 AM.');}
     data.menu.forEach((service,index)=>{if(!service||typeof service!=='object'||Array.isArray(service))throw new Error('Menu entry '+(index+1)+' must be a service object.');if(!String(service.name||'').trim())throw new Error('Menu service name is missing.');if(!String(service.category||'').trim())throw new Error('Menu service category is missing.')});
     data.gallery.forEach((image,index)=>{if(typeof image!=='string'||!image.trim())throw new Error('Gallery entry '+(index+1)+' must be a non-empty image path or URL.')});
     ['phone','whatsapp'].forEach(key=>{if(!/^[0-9]{10}$/.test(String(data[key]||'')))throw new Error('Website '+key+' number must contain exactly 10 digits.')});
