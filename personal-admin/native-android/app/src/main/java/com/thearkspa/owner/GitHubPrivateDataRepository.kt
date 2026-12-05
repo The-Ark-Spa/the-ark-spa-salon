@@ -51,7 +51,7 @@ internal class GitHubPrivateDataRepository {
             val booking = item.optJSONObject("booking") ?: throw IOException("Appointment record ${index + 1} has no booking object.")
             if (id.isBlank() || !ids.add(id)) throw IOException("Appointment record ${index + 1} has a missing or duplicate ID.")
             if (item.optString("createdAt").isBlank()) throw IOException("Appointment record ${index + 1} has no creation timestamp.")
-            if (item.optString("status", "new") !in VALID_STATUSES) throw IOException("Appointment record ${index + 1} has an invalid status.")
+            if (!item.has("status") || item.optString("status") !in VALID_STATUSES) throw IOException("Appointment record ${index + 1} has an invalid or missing status.")
             if (customer.optString("name").isBlank() || !customer.optString("phone").matches(Regex("^[0-9+() -]{7,20}$"))) throw IOException("Appointment record ${index + 1} has invalid customer details.")
             if (service.optString("name").isBlank()) throw IOException("Appointment record ${index + 1} has no service name.")
             if (!booking.optString("date").matches(Regex("^\\d{4}-\\d{2}-\\d{2}$"))) throw IOException("Appointment record ${index + 1} has an invalid booking date.")
