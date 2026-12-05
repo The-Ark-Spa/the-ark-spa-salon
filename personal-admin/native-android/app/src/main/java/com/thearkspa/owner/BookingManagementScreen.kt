@@ -17,6 +17,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Divider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,6 +55,7 @@ internal fun BookingManagementScreen() {
     var whatsappEnabled by rememberSaveable { mutableStateOf(false) }
     var websiteAppointmentsEnabled by rememberSaveable { mutableStateOf(false) }
     var appBookingEnabled by rememberSaveable { mutableStateOf(false) }
+    var savedBookingMode by rememberSaveable { mutableStateOf("") }
     var appointments by remember { mutableStateOf(emptyList<PrivateAppointment>()) }
     var busy by remember { mutableStateOf(false) }
     var status by rememberSaveable { mutableStateOf("Connect both repositories using the GitHub token in Settings.") }
@@ -74,6 +77,7 @@ internal fun BookingManagementScreen() {
                 whatsappEnabled = data.optBoolean("whatsappBookingEnabled", data.optBoolean("bookingEnabled", bookingMode == "whatsapp"))
                 websiteAppointmentsEnabled = data.optBoolean("websiteAppointmentsEnabled", data.optBoolean("websiteBookingEnabled", false))
                 appBookingEnabled = data.optBoolean("appBookingEnabled", false)
+                savedBookingMode = whatsappEnabled.toString() + "|" + websiteAppointmentsEnabled + "|" + appBookingEnabled
                 status = "Independent booking settings loaded from the website data."
             } catch (e: Exception) {
                 status = e.message ?: "Could not load website booking settings."
@@ -85,6 +89,42 @@ internal fun BookingManagementScreen() {
             } catch (e: Exception) {
                 appointments = emptyList()
                 inboxStatus = e.message ?: "Private appointment inbox could not be loaded."
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun saveBookingSettings() {
+        val token = vault.read() ?: run {
+            status = "GitHub token is not configured."
+            return
+        }
+        busy = true
+        scope.launch {
+            try {
+                val latest = withContext(Dispatchers.IO) { websiteRepository.read(token) }
+                val data = JSONObject(latest.content)
+                val formEnabled = websiteAppointmentsEnabled || appBookingEnabled
+                val mode = when {
+                    whatsappEnabled && formEnabled -> "both"
+                    whatsappEnabled -> "whatsapp"
+                    formEnabled -> "website"
+                    else -> "none"
+                }
+                data.put("bookingMode", mode)
+                    .put("bookingEnabled", whatsappEnabled || formEnabled)
+                    .put("whatsappBookingEnabled", whatsappEnabled)
+                    .put("websiteBookingEnabled", formEnabled)
+                    .put("websiteAppointmentsEnabled", websiteAppointmentsEnabled)
+                    .put("appBookingEnabled", appBookingEnabled)
+                withContext(Dispatchers.IO) {
+                    websiteRepository.publish(token, data.toString(2), latest.sha)
+                }
+                savedBookingMode = whatsappEnabled.toString() + "|" + websiteAppointmentsEnabled + "|" + appBookingEnabled
+                status = "Booking settings saved to the public website data in GitHub."
+            } catch (e: Exception) {
+                status = e.message ?: "Booking settings could not be saved."
             } finally {
                 busy = false
             }
@@ -129,17 +169,38 @@ internal fun BookingManagementScreen() {
         ) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("INDEPENDENT BOOKING CHANNELS", color = BookingGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("WhatsApp booking", color = BookingMuted, fontSize = 12.sp)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("WhatsApp Booking", color = BookingMuted, fontSize = 12.sp)
+                        Text("Existing WhatsApp customer flow", color = BookingMuted, fontSize = 10.sp)
+                    }
                     Text(if (whatsappEnabled) "ON" else "OFF", color = BookingGreen, fontWeight = FontWeight.Bold)
+                    Switch(checked = whatsappEnabled, onCheckedChange = { whatsappEnabled = it }, enabled = !busy)
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Website appointments", color = BookingMuted, fontSize = 12.sp)
+                Divider(color = Color(0x3359C99A))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Website Appointment", color = BookingMuted, fontSize = 12.sp)
+                        Text("Website form destination", color = BookingMuted, fontSize = 10.sp)
+                    }
                     Text(if (websiteAppointmentsEnabled) "ON" else "OFF", color = if (websiteAppointmentsEnabled) BookingGreen else BookingGold, fontWeight = FontWeight.Bold)
+                    Switch(checked = websiteAppointmentsEnabled, onCheckedChange = { websiteAppointmentsEnabled = it }, enabled = !busy)
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("App booking", color = BookingMuted, fontSize = 12.sp)
+                Divider(color = Color(0x3359C99A))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("App Booking", color = BookingMuted, fontSize = 12.sp)
+                        Text("Owner app destination for the same booking form", color = BookingMuted, fontSize = 10.sp)
+                    }
                     Text(if (appBookingEnabled) "ON" else "OFF", color = if (appBookingEnabled) BookingGreen else BookingGold, fontWeight = FontWeight.Bold)
+                    Switch(checked = appBookingEnabled, onCheckedChange = { appBookingEnabled = it }, enabled = !busy)
+                }
+                val currentBookingMode = whatsappEnabled.toString() + "|" + websiteAppointmentsEnabled + "|" + appBookingEnabled
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text(if (currentBookingMode == savedBookingMode) "SAVED" else "UNSAVED CHANGES", color = if (currentBookingMode == savedBookingMode) BookingMuted else BookingGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Button(onClick = { saveBookingSettings() }, enabled = currentBookingMode != savedBookingMode && !busy) {
+                        Text("Save Booking Settings")
+                    }
                 }
                 androidx.compose.material3.Divider(color = Color(0x33C99A3A))
                 Text("RECEIVER READINESS", color = BookingGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -155,7 +216,7 @@ internal fun BookingManagementScreen() {
                     Text("App Booking", color = BookingMuted, fontSize = 11.sp)
                     Text("Pending receiver", color = BookingGold, fontSize = 11.sp)
                 }
-                Text("The three saved switches are independent. Website/App intake is only prepared; no booking is stored or delivered until its receiver is connected.", color = BookingMuted, fontSize = 11.sp)
+                Text("The three switches are saved to the same website settings used by the Web Admin. Website and App destinations start OFF.", color = BookingMuted, fontSize = 11.sp)
             }
         }
 
