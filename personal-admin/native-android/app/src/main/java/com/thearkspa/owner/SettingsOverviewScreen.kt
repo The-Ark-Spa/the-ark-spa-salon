@@ -19,6 +19,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 private val SettingsDeep = Color(0xFF073F2D)
 private val SettingsGold = Color(0xFFC99A3A)
@@ -31,6 +33,26 @@ private const val REPOSITORY = "https://github.com/The-Ark-Spa/the-ark-spa-salon
 private const val PRIVATE_REPOSITORY = "https://github.com/The-Ark-Spa/the-ark-spa-private-data"
 private const val ACTIONS = "https://github.com/The-Ark-Spa/the-ark-spa-salon/actions"
 private const val OWNER_APP_WORKFLOW = "https://github.com/The-Ark-Spa/the-ark-spa-salon/actions/workflows/personal-admin-android.yml"
+
+private fun probeHttp(url: String): String {
+    val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+        requestMethod = "GET"
+        connectTimeout = 8000
+        readTimeout = 8000
+        instanceFollowRedirects = true
+        setRequestProperty("User-Agent", "The-Ark-Spa-Owner-Android-App")
+    }
+    return try {
+        val code = connection.responseCode
+        if (code in 200..299) "Connected · HTTP $code"
+        else "Warning · HTTP $code"
+    } catch (e: Exception) {
+        "Error · " + (e.message ?: "Connection failed")
+    } finally {
+        connection.disconnect()
+    }
+}
+
 
 private data class SettingsCounts(
     val therapies: Int = 0,
@@ -78,6 +100,9 @@ internal fun SettingsOverviewScreen() {
     var counts by remember { mutableStateOf(SettingsCounts()) }
     var summaryState by remember { mutableStateOf("Waiting for GitHub connection") }
     var githubState by remember { mutableStateOf("Not checked") }
+    var websiteState by remember { mutableStateOf("Not checked") }
+    var adminState by remember { mutableStateOf("Not checked") }
+    var appState by remember { mutableStateOf("Running · screen active") }
     var syncState by remember { mutableStateOf("Not checked") }
     var checkedAt by remember { mutableStateOf("Not checked yet") }
     var checking by remember { mutableStateOf(false) }
@@ -85,17 +110,25 @@ internal fun SettingsOverviewScreen() {
 
     fun refreshSummary() {
         val token = vault.read()
-        if (token.isNullOrBlank()) {
-            tokenPresent = false
-            summaryState = "GitHub token required"
-            githubState = "Not connected"
-            syncState = "Waiting for connection"
-            return
-        }
         checking = true
         scope.launch {
             try {
+                val probes = withContext(Dispatchers.IO) {
+                    Pair(probeHttp(PUBLIC_SITE), probeHttp(ADMIN_PANEL))
+                }
+                websiteState = probes.first
+                adminState = probes.second
+                appState = "Running · Settings screen active"
+                checkedAt = java.time.Instant.now().toString()
+                if (token.isNullOrBlank()) {
+                    tokenPresent = false
+                    summaryState = "GitHub token required"
+                    githubState = "Not connected"
+                    syncState = "Waiting for connection"
+                    return@launch
+                }
                 val snapshot = withContext(Dispatchers.IO) { repository.read(token) }
+                val privateInbox = withContext(Dispatchers.IO) { GitHubAppointmentsRepository().read(token) }
                 val data = JSONObject(snapshot.content)
                 val menu = data.optJSONArray("menu")
                 val offers = data.optJSONArray("offers")
@@ -112,7 +145,7 @@ internal fun SettingsOverviewScreen() {
                 counts = SettingsCounts(menu?.length() ?: 0, offers?.length() ?: 0, active, gallery?.length() ?: 0, categories.size)
                 summaryState = "Live website data loaded"
                 githubState = "Connected · private token accepted"
-                syncState = "Read successful · " + snapshot.sha.take(10)
+                syncState = "Website " + snapshot.sha.take(7) + " · Private inbox " + privateInbox.sha.take(7)
                 tokenPresent = true
                 checkedAt = java.time.Instant.now().toString()
             } catch (e: Exception) {
@@ -152,9 +185,9 @@ internal fun SettingsOverviewScreen() {
         }
 
         SettingsPanel("CONNECTIVITY & SYSTEM HEALTH") {
-            HealthLine("Main Website", "Website link ready · live response not probed here", PUBLIC_SITE)
+            HealthLine("Main Website", websiteState, PUBLIC_SITE)
             Divider(color = Color(0x33C99A3A))
-            HealthLine("Web Admin Panel", "Admin link ready · sign-in required · live response not probed here", ADMIN_PANEL)
+            HealthLine("Web Admin Panel", adminState + " · sign-in required to use admin features", ADMIN_PANEL)
             Divider(color = Color(0x33C99A3A))
             HealthLine("GitHub", githubState + " · repository, deployments and Actions", REPOSITORY)
             Text("Actions and deployment history", color = SettingsMuted, fontSize = 10.sp)
@@ -164,11 +197,11 @@ internal fun SettingsOverviewScreen() {
                 SmallOpenLink("Private data repo", PRIVATE_REPOSITORY)
             }
             Divider(color = Color(0x33C99A3A))
-            HealthLine("Owner Android App", "Installed app is running · this screen is active", OWNER_APP_WORKFLOW)
+            HealthLine("Owner Android App", appState, OWNER_APP_WORKFLOW)
             Text("GitHub connection: " + if (tokenPresent) "token saved on this device" else "token not configured", color = SettingsMuted, fontSize = 10.sp)
             Text("Last successful data read: " + syncState, color = SettingsMuted, fontSize = 10.sp)
             Text("Last checked: " + checkedAt, color = SettingsMuted, fontSize = 9.sp)
-            Text("Website/Admin links open the hosted pages. Their availability is not marked healthy until an actual external check is available.", color = SettingsMuted, fontSize = 10.sp, lineHeight = 15.sp)
+            Text("Website and Web Admin use real HTTP checks. GitHub status requires successful reads of both public website data and the private appointment inbox. App status reflects this running screen.", color = SettingsMuted, fontSize = 10.sp, lineHeight = 15.sp)
         }
 
         SettingsPanel("QUICK ACCESS · OPEN LINKS") {
