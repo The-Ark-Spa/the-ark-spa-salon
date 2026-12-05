@@ -159,7 +159,6 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     val brand = data?.optJSONObject("brand") ?: JSONObject()
     val hero = data?.optJSONObject("hero") ?: JSONObject()
     val social = data?.optJSONObject("social") ?: JSONObject()
-    val footer = data?.optJSONObject("footer") ?: JSONObject()
     val dirty = data != null && data.toString() != original
 
     Column(
@@ -304,20 +303,62 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 Text("Existing gallery images: " + gallery.length(), color = IntegrationMuted, fontSize = 10.sp)
             }
 
-            if (selectedSection == "hero") ArkEditorCard("4 · HERO IMAGE & LAYOUT", "Edit the existing Buddha hero image reference and responsive crop settings. Binary image upload is not available in this server-free GitHub-only build.") {
-                ArkEditorField("HERO IMAGE PATH / URL", hero.optString("imageUrl"), { v -> edit {
+            if (selectedSection == "hero") ArkEditorCard("HERO IMAGE & LAYOUT", "Existing hosted controls: image reference, desktop/mobile crop, and positioning for each hero text/button element.") {
+                ArkEditorField("HERO IMAGE PATH / URL", hero.optString("imageUrl"), { value -> edit {
                     val h = it.optJSONObject("hero") ?: JSONObject()
-                    h.put("imageUrl", v).put("customImage", v.isNotBlank())
+                    h.put("imageUrl", value.trim()).put("customImage", value.isNotBlank())
                     it.put("hero", h)
                 } })
                 val desk = hero.optJSONObject("desktop") ?: JSONObject()
                 val mob = hero.optJSONObject("mobile") ?: JSONObject()
-                ArkEditorField("DESKTOP X POSITION (0–100)", desk.optString("x", "50"), { v -> edit { val h=it.optJSONObject("hero")?:JSONObject(); val d=h.optJSONObject("desktop")?:JSONObject(); d.put("x",v.toIntOrNull()?.coerceIn(0,100)?:50); h.put("desktop",d); it.put("hero",h) } })
-                ArkEditorField("DESKTOP Y POSITION (0–100)", desk.optString("y", "50"), { v -> edit { val h=it.optJSONObject("hero")?:JSONObject(); val d=h.optJSONObject("desktop")?:JSONObject(); d.put("y",v.toIntOrNull()?.coerceIn(0,100)?:50); h.put("desktop",d); it.put("hero",h) } })
-                ArkEditorField("DESKTOP ZOOM (100–180)", desk.optString("zoom", "100"), { v -> edit { val h=it.optJSONObject("hero")?:JSONObject(); val d=h.optJSONObject("desktop")?:JSONObject(); d.put("zoom",v.toIntOrNull()?.coerceIn(100,180)?:100); h.put("desktop",d); it.put("hero",h) } })
-                ArkEditorField("MOBILE X POSITION (0–100)", mob.optString("x", "72"), { v -> edit { val h=it.optJSONObject("hero")?:JSONObject(); val m=h.optJSONObject("mobile")?:JSONObject(); m.put("x",v.toIntOrNull()?.coerceIn(0,100)?:72); h.put("mobile",m); it.put("hero",h) } })
-                ArkEditorField("MOBILE Y POSITION (0–100)", mob.optString("y", "50"), { v -> edit { val h=it.optJSONObject("hero")?:JSONObject(); val m=h.optJSONObject("mobile")?:JSONObject(); m.put("y",v.toIntOrNull()?.coerceIn(0,100)?:50); h.put("mobile",m); it.put("hero",h) } })
-                ArkEditorField("MOBILE ZOOM (100–180)", mob.optString("zoom", "100"), { v -> edit { val h=it.optJSONObject("hero")?:JSONObject(); val m=h.optJSONObject("mobile")?:JSONObject(); m.put("zoom",v.toIntOrNull()?.coerceIn(100,180)?:100); h.put("mobile",m); it.put("hero",h) } })
+                ArkEditorField("DESKTOP X POSITION (0–100)", desk.optString("x", "50"), { value -> edit { val h=it.optJSONObject("hero")?:JSONObject(); val d=h.optJSONObject("desktop")?:JSONObject(); d.put("x",value.toIntOrNull()?.coerceIn(0,100)?:50); h.put("desktop",d); it.put("hero",h) } })
+                ArkEditorField("DESKTOP Y POSITION (0–100)", desk.optString("y", "50"), { value -> edit { val h=it.optJSONObject("hero")?:JSONObject(); val d=h.optJSONObject("desktop")?:JSONObject(); d.put("y",value.toIntOrNull()?.coerceIn(0,100)?:50); h.put("desktop",d); it.put("hero",h) } })
+                ArkEditorField("DESKTOP ZOOM (100–180)", desk.optString("zoom", "100"), { value -> edit { val h=it.optJSONObject("hero")?:JSONObject(); val d=h.optJSONObject("desktop")?:JSONObject(); d.put("zoom",value.toIntOrNull()?.coerceIn(100,180)?:100); h.put("desktop",d); it.put("hero",h) } })
+                ArkEditorField("MOBILE X POSITION (0–100)", mob.optString("x", "72"), { value -> edit { val h=it.optJSONObject("hero")?:JSONObject(); val m=h.optJSONObject("mobile")?:JSONObject(); m.put("x",value.toIntOrNull()?.coerceIn(0,100)?:72); h.put("mobile",m); it.put("hero",h) } })
+                ArkEditorField("MOBILE Y POSITION (0–100)", mob.optString("y", "50"), { value -> edit { val h=it.optJSONObject("hero")?:JSONObject(); val m=h.optJSONObject("mobile")?:JSONObject(); m.put("y",value.toIntOrNull()?.coerceIn(0,100)?:50); h.put("mobile",m); it.put("hero",h) } })
+                ArkEditorField("MOBILE ZOOM (100–180)", mob.optString("zoom", "100"), { value -> edit { val h=it.optJSONObject("hero")?:JSONObject(); val m=h.optJSONObject("mobile")?:JSONObject(); m.put("zoom",value.toIntOrNull()?.coerceIn(100,180)?:100); h.put("mobile",m); it.put("hero",h) } })
+
+                val elements = hero.optJSONObject("elements") ?: JSONObject()
+                val elementLabels = listOf(
+                    "welcome" to "WELCOME TEXT",
+                    "title" to "MAIN TITLE",
+                    "tagline" to "TAGLINE",
+                    "desc" to "DESCRIPTION",
+                    "buttons" to "HERO BUTTONS"
+                )
+                elementLabels.forEach { (key, label) ->
+                    val element = elements.optJSONObject(key) ?: JSONObject()
+                    val desktop = element.optJSONObject("desktop") ?: JSONObject()
+                    val mobile = element.optJSONObject("mobile") ?: JSONObject()
+                    Text(label, color = IntegrationGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    listOf("desktop" to desktop, "mobile" to mobile).forEach { (device, values) ->
+                        Text(device.uppercase(), color = IntegrationMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        ArkEditorField("X POSITION", values.optString("x", "0"), { value -> edit {
+                            val h=it.optJSONObject("hero")?:JSONObject()
+                            val all=h.optJSONObject("elements")?:JSONObject()
+                            val e=all.optJSONObject(key)?:JSONObject()
+                            val target=e.optJSONObject(device)?:JSONObject()
+                            target.put("x",value.toIntOrNull()?.coerceIn(-500,500)?:0)
+                            e.put(device,target); all.put(key,e); h.put("elements",all); it.put("hero",h)
+                        } })
+                        ArkEditorField("Y POSITION", values.optString("y", "0"), { value -> edit {
+                            val h=it.optJSONObject("hero")?:JSONObject()
+                            val all=h.optJSONObject("elements")?:JSONObject()
+                            val e=all.optJSONObject(key)?:JSONObject()
+                            val target=e.optJSONObject(device)?:JSONObject()
+                            target.put("y",value.toIntOrNull()?.coerceIn(-500,500)?:0)
+                            e.put(device,target); all.put(key,e); h.put("elements",all); it.put("hero",h)
+                        } })
+                        ArkEditorField("SCALE (0.55–1.8)", values.optString("scale", "1"), { value -> edit {
+                            val h=it.optJSONObject("hero")?:JSONObject()
+                            val all=h.optJSONObject("elements")?:JSONObject()
+                            val e=all.optJSONObject(key)?:JSONObject()
+                            val target=e.optJSONObject(device)?:JSONObject()
+                            target.put("scale",value.toDoubleOrNull()?.coerceIn(0.55,1.8)?:1.0)
+                            e.put(device,target); all.put(key,e); h.put("elements",all); it.put("hero",h)
+                        } })
+                    }
+                }
             }
 
             if (selectedSection == "brand") ArkEditorCard("5 · LOGO & BRAND IDENTITY", "Edit the existing logo asset reference and the brand text used by the live website. Uploading binary files directly from the app is not available in this GitHub-only workflow.") {
@@ -333,8 +374,6 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 for (key in listOf("instagram", "facebook", "youtube", "x")) {
                     ArkEditorField(key.uppercase() + " URL", social.optString(key), { setChild("social", key, it) })
                 }
-                ArkEditorField("FOOTER ABOUT", footer.optString("about"), { setChild("footer", "about", it) }, true)
-                ArkEditorField("FOOTER COPYRIGHT", footer.optString("copyright"), { setChild("footer", "copyright", it) })
             }
 
             ArkEditorCard("PUBLISH CHANGES", "Only the single content JSON file is in scope for this app.") {
