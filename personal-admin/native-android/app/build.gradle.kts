@@ -4,6 +4,13 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val releaseStorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+val releaseKeyAlias = System.getenv("ANDROID_RELEASE_KEY_ALIAS")
+val releaseKeyPassword = System.getenv("ANDROID_RELEASE_KEY_PASSWORD")
+val releaseStorePassword = System.getenv("ANDROID_RELEASE_STORE_PASSWORD")
+val hasOwnerReleaseSigning = listOf(releaseStorePath, releaseKeyAlias, releaseKeyPassword, releaseStorePassword)
+    .all { !it.isNullOrBlank() }
+
 android {
     namespace = "com.thearkspa.owner"
     compileSdk = 35
@@ -16,13 +23,28 @@ android {
         versionName = "0.3.0"
     }
 
+    signingConfigs {
+        create("ownerRelease") {
+            if (hasOwnerReleaseSigning) {
+                storeFile = file(releaseStorePath!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // This artifact is intended for a clean first install. Sign it with
-            // the CI debug key so no unpublished signing secrets are required.
-            // A stable owner release key must be configured before update releases.
+            // Release workflow uses the private, checksum-verified owner keystore.
+            // PR/emulator builds fall back to the CI debug key only when release
+            // signing secrets are intentionally unavailable.
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasOwnerReleaseSigning) {
+                signingConfigs.getByName("ownerRelease")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
         debug {
             applicationIdSuffix = ".debug"
