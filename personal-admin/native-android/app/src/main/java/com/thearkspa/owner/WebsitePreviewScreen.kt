@@ -35,6 +35,35 @@ import androidx.compose.ui.viewinterop.AndroidView
 
 private const val ARK_PUBLIC_SITE_URL = "https://the-ark-spa.github.io/the-ark-spa-salon/"
 
+private fun isTrustedArkOrigin(url: String?): Boolean {
+    return try {
+        val uri = android.net.Uri.parse(url ?: return false)
+        uri.scheme.equals("https", ignoreCase = true) &&
+            uri.host.equals("the-ark-spa.github.io", ignoreCase = true) &&
+            (uri.path ?: "").startsWith("/the-ark-spa-salon")
+    } catch (_: Exception) {
+        false
+    }
+}
+
+private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
+(function () {
+  if (window.__arkOwnerBookingBridgeAttached) return;
+  window.__arkOwnerBookingBridgeAttached = true;
+  window.addEventListener('ark:booking-intake-ready', function (event) {
+    var payload = event && event.detail && event.detail.payload;
+    if (!payload) return;
+    if (window.ArkOwnerBookingBridge && typeof window.ArkOwnerBookingBridge.submitBooking === 'function') {
+      window.ArkOwnerBookingBridge.submitBooking(JSON.stringify(payload));
+    } else {
+      window.dispatchEvent(new CustomEvent('ark:booking-intake-result', {
+        detail: { status: 'failed', bookingId: payload.id || '', reason: 'Secure owner bridge is unavailable in this browser.' }
+      }));
+    }
+  });
+})();
+"""
+
 @Composable
 fun WebsitePreviewScreen() {
     val webViewState = remember { mutableStateOf<WebView?>(null) }
@@ -114,15 +143,28 @@ fun WebsitePreviewScreen() {
                     settings.builtInZoomControls = false
                     settings.displayZoomControls = false
                     webChromeClient = WebChromeClient()
+                    addJavascriptInterface(
+                        OwnerBookingJavascriptBridge(this, GitHubTokenVault(context.applicationContext)),
+                        "ArkOwnerBookingBridge"
+                    )
                     webViewClient = object : WebViewClient() {
                         override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
                             isLoading.value = true
                             pageMessage.value = "Loading website…"
+                            if (!isTrustedArkOrigin(url)) {
+                                view?.stopLoading()
+                                view?.loadUrl(ARK_PUBLIC_SITE_URL)
+                            }
                         }
 
                         override fun onPageFinished(view: WebView?, url: String?) {
                             isLoading.value = false
-                            pageMessage.value = "Latest page loaded · Refresh anytime"
+                            if (isTrustedArkOrigin(url)) {
+                                pageMessage.value = "Live website · Secure owner booking bridge available"
+                                view?.evaluateJavascript(OWNER_BOOKING_BRIDGE_SCRIPT, null)
+                            } else {
+                                pageMessage.value = "Blocked untrusted page"
+                            }
                         }
 
                         override fun shouldOverrideUrlLoading(
@@ -130,8 +172,9 @@ fun WebsitePreviewScreen() {
                             request: WebResourceRequest
                         ): Boolean {
                             val uri = request.url
-                            val scheme = uri.scheme?.lowercase()
-                            if (scheme == "http" || scheme == "https") return false
+                            if (uri.scheme.equals("https", ignoreCase = true) &&
+                                uri.host.equals("the-ark-spa.github.io", ignoreCase = true) &&
+                                (uri.path ?: "").startsWith("/the-ark-spa-salon")) return false
                             return try {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, uri))
                                 true
