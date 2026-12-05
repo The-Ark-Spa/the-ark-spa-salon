@@ -67,7 +67,7 @@ jobs:
           inline = [source for attrs, source in scripts if "src=" not in attrs.lower() and "application/json" not in attrs.lower()]
           if not inline:
               raise SystemExit("No inline appointment form script was extracted.")
-          Path("/tmp/ark-appointment-inline.js").write_text("\\n".join(inline), encoding="utf-8")
+          Path("/tmp/ark-appointment-inline.js").write_text("\n".join(inline), encoding="utf-8")
           print(f"Extracted {len(inline)} inline appointment script(s).")
           PY
           node --check /tmp/ark-appointment-inline.js
