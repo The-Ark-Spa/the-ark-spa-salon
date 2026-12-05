@@ -19,8 +19,10 @@ class WebsiteSafetyRulesTest {
         .put("bookingMode", "whatsapp")
         .put("businessHours", JSONObject().put("days", "Daily").put("openingTime", "11:00 AM").put("closingTime", "9:00 PM"))
         .put("bookingEnabled", true)
+        .put("whatsappBookingEnabled", true)
         .put("websiteAppointmentsEnabled", false)
         .put("websiteBookingEnabled", false)
+        .put("appBookingEnabled", false)
 
     @Test
     fun acceptsCurrentWebsiteContentShape() {
@@ -191,8 +193,10 @@ class WebsiteSafetyRulesTest {
         val live = validWebsite()
             .put("bookingMode", "whatsapp")
             .put("bookingEnabled", true)
+            .put("whatsappBookingEnabled", true)
             .put("websiteAppointmentsEnabled", false)
             .put("websiteBookingEnabled", false)
+            .put("appBookingEnabled", false)
             .put("address", "Current address")
 
         val restored = WebsiteSafetyRules.prepareRestore(backup, live)
@@ -201,6 +205,8 @@ class WebsiteSafetyRulesTest {
         assertTrue(restored.getBoolean("bookingEnabled"))
         assertFalse(restored.getBoolean("websiteAppointmentsEnabled"))
         assertFalse(restored.getBoolean("websiteBookingEnabled"))
+        assertTrue(restored.getBoolean("whatsappBookingEnabled"))
+        assertFalse(restored.getBoolean("appBookingEnabled"))
         assertEquals("Old address", restored.getString("address"))
     }
 
