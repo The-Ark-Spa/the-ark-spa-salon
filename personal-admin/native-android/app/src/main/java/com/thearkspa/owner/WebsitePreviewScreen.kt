@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
@@ -34,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 
-private const val ARK_PUBLIC_SITE_URL = "https://the-ark-spa.github.io/the-ark-spa-salon/"
+private const val ARK_PUBLIC_SITE_URL = "https://the-ark-spa.github.io/the-ark-spa/index.html"
 
 @Composable
 fun WebsitePreviewScreen() {
