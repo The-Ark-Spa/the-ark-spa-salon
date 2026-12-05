@@ -179,7 +179,9 @@ internal fun BackupRestoreScreen() {
                 val snapshot = withContext(Dispatchers.IO) { repository.read(token) }
                 val data = JSONObject(snapshot.content)
                 WebsiteSafetyRules.validateWebsiteContent(data)
-                val privateSnapshot = withContext(Dispatchers.IO) { GitHubPrivateDataRepository().readAppointments(token) }
+                val privateRepository = GitHubPrivateDataRepository()
+                val privateSnapshot = withContext(Dispatchers.IO) { privateRepository.readAppointments(token) }
+                withContext(Dispatchers.IO) { privateRepository.readOwnerSettings(token) }
                 remoteSha = snapshot.sha
                 health = "HEALTHY · BOTH REPOSITORIES"
                 checkedAt = stamp()
