@@ -39,7 +39,12 @@ android {
             signingConfig = signingConfigs.getByName("release")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
-        debug { applicationIdSuffix = ".debug" }
+        debug {
+            applicationIdSuffix = ".debug"
+            // Explicitly sign the distributable debug APK with Gradle's debug
+            // keystore so a downloaded standalone APK is installable.
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
 
     compileOptions {
