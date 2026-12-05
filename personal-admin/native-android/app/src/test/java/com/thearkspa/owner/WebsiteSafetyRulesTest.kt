@@ -17,13 +17,29 @@ class WebsiteSafetyRulesTest {
         .put("brand", JSONObject().put("name", "The Ark Spa"))
         .put("hero", JSONObject())
         .put("bookingMode", "whatsapp")
+        .put("businessHours", JSONObject().put("days", "Daily").put("openingTime", "11:00 AM").put("closingTime", "9:00 PM"))
         .put("bookingEnabled", true)
+        .put("whatsappBookingEnabled", true)
         .put("websiteAppointmentsEnabled", false)
         .put("websiteBookingEnabled", false)
+        .put("appBookingEnabled", false)
 
     @Test
     fun acceptsCurrentWebsiteContentShape() {
         WebsiteSafetyRules.validateWebsiteContent(validWebsite())
+    }
+
+    @Test
+    fun acceptsAndValidatesBusinessOpeningHours() {
+        WebsiteSafetyRules.validateWebsiteContent(validWebsite())
+        val invalid = validWebsite().put("businessHours", JSONObject()
+            .put("days", "Daily").put("openingTime", "25:90").put("closingTime", "9:00 PM"))
+        try {
+            WebsiteSafetyRules.validateWebsiteContent(invalid)
+            throw AssertionError("Invalid opening time should be rejected.")
+        } catch (expected: IllegalArgumentException) {
+            assertTrue(expected.message!!.contains("opening and closing times"))
+        }
     }
 
     @Test
@@ -126,6 +142,32 @@ class WebsiteSafetyRulesTest {
         assertEquals(WebsiteSafetyRules.REPOSITORY, backup.getString("repository"))
     }
 
+    @Test
+    fun acceptsSharedFullSystemBackupWithPrivateDataExtension() {
+        val source = validWebsite()
+        val backup = WebsiteSafetyRules.createBackupDocument(source, "2026-12-03T12:00:00Z", "abc123")
+            .put("privateData", JSONObject()
+                .put("format", "the-ark-spa-private-owner-backup")
+                .put("version", 1)
+                .put("appointments", JSONObject().put("schemaVersion", 1).put("appointments", JSONArray()))
+                .put("ownerPrivateSettings", JSONObject().put("schemaVersion", 1).put("settings", JSONObject())))
+        val restored = WebsiteSafetyRules.parseBackupDocument(JSONObject(backup.toString()))
+        assertEquals(source.toString(), restored.toString())
+        assertTrue(backup.has("privateData"))
+    }
+
+    @Test
+    fun acceptsLegacyWebAdminBackupForBackwardCompatibility() {
+        val source = validWebsite()
+        val legacy = JSONObject()
+            .put("format", "the-ark-spa-github-local-backup")
+            .put("version", 1)
+            .put("createdAt", "2026-12-03T12:00:00Z")
+            .put("siteContent", source)
+        val restored = WebsiteSafetyRules.parseBackupDocument(legacy)
+        assertEquals(source.toString(), restored.toString())
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsBackupFromAnotherRepository() {
         val backup = WebsiteSafetyRules.createBackupDocument(validWebsite(), "2026-12-03T12:00:00Z", "abc123")
@@ -151,8 +193,10 @@ class WebsiteSafetyRulesTest {
         val live = validWebsite()
             .put("bookingMode", "whatsapp")
             .put("bookingEnabled", true)
+            .put("whatsappBookingEnabled", true)
             .put("websiteAppointmentsEnabled", false)
             .put("websiteBookingEnabled", false)
+            .put("appBookingEnabled", false)
             .put("address", "Current address")
 
         val restored = WebsiteSafetyRules.prepareRestore(backup, live)
@@ -161,6 +205,8 @@ class WebsiteSafetyRulesTest {
         assertTrue(restored.getBoolean("bookingEnabled"))
         assertFalse(restored.getBoolean("websiteAppointmentsEnabled"))
         assertFalse(restored.getBoolean("websiteBookingEnabled"))
+        assertTrue(restored.getBoolean("whatsappBookingEnabled"))
+        assertFalse(restored.getBoolean("appBookingEnabled"))
         assertEquals("Old address", restored.getString("address"))
     }
 

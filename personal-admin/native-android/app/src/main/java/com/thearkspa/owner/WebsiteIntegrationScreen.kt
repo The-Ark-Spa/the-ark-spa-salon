@@ -1,6 +1,7 @@
 package com.thearkspa.owner
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -53,9 +54,9 @@ private fun ArkEditorCard(title: String, subtitle: String = "", content: @Compos
     }
 }
 
-private val WebsiteJsonSaver = Saver<JSONObject?, String?>(
-    save = { value -> value?.toString() },
-    restore = { value -> value?.let { JSONObject(it) } }
+private val WebsiteJsonSaver = Saver<JSONObject?, String>(
+    save = { value -> value?.toString() ?: "" },
+    restore = { value -> value.takeIf { it.isNotBlank() }?.let { JSONObject(it) } }
 )
 
 @Composable
@@ -159,6 +160,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     val brand = data?.optJSONObject("brand") ?: JSONObject()
     val hero = data?.optJSONObject("hero") ?: JSONObject()
     val social = data?.optJSONObject("social") ?: JSONObject()
+    val businessHours = data?.optJSONObject("businessHours") ?: JSONObject()
     val dirty = data != null && data.toString() != original
 
     Column(
@@ -211,7 +213,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 }
             }
 
-            if (selectedSection == "rates") ArkEditorCard("RATES & PRICING", "Existing website catalogue grouped by its current categories. Only the hosted Rate and Duration fields are editable; service names and descriptions remain unchanged.") {
+            if (selectedSection == "rates") ArkEditorCard("RATES & PRICING", "Permanent Default Rate and temporary Manual override are separate. Switching back to Default restores the currently saved permanent rate.") {
                 val groupedServices = (0 until menu.length()).mapNotNull { index ->
                     menu.optJSONObject(index)?.let { index to it }
                 }.groupBy { it.second.optString("category", "Other").ifBlank { "Other" } }
@@ -219,6 +221,9 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 groupedServices.forEach { (category, services) ->
                     Text(category.uppercase(), color = IntegrationGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     services.forEach { (index, item) ->
+                        val permanentRate = item.optString("defaultRate").ifBlank { item.optString("rate") }
+                        val manualRate = item.optString("manualRate")
+                        val rateMode = item.optString("rateMode", "Default")
                         Card(
                             colors = CardDefaults.cardColors(containerColor = Color(0xFFF7F0E2)),
                             shape = MaterialTheme.shapes.medium,
@@ -229,10 +234,41 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                                 verticalArrangement = Arrangement.spacedBy(7.dp)
                             ) {
                                 Text(item.optString("name"), color = Color(0xFF073F2D), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                Text("CURRENT MODE: " + rateMode.uppercase(), color = IntegrationGold, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                                 Text(item.optString("description"), color = IntegrationMuted, fontSize = 10.sp, lineHeight = 15.sp)
-                                ArkEditorField("RATE", item.optString("rate"), { value ->
-                                    edit { it.optJSONArray("menu")?.optJSONObject(index)?.put("rate", value.trim()) }
+                                ArkEditorField("PERMANENT DEFAULT RATE (₹)", permanentRate, { value ->
+                                    edit { data ->
+                                        val service = data.optJSONArray("menu")?.optJSONObject(index) ?: return@edit
+                                        savePermanentDefault(service, value.trim())
+                                    }
                                 })
+                                ArkEditorField("TEMPORARY MANUAL RATE (₹)", manualRate, { value ->
+                                    edit { data ->
+                                        val service = data.optJSONArray("menu")?.optJSONObject(index) ?: return@edit
+                                        saveManualRate(service, value.trim())
+                                    }
+                                })
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(
+                                        onClick = {
+                                            edit { data ->
+                                                val service = data.optJSONArray("menu")?.optJSONObject(index) ?: return@edit
+                                                setRateMode(service, manual = false)
+                                            }
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0D5A41), contentColor = Color(0xFFFFFDF7))
+                                    ) { Text("Default", fontSize = 11.sp) }
+                                    Button(
+                                        onClick = {
+                                            if (manualRate.isNotBlank()) edit { data ->
+                                                val service = data.optJSONArray("menu")?.optJSONObject(index) ?: return@edit
+                                                setRateMode(service, manual = true)
+                                            }
+                                        },
+                                        enabled = manualRate.isNotBlank(),
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0D5A41), contentColor = Color(0xFFFFFDF7))
+                                    ) { Text("Manual", fontSize = 11.sp) }
+                                }
                                 ArkEditorField("DURATION", item.optString("duration"), { value ->
                                     edit { it.optJSONArray("menu")?.optJSONObject(index)?.put("duration", value.trim()) }
                                 })
@@ -371,6 +407,9 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 ArkEditorField("PHONE (10 DIGITS)", data.optString("phone"), { setTop("phone", it.filter(Char::isDigit).take(10)) })
                 ArkEditorField("WHATSAPP (10 DIGITS)", data.optString("whatsapp"), { setTop("whatsapp", it.filter(Char::isDigit).take(10)) })
                 ArkEditorField("ADDRESS", data.optString("address"), { setTop("address", it) }, true)
+                ArkEditorField("OPENING DAYS", businessHours.optString("days", "Daily"), { setChild("businessHours", "days", it) })
+                ArkEditorField("OPENING TIME", businessHours.optString("openingTime", "11:00 AM"), { setChild("businessHours", "openingTime", it) })
+                ArkEditorField("CLOSING TIME", businessHours.optString("closingTime", "9:00 PM"), { setChild("businessHours", "closingTime", it) })
                 for (key in listOf("instagram", "facebook", "youtube", "x")) {
                     ArkEditorField(key.uppercase() + " URL", social.optString(key), { setChild("social", key, it) })
                 }

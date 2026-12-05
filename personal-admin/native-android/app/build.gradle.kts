@@ -48,6 +48,15 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
+
+    // Use legacy JNI packaging so native libraries are extracted by Android.
+    // This avoids INSTALL_FAILED_INVALID_APK on devices that reject unaligned
+    // uncompressed native libraries in APK archives.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
 }
 
 dependencies {

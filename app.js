@@ -1,6 +1,7 @@
 (function(){
   const DEFAULT={
     phone:'9584885121', whatsapp:'9584885121', address:'Shop no. 30, 2nd Floor, Malhar Mall, Vijay Nagar, Indore',
+    businessHours:{days:'Daily',openingTime:'11:00 AM',closingTime:'9:00 PM'},
     bookingMode:'whatsapp', bookingEnabled:true, whatsappBookingEnabled:true, websiteBookingEnabled:false, websiteAppointmentsEnabled:false, appBookingEnabled:false,
     brand:{name:'The Ark Spa & Salon',tagline:'Reducing Stress · Increasing Relaxation',logoUrl:'assets/ark-logo-reference.png',heroImage:'assets/file_00000000ea10820ebfc1debc0d55e022.png?v=hero-exact-20260924-3'},
     hero:{imageUrl:'',customImage:false,desktop:{x:50,y:50,zoom:100,fit:'default'},mobile:{x:72,y:50,zoom:100,fit:'default'},elements:{welcome:{desktop:{x:0,y:0},mobile:{x:0,y:0}},title:{desktop:{x:0,y:0},mobile:{x:0,y:0}},tagline:{desktop:{x:0,y:0},mobile:{x:0,y:0}},desc:{desktop:{x:0,y:0},mobile:{x:0,y:0}},buttons:{desktop:{x:0,y:0},mobile:{x:0,y:155}}}},
@@ -50,7 +51,11 @@
     if(!Array.isArray(saved)||!saved.length) return JSON.parse(JSON.stringify(DEFAULT.menu));
     const byName=new Map(saved.map(x=>[String(x.name||'').trim(),x]));
     return DEFAULT.menu.map(d=>{
-      const s=byName.get(d.name); return s?{...d,rate:(s.rate===undefined||s.rate===null||String(s.rate).trim()==='')?d.rate:normalizeRateString(s.rate),duration:s.duration??d.duration,description:d.description}:d;
+      const s=byName.get(d.name);
+      if(!s)return d;
+      const ratePolicy={};
+      ['defaultRate','manualRate','rateMode'].forEach(key=>{if(s[key]!==undefined)ratePolicy[key]=s[key]});
+      return {...d,...ratePolicy,rate:(s.rate===undefined||s.rate===null||String(s.rate).trim()==='')?d.rate:normalizeRateString(s.rate),duration:s.duration??d.duration,description:d.description};
     });
   }
   const GALLERY_LIBRARY_MAX=20;
@@ -92,7 +97,8 @@
       ...DEFAULT,...saved,
       phone:/^\d{10}$/.test(String(saved.phone||''))?String(saved.phone):DEFAULT.phone, whatsapp:/^\d{10}$/.test(String(saved.whatsapp||''))?String(saved.whatsapp):(/^\d{10}$/.test(String(saved.phone||''))?String(saved.phone):DEFAULT.whatsapp),
       address:saved.address||DEFAULT.address,
-      bookingMode, bookingEnabled:whatsappBookingEnabled||websiteAppointmentsEnabled||appBookingEnabled, whatsappBookingEnabled, websiteBookingEnabled:websiteAppointmentsEnabled||appBookingEnabled, websiteAppointmentsEnabled, appBookingEnabled,
+      businessHours:{...DEFAULT.businessHours,...(saved.businessHours&&typeof saved.businessHours==='object'?saved.businessHours:{})},
+      bookingMode, bookingEnabled:whatsappBookingEnabled||websiteAppointmentsEnabled||appBookingEnabled, whatsappBookingEnabled, websiteBookingEnabled:websiteAppointmentsEnabled, websiteAppointmentsEnabled, appBookingEnabled,
       brand:{...DEFAULT.brand,logoUrl:customLogo||DEFAULT.brand.logoUrl},
       hero:(()=>{const h=saved.hero&&typeof saved.hero==='object'?saved.hero:{};const d=h.desktop&&typeof h.desktop==='object'?h.desktop:{};const m=h.mobile&&typeof h.mobile==='object'?h.mobile:{};const e=h.elements&&typeof h.elements==='object'?h.elements:{};const base=JSON.parse(JSON.stringify(DEFAULT.hero));const pick=(src,key,fallback)=>Number.isFinite(Number(src&&src[key]))?Number(src[key]):fallback;const el={};Object.keys(base.elements).forEach(k=>{el[k]={desktop:{x:pick(e[k]&&e[k].desktop,'x',base.elements[k].desktop.x),y:pick(e[k]&&e[k].desktop,'y',base.elements[k].desktop.y),scale:Math.max(.55,Math.min(1.8,pick(e[k]&&e[k].desktop,'scale',1)))},mobile:{x:pick(e[k]&&e[k].mobile,'x',base.elements[k].mobile.x),y:pick(e[k]&&e[k].mobile,'y',base.elements[k].mobile.y),scale:Math.max(.55,Math.min(1.8,pick(e[k]&&e[k].mobile,'scale',1)))}}});return {imageUrl:String(h.imageUrl||''),customImage:!!h.customImage,desktop:{x:pick(d,'x',base.desktop.x),y:pick(d,'y',base.desktop.y),zoom:Math.max(100,Math.min(180,pick(d,'zoom',base.desktop.zoom))),fit:h.customImage?'cover':'default'},mobile:{x:pick(m,'x',base.mobile.x),y:pick(m,'y',base.mobile.y),zoom:Math.max(100,Math.min(180,pick(m,'zoom',base.mobile.zoom))),fit:h.customImage?'cover':'default'},elements:el};})(),
       social:{...DEFAULT.social,...(saved.social||{})},
@@ -111,14 +117,157 @@
   function ghToken(){try{return sessionStorage.getItem(GH_TOKEN_KEY)||''}catch(e){return ''}}
   function ghDecode64(value){const binary=atob(String(value||'').replace(/\s/g,''));const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));return new TextDecoder().decode(bytes)}
   function ghEncode64(value){const bytes=new TextEncoder().encode(String(value));let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(binary)}
-  async function ghRequest(url,token,options){let response;const method=String((options||{}).method||'GET').toUpperCase();let stage='GitHub request';if(url==='https://api.github.com/user')stage='GitHub account verification';else if(url===ghApiUrl)stage='Ark repository access check';else if(url.includes('/contents/'))stage=method==='GET'?'website content read':method==='PUT'?'temporary content write test':method==='DELETE'?'temporary test-file cleanup':'website content update';try{response=await fetch(url,{...(options||{}),headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,...((options||{}).headers||{})}})}catch(e){throw new Error('GitHub could not be reached. Check your internet connection and try again.')}let body={};try{body=await response.json()}catch(e){}if(!response.ok){if(response.status===401){try{sessionStorage.removeItem(GH_TOKEN_KEY)}catch(e){}try{window.dispatchEvent(new Event('ark:github-auth-lost'))}catch(e){}throw new Error('GitHub token is invalid, expired, or revoked. Reconnect with a valid token.')}if(response.status===403){const required=response.headers&&response.headers.get('X-Accepted-GitHub-Permissions');throw new Error(stage+' failed (403): '+(body.message||'Insufficient permission.')+(required?' Required permission: '+required+'.':'')+' Check that this fine-grained token includes the Ark repository and the required permission.')}if(response.status===409)throw new Error('GitHub content changed during this save. Reload the Admin Panel and try again.');throw new Error(stage+' failed ('+response.status+'): '+(body.message||'GitHub request failed.'))}return body}
+  async function ghRequest(url,token,options){let response;const method=String((options||{}).method||'GET').toUpperCase();let stage='GitHub request';if(url==='https://api.github.com/user')stage='GitHub account verification';else if(url===ghApiUrl)stage='Ark repository access check';else if(url.includes('/contents/'))stage=method==='GET'?'website content read':method==='PUT'?'temporary content write test':method==='DELETE'?'temporary test-file cleanup':'website content update';try{response=await fetch(url,{...(options||{}),cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,...((options||{}).headers||{})}})}catch(e){throw new Error('GitHub could not be reached. Check your internet connection and try again.')}let body={};try{body=await response.json()}catch(e){}if(!response.ok){if(response.status===401){try{sessionStorage.removeItem(GH_TOKEN_KEY)}catch(e){}try{window.dispatchEvent(new Event('ark:github-auth-lost'))}catch(e){}throw new Error('GitHub token is invalid, expired, or revoked. Reconnect with a valid token.')}if(response.status===403){const required=response.headers&&response.headers.get('X-Accepted-GitHub-Permissions');throw new Error(stage+' failed (403): '+(body.message||'Insufficient permission.')+(required?' Required permission: '+required+'.':'')+' Check that this fine-grained token includes the Ark repository and the required permission.')}if(response.status===409||response.status===422)throw new Error('GitHub content changed during this save. Reload the Admin Panel and try again.');throw new Error(stage+' failed ('+response.status+'): '+(body.message||'GitHub request failed.'))}return body}
   async function ghReadContent(token){return ghRequest(ghApiUrl+'/contents/'+GH_PATH+'?ref='+encodeURIComponent(GH_BRANCH),token)}
-  async function ghVerifyWrite(token){const path='data/.ark-connection-check-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.txt';const created=await ghRequest(ghApiUrl+'/contents/'+path,token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Verify Ark Admin GitHub write access',content:ghEncode64('Temporary connection check; safe to delete.'),branch:GH_BRANCH})});if(!created||!created.content||!created.content.sha)throw new Error('GitHub did not confirm the write-permission check. No connection was saved.');try{await ghRequest(ghApiUrl+'/contents/'+path,token,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Remove temporary Ark connection check',sha:created.content.sha,branch:GH_BRANCH})})}catch(e){throw new Error('GitHub write access works, but the temporary permission-check file could not be removed: '+e.message+'. Please tell support; do not retry repeatedly.')}return true}
-  window.arkGitHubConnect=async function(token){token=String(token||'').trim();if(!token)throw new Error('Paste a GitHub fine-grained token first.');const user=await ghRequest('https://api.github.com/user',token);const repoInfo=await ghRequest(ghApiUrl,token);if(repoInfo.permissions&&repoInfo.permissions.push===false)throw new Error('This GitHub account does not have write access to the Ark repository.');await ghReadContent(token);await ghVerifyWrite(token);try{sessionStorage.setItem(GH_TOKEN_KEY,token);sessionStorage.setItem(GH_WRITE_VERIFIED_KEY,'1')}catch(e){throw new Error('This browser could not keep the GitHub connection for this session.')}return {login:user.login||'GitHub owner',writeVerified:true}};
+  function validateWebsiteContent(data){
+    if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('Website content must be a JSON object.');
+    ['menu','offers','gallery','brand','hero','bookingMode'].forEach(key=>{if(data[key]===undefined||data[key]===null)throw new Error('Required website field is missing: '+key)});
+    ['menu','offers','gallery'].forEach(key=>{if(!Array.isArray(data[key]))throw new Error('Website field must remain an array: '+key)});
+    if(!data.brand||typeof data.brand!=='object'||Array.isArray(data.brand))throw new Error('Website brand must be an object.');
+    if(!data.hero||typeof data.hero!=='object'||Array.isArray(data.hero))throw new Error('Website hero must be an object.');
+    if(!String(data.bookingMode||'').trim())throw new Error('Website booking mode is missing.');
+    if(data.businessHours!==undefined){const h=data.businessHours,time=/^(0?[1-9]|1[0-2]):[0-5][0-9] ?([AaPp][Mm])$/;if(!h||typeof h!=='object'||Array.isArray(h)||!String(h.days||'').trim()||String(h.days).length>60||!time.test(String(h.openingTime||''))||!time.test(String(h.closingTime||'')))throw new Error('Business opening and closing times must use a valid 12-hour time such as 11:00 AM.');}
+    data.menu.forEach((service,index)=>{if(!service||typeof service!=='object'||Array.isArray(service))throw new Error('Menu entry '+(index+1)+' must be a service object.');if(!String(service.name||'').trim())throw new Error('Menu service name is missing.');if(!String(service.category||'').trim())throw new Error('Menu service category is missing.')});
+    data.gallery.forEach((image,index)=>{if(typeof image!=='string'||!image.trim())throw new Error('Gallery entry '+(index+1)+' must be a non-empty image path or URL.')});
+    ['phone','whatsapp'].forEach(key=>{if(!/^[0-9]{10}$/.test(String(data[key]||'')))throw new Error('Website '+key+' number must contain exactly 10 digits.')});
+    data.offers.forEach((offer,index)=>{
+      if(!offer||typeof offer!=='object'||Array.isArray(offer))throw new Error('Offer entry '+(index+1)+' must be an object.');
+      if(!['percentage','special'].includes(offer.type))throw new Error('Unsupported offer type.');
+      const scope=offer.scopeType||'all';
+      if(!['all','category','services'].includes(scope))throw new Error('Offer scope must be all, category or services.');
+      if(offer.type==='percentage'&&(!Number.isInteger(Number(offer.percent))||Number(offer.percent)<1||Number(offer.percent)>100))throw new Error('Percentage discounts must be whole numbers between 1 and 100.');
+      if(offer.type==='special'&&(!Number.isFinite(Number(offer.rate))||Number(offer.rate)<=0))throw new Error('Special offer price must be greater than zero.');
+      if(scope==='services'&&(!Array.isArray(offer.serviceNames)||!offer.serviceNames.length))throw new Error('Select at least one service for a services-only offer.');
+      if(scope==='category'&&!String(offer.category||'').trim())throw new Error('Select a category for a category-only offer.');
+    });
+    return data;
+  }
+  window.arkValidateWebsiteContent=validateWebsiteContent;
+  window.arkGetPublicSnapshot=async function(){
+    const token=ghToken();if(!token)throw new Error('Connect GitHub before creating a full backup.');
+    const file=await ghReadContent(token);
+    if(!file||!file.content||!file.sha)throw new Error('Could not read the current public website content for backup.');
+    const document=JSON.parse(ghDecode64(file.content));
+    validateWebsiteContent(document);
+    return {document,sha:file.sha};
+  };
+  const PRIVATE_GH_REPO='the-ark-spa-private-data',PRIVATE_APPOINTMENTS_PATH='data/appointments.json',PRIVATE_SETTINGS_PATH='data/owner-private-settings.json';
+  const privateApiUrl='https://api.github.com/repos/'+GH_OWNER+'/'+PRIVATE_GH_REPO;
+  const PRIVATE_APPOINTMENT_STATUSES=['new','confirmed','completed','cancelled','no_show'];
+  async function ghReadPrivate(path,token){return ghRequest(privateApiUrl+'/contents/'+path+'?ref='+encodeURIComponent(GH_BRANCH),token)}
+  function decodePrivateDocument(file){
+    if(!file||!file.content||!file.sha)throw new Error('Private GitHub file response is incomplete.');
+    return {document:JSON.parse(ghDecode64(file.content)),sha:file.sha};
+  }
+  function validatePrivateAppointments(document){
+    if(!window.arkPrivateDataContract)throw new Error('Private data validation module is unavailable. Reload the Web Admin.');
+    return window.arkPrivateDataContract.validateAppointments(document);
+  }
+  function validatePrivateSettings(document){
+    if(!window.arkPrivateDataContract)throw new Error('Private data validation module is unavailable. Reload the Web Admin.');
+    return window.arkPrivateDataContract.validateSettings(document);
+  }
+  async function ghWritePrivate(path,token,document,sha,message){
+    const body={message,content:ghEncode64(JSON.stringify(document,null,2)+'\n'),branch:GH_BRANCH};
+    if(sha)body.sha=sha;
+    const result=await ghRequest(privateApiUrl+'/contents/'+path,token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!result||!result.content||!result.content.sha||!result.commit||!result.commit.sha)throw new Error('GitHub did not confirm the private data update.');
+    return {sha:result.content.sha,commit:result.commit.sha};
+  }
+  async function ghVerifyPrivateWrite(token){
+    const checkBranch='ark-private-connection-check-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
+    const base=await ghRequest(privateApiUrl+'/git/ref/heads/'+encodeURIComponent(GH_BRANCH),token);
+    if(!base||!base.object||!base.object.sha)throw new Error('Could not read the private repository main branch before the write-permission check.');
+    await ghRequest(privateApiUrl+'/git/refs',token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:'refs/heads/'+checkBranch,sha:base.object.sha})});
+    let writeError=null;
+    try{
+      const path='backups/.ark-private-connection-check-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.txt';
+      const created=await ghRequest(privateApiUrl+'/contents/'+path,token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Verify Ark Admin private repository write access on temporary branch',content:ghEncode64('Temporary private connection check; branch will be deleted.'),branch:checkBranch})});
+      if(!created||!created.content||!created.content.sha)throw new Error('GitHub did not confirm private repository write access.');
+    }catch(error){writeError=error}
+    try{
+      await ghRequest(privateApiUrl+'/git/refs/heads/'+encodeURIComponent(checkBranch),token,{method:'DELETE'});
+    }catch(cleanupError){
+      throw new Error((writeError?writeError.message+' ':'')+'Temporary private permission-check branch could not be removed: '+cleanupError.message+'. Inspect the private repository branches before retrying.');
+    }
+    if(writeError)throw writeError;
+    return true;
+  }
+  window.arkPrivateLoadAppointments=async function(){
+    const token=ghToken();if(!token)throw new Error('Connect GitHub before opening private appointments.');
+    const file=await ghReadPrivate(PRIVATE_APPOINTMENTS_PATH,token),decoded=decodePrivateDocument(file);
+    validatePrivateAppointments(decoded.document);
+    return {document:decoded.document,sha:decoded.sha};
+  };
+  window.arkPrivateLoadSettings=async function(){
+    const token=ghToken();if(!token)throw new Error('Connect GitHub before loading private owner settings.');
+    const file=await ghReadPrivate(PRIVATE_SETTINGS_PATH,token),decoded=decodePrivateDocument(file);
+    validatePrivateSettings(decoded.document);
+    return {document:decoded.document,sha:decoded.sha};
+  };
+  window.arkPrivateMutateAppointments=async function(mutator,message,expectedSha){
+    const token=ghToken();if(!token)throw new Error('Connect GitHub before changing private appointments.');
+    for(let attempt=0;attempt<3;attempt++){
+      const current=await ghReadPrivate(PRIVATE_APPOINTMENTS_PATH,token),decoded=decodePrivateDocument(current);
+      if(expectedSha&&current.sha!==expectedSha)throw new Error('Private appointments changed in the other Admin interface. Refresh before saving to avoid overwriting newer records.');
+      validatePrivateAppointments(decoded.document);
+      const next=mutator(JSON.parse(JSON.stringify(decoded.document)));
+      validatePrivateAppointments(next);
+      try{return await ghWritePrivate(PRIVATE_APPOINTMENTS_PATH,token,next,current.sha,message||'Update private Ark appointments from Web Admin')}
+      catch(error){if(!String(error&&error.message||error).includes('GitHub content changed during this save')||attempt===2)throw error}
+    }
+    throw new Error('Private appointments changed repeatedly. Refresh and try again.');
+  };
+  window.arkPrivateMutateSettings=async function(mutator,message,expectedSha){
+    const token=ghToken();if(!token)throw new Error('Connect GitHub before changing private owner settings.');
+    const current=await ghReadPrivate(PRIVATE_SETTINGS_PATH,token);
+    if(expectedSha&&current.sha!==expectedSha)throw new Error('Private owner settings changed in the other Admin interface. Refresh before saving to avoid overwriting newer settings.');
+    const decoded=decodePrivateDocument(current);
+    validatePrivateSettings(decoded.document);
+    const next=mutator(JSON.parse(JSON.stringify(decoded.document)));
+    next.updatedAt=new Date().toISOString();
+    validatePrivateSettings(next);
+    return ghWritePrivate(PRIVATE_SETTINGS_PATH,token,next,current.sha,message||'Update private Ark owner settings from Web Admin');
+  };
+  window.arkPrivateCreateBackup=async function(){
+    const token=ghToken();if(!token)throw new Error('Connect GitHub before creating a private backup.');
+    const [appointmentsSnapshot,settingsSnapshot]=await Promise.all([
+      window.arkPrivateLoadAppointments(),window.arkPrivateLoadSettings()
+    ]);
+    const [appointmentsVerify,settingsVerify]=await Promise.all([
+      ghReadPrivate(PRIVATE_APPOINTMENTS_PATH,token),ghReadPrivate(PRIVATE_SETTINGS_PATH,token)
+    ]);
+    if(appointmentsVerify.sha!==appointmentsSnapshot.sha||settingsVerify.sha!==settingsSnapshot.sha)throw new Error('Private data changed while the backup was being prepared. Refresh and create the backup again.');
+    const createdAt=new Date().toISOString(),safeStamp=createdAt.replace(/[:.]/g,'-');
+    const backup={format:'the-ark-spa-private-owner-backup',version:1,createdAt,source:{appointmentsSha:appointmentsSnapshot.sha,settingsSha:settingsSnapshot.sha},appointments:appointmentsSnapshot.document,ownerPrivateSettings:settingsSnapshot.document};
+    const path='backups/private-owner-data-'+safeStamp+'.json';
+    const result=await ghWritePrivate(path,token,backup,null,'Create versioned private Ark owner-data backup');
+    return {path,commit:result.commit,backup};
+  };
+  async function ghVerifyWrite(token){
+    const checkBranch='ark-public-connection-check-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
+    const base=await ghRequest(ghApiUrl+'/git/ref/heads/'+encodeURIComponent(GH_BRANCH),token);
+    if(!base||!base.object||!base.object.sha)throw new Error('Could not read the public repository main branch before the write-permission check.');
+    await ghRequest(ghApiUrl+'/git/refs',token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:'refs/heads/'+checkBranch,sha:base.object.sha})});
+    let writeError=null;
+    try{
+      const path='data/.ark-public-connection-check-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.txt';
+      const created=await ghRequest(ghApiUrl+'/contents/'+path,token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Verify Ark Admin public repository write access on temporary branch',content:ghEncode64('Temporary public connection check; branch will be deleted.'),branch:checkBranch})});
+      if(!created||!created.content||!created.content.sha)throw new Error('GitHub did not confirm public repository write access.');
+    }catch(error){writeError=error}
+    try{
+      await ghRequest(ghApiUrl+'/git/refs/heads/'+encodeURIComponent(checkBranch),token,{method:'DELETE'});
+    }catch(cleanupError){
+      throw new Error((writeError?writeError.message+' ':'')+'Temporary public permission-check branch could not be removed: '+cleanupError.message+'. Inspect repository branches before retrying.');
+    }
+    if(writeError)throw writeError;
+    return true;
+  }
+  window.arkGitHubConnect=async function(token){token=String(token||'').trim();if(!token)throw new Error('Paste a GitHub fine-grained token first.');const user=await ghRequest('https://api.github.com/user',token);const repoInfo=await ghRequest(ghApiUrl,token);if(repoInfo.permissions&&repoInfo.permissions.push===false)throw new Error('This GitHub account does not have write access to the public Ark repository.');const privateRepoInfo=await ghRequest(privateApiUrl,token);if(privateRepoInfo.permissions&&privateRepoInfo.permissions.push===false)throw new Error('This token has no write access to the private owner-data repository. Add that repository with Contents read/write permission.');await ghReadContent(token);await ghReadPrivate(PRIVATE_APPOINTMENTS_PATH,token);await ghReadPrivate(PRIVATE_SETTINGS_PATH,token);await ghVerifyWrite(token);await ghVerifyPrivateWrite(token);try{sessionStorage.setItem(GH_TOKEN_KEY,token);sessionStorage.setItem(GH_WRITE_VERIFIED_KEY,'1')}catch(e){throw new Error('This browser could not keep the GitHub connection for this session.')}return {login:user.login||'GitHub owner',writeVerified:true}};
   window.arkGitHubDisconnect=function(){try{sessionStorage.removeItem(GH_TOKEN_KEY);sessionStorage.removeItem(GH_WRITE_VERIFIED_KEY)}catch(e){}return true};
   window.arkGitHubStatus=function(){let writeVerified=false;try{writeVerified=sessionStorage.getItem(GH_WRITE_VERIFIED_KEY)==='1'}catch(e){}return {connected:!!ghToken(),writeVerified,storage:'session-only'}};
   window.arkLoad=async function(){const token=ghToken();if(token){try{const file=await ghReadContent(token);const published=JSON.parse(ghDecode64(file.content));window.arkData=merge(published);window.arkStorageSource='github-api';return window.arkData}catch(e){console.warn('GitHub live content read failed; trying the published site copy.',e)}}try{const response=await fetch(new URL('data/site-content.json',document.baseURI),{cache:'no-store'});if(response.ok){const published=await response.json();window.arkData=merge(published);window.arkStorageSource='github-published';return window.arkData}}catch(e){console.warn('Published GitHub content unavailable; using built-in defaults.',e)}window.arkData=merge(window.arkData||{});window.arkStorageSource='built-in-defaults';return window.arkData};
-  window.arkSave=async function(patch){const token=ghToken();if(!token)throw new Error('GitHub is disconnected in this browser session. Connect GitHub before saving.');let lastConflict=null;for(let attempt=0;attempt<3;attempt++){const current=await ghReadContent(token);if(!current||!current.content||!current.sha)throw new Error('Could not read the current GitHub content file. Nothing was saved.');let latest;try{latest=JSON.parse(ghDecode64(current.content))}catch(e){throw new Error('The saved GitHub content is not valid JSON. Nothing was changed.')}const next={...latest,...patch};const content=JSON.stringify(next,null,2)+'\n';try{const result=await ghRequest(ghApiUrl+'/contents/'+GH_PATH,token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Update Ark website content from Admin Panel',content:ghEncode64(content),sha:current.sha,branch:GH_BRANCH})});if(!result||!result.commit||!result.commit.sha)throw new Error('GitHub did not confirm the save. Please reload and verify before trying again.');window.arkData=merge(next);window.arkStorageSource='github-api';return window.arkData}catch(error){if(!String(error&&error.message||error).includes('GitHub content changed during this save')||attempt===2)throw error;lastConflict=error;await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));}}throw lastConflict||new Error('GitHub content changed repeatedly. Reload the Admin Panel and try again.')};
+  window.arkSave=async function(patch){const token=ghToken();if(!token)throw new Error('GitHub is disconnected in this browser session. Connect GitHub before saving.');let lastConflict=null;for(let attempt=0;attempt<3;attempt++){const current=await ghReadContent(token);if(!current||!current.content||!current.sha)throw new Error('Could not read the current GitHub content file. Nothing was saved.');let latest;try{latest=JSON.parse(ghDecode64(current.content))}catch(e){throw new Error('The saved GitHub content is not valid JSON. Nothing was changed.')}const next={...latest,...patch};validateWebsiteContent(next);const content=JSON.stringify(next,null,2)+'\n';try{const result=await ghRequest(ghApiUrl+'/contents/'+GH_PATH,token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Update Ark website content from Admin Panel',content:ghEncode64(content),sha:current.sha,branch:GH_BRANCH})});if(!result||!result.commit||!result.commit.sha)throw new Error('GitHub did not confirm the save. Please reload and verify before trying again.');window.arkData=merge(next);window.arkStorageSource='github-api';return window.arkData}catch(error){if(!String(error&&error.message||error).includes('GitHub content changed during this save')||attempt===2)throw error;lastConflict=error;await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));}}throw lastConflict||new Error('GitHub content changed repeatedly. Reload the Admin Panel and try again.')};
     window.escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   window.escapeAttr=s=>escapeHtml(s).replace(/`/g,'&#96;');
   window.formatMoney=n=>'₹'+Number(n||0).toLocaleString('en-IN',{useGrouping:false,maximumFractionDigits:2});
@@ -226,6 +375,10 @@
     try{renderHero();}catch(e){console.warn('Hero refresh skipped:',e)}
     document.querySelectorAll('[data-phone]').forEach(e=>e.textContent=arkData.phone);
     document.querySelectorAll('[data-address]').forEach(e=>e.textContent=arkData.address);
+    const hours=arkData.businessHours||DEFAULT.businessHours;
+    document.querySelectorAll('[data-opening-days]').forEach(e=>e.textContent=hours.days||DEFAULT.businessHours.days);
+    document.querySelectorAll('[data-opening-label]').forEach(e=>e.textContent='Open '+(hours.days||DEFAULT.businessHours.days));
+    document.querySelectorAll('[data-opening-hours]').forEach(e=>e.textContent=(hours.openingTime||DEFAULT.businessHours.openingTime)+' – '+(hours.closingTime||DEFAULT.businessHours.closingTime));
     document.querySelectorAll('[data-footer-about]').forEach(e=>e.textContent=arkData.footer.about);
     document.querySelectorAll('[data-socials]').forEach(renderSocials);
     document.querySelectorAll('[data-call]').forEach(a=>a.onclick=e=>{e.preventDefault();callArk()});

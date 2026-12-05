@@ -17,8 +17,10 @@ internal object WebsiteSafetyRules {
     private val bookingSafetyFields = listOf(
         "bookingMode",
         "bookingEnabled",
+        "whatsappBookingEnabled",
         "websiteAppointmentsEnabled",
-        "websiteBookingEnabled"
+        "websiteBookingEnabled",
+        "appBookingEnabled"
     )
 
     fun validateWebsiteContent(data: JSONObject) {
@@ -31,6 +33,15 @@ internal object WebsiteSafetyRules {
         require(data.optJSONObject("brand") != null) { "Website brand must be an object." }
         require(data.optJSONObject("hero") != null) { "Website hero must be an object." }
         require(data.optString("bookingMode").isNotBlank()) { "Website booking mode is missing." }
+        if (data.has("businessHours")) {
+            val hours = data.optJSONObject("businessHours")
+                ?: throw IllegalArgumentException("Business hours must be an object.")
+            require(hours.optString("days").isNotBlank() && hours.optString("days").length <= 60) { "Business opening days are invalid." }
+            val timePattern = Regex("^(0?[1-9]|1[0-2]):[0-5][0-9] ?([AaPp][Mm])$")
+            require(timePattern.matches(hours.optString("openingTime")) && timePattern.matches(hours.optString("closingTime"))) {
+                "Business opening and closing times must use a valid 12-hour time such as 11:00 AM."
+            }
+        }
 
         val menu = data.getJSONArray("menu")
         for (index in 0 until menu.length()) {
@@ -105,9 +116,14 @@ internal object WebsiteSafetyRules {
     }
 
     fun parseBackupDocument(backup: JSONObject): JSONObject {
-        require(backup.optString("format") == BACKUP_FORMAT) {
-            "This is not a The Ark Spa owner backup."
+        val format = backup.optString("format")
+        if (format == "the-ark-spa-github-local-backup" && backup.optInt("version", -1) == 1) {
+            val legacyContent = backup.optJSONObject("siteContent")
+                ?: throw IllegalArgumentException("Legacy backup does not contain website content.")
+            validateWebsiteContent(legacyContent)
+            return JSONObject(legacyContent.toString())
         }
+        require(format == BACKUP_FORMAT) { "This is not a The Ark Spa owner backup." }
         require(backup.optInt("schemaVersion", -1) == BACKUP_SCHEMA_VERSION) {
             "Unsupported backup version."
         }

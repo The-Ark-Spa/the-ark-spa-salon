@@ -4,8 +4,8 @@ This is an isolated native Android application for the single owner of The Ark S
 
 ## Isolation guarantee
 - App implementation lives under `personal-admin/native-android/`.
-- The public website, existing Web Admin, Worker/API, booking state and their deployment configuration are not modified by the app security work.
-- The app connects directly to the GitHub Contents API for this repository. It reads and publishes only `data/site-content.json` after owner confirmation; it does not edit the public website source or existing Web Admin.
+- The customer-facing website source, published design, booking mode and deployment configuration are not changed by this integration branch.
+- The Owner App and Browser Web Admin use GitHub Contents API directly. Public-facing website content stays in the public repository; owner-only operational records stay in the private repository.
 
 ## Current app foundation
 - Android application ID: `com.thearkspa.owner`
@@ -64,11 +64,11 @@ The Manage tab now connects directly to this repository's GitHub Contents API:
 - A successful publish creates a GitHub commit; the existing Pages workflow may then publish the changed content.
 
 ### GitHub credential setup
-Create a fine-grained personal access token in GitHub, restrict repository access to `The-Ark-Spa/the-ark-spa-salon`, and grant **Contents: Read and write** only. Save it inside Manage. The app encrypts the token using AES-256-GCM with an Android Keystore key; it is not stored in source code, committed, or included in Android backup. Use **Forget token** to remove it from this device and revoke the token in GitHub when no longer needed.
+Create a fine-grained personal access token in GitHub, restrict repository access to exactly `The-Ark-Spa/the-ark-spa-salon` and `The-Ark-Spa/the-ark-spa-private-data`, and grant **Contents: Read and write** only on both repositories. Save it inside Manage. The app encrypts the token using AES-256-GCM with an Android Keystore key; it is not stored in source code, committed, or included in Android backup. The Browser Web Admin stores its separately entered token in `sessionStorage` only and clears it on logout/tab-session end. Use **Forget token** to remove it from this device and revoke the token in GitHub when no longer needed.
 
 This is a direct GitHub integration; it adds no Cloudflare, Supabase, Worker, database, or separate server. The GitHub token grants the app the repository permissions configured for that token. Keep it private and use a narrowly scoped, expiring token.
 
-The app does not write to website HTML, CSS, JavaScript, the existing Web Admin, booking configuration, or any other repository file through this integration screen. The native editor is an advanced JSON editor; structured owner-friendly management controls are part of Step 7.
+The app does not write to website HTML, CSS, JavaScript, the existing Web Admin, booking configuration, or any other repository file through this integration screen. The app uses structured owner-friendly management controls. The launcher uses The Ark Spa's branded icon.
 
 ### Verification boundary
 GitHub API operations are implemented, but a real owner token must be configured on the owner's phone to verify authenticated read and publish end-to-end. Automated Android CI verifies compilation, lint, unit tests and APK generation; it cannot prove the owner's GitHub credential works.
@@ -77,14 +77,14 @@ GitHub API operations are implemented, but a real owner token must be configured
 ## Step 7 — Management modules
 
 The Manage tab now provides structured editors backed by the live repository JSON:
-- **Rates & services:** edits rates and durations for the existing catalogue. Names, categories and descriptions are deliberately read-only because the existing public site's normalization maps only the known catalogue and rate/duration values.
+- **Rates & pricing:** the only place with Default/Manual controls. The permanent Default Rate is independently editable; a Manual Rate is a temporary override; switching back to Default restores the saved permanent rate. Duration remains editable. Names, categories and descriptions stay read-only.
 - **Offers:** create, edit, activate/deactivate and remove the existing `percentage` and `special` offer types using the website's current `scopeType`, `category`, `serviceNames`, `percent`, `rate` and `duration` fields.
 - **Gallery:** update the published gallery URL/path list and its matching `galleryDefaults` / `galleryLibrary.defaults` values.
 - **Hero & brand:** update the logo reference, hero image reference and desktop/mobile crop positions and zoom.
 - **Contact & footer:** update phone, WhatsApp, address, social links and footer text.
 - **Booking safety:** booking mode is displayed read-only; WhatsApp remains active and website appointment submission remains disabled.
 
-Changes remain a draft until the owner confirms publishing. Publishing still writes only `data/site-content.json` with its current Git SHA, so stale updates are rejected. New binary image uploads are not provided because the existing GitHub-only site has no image-upload API; use an image path/URL already present in the repository. Appointment inbox management is not claimed as complete because the current public configuration keeps website appointment submission off.
+Changes remain a draft until the owner confirms publishing. Publishing still writes only `data/site-content.json` with its current Git SHA, so stale updates are rejected. New binary image uploads are not provided because the existing GitHub-only site has no image-upload API; use an image path/URL already present in the repository. Appointment inbox records are stored privately and can be reviewed/updated by the owner; this does not enable website appointment submission. WhatsApp remains active and the website appointment mode remains OFF.
 
 ### Step 7 verification boundary
 The editor uses the existing site's data schema and has no write path to HTML, CSS, JavaScript, Admin Panel source, appointment state or other repository files. CI compilation, lint, unit tests and APK creation must pass before this step is marked build-verified. Authenticated owner-device publishing still needs a real token and phone test.
@@ -99,7 +99,7 @@ The Settings tab now contains owner-controlled recovery tools:
 - Restore preserves the live `bookingMode`, `bookingEnabled`, `websiteAppointmentsEnabled` and `websiteBookingEnabled` values. It cannot turn website appointment submission on or change the active booking mode through a backup restore.
 - **On-demand monitor:** checks authenticated GitHub access, reads and parses the current website JSON, validates the core arrays and displays the last check time and remote content SHA.
 
-Backup files contain website content only. They never include the GitHub token, Android Keystore keys, device-binding data or other app credentials. No scheduled background polling or external uptime service is added; checks run only when the owner taps the button. This preserves the server-free, GitHub-only design.
+Full-system backup files include public website content, private appointments and private owner settings. A versioned private snapshot is also committed under the private repository's backups/ directory. Backups never include the GitHub token, Android Keystore keys, device-binding data or other app credentials. No scheduled background polling or external uptime service is added; checks run only when the owner taps the button. This preserves the server-free, GitHub-only design.
 
 ### Step 8 verification boundary
 
@@ -151,3 +151,31 @@ The release workflow fails closed if any signing secret is missing. It writes th
 ### Release completion boundary
 
 The release pipeline and secure signing configuration are committed, but no signed APK or public version tag is claimed yet. Those require the owner's private keystore and secrets. After downloading the signed APK, install it on the owner's Android phone and verify biometric lock, token save/read/publish, backup export/import and restore before treating the app as owner-accepted.
+
+
+## Step 11 — Shared private owner-data integration
+
+The owner app and browser Web Admin now use the same private repository for owner-only operational data:
+- Private repository: The-Ark-Spa/the-ark-spa-private-data
+- Appointment file: data/appointments.json
+- Private settings file: data/owner-private-settings.json
+- Web Admin can load appointments, refresh the inbox, export records, update appointment status (Confirm, Complete, No Show, Cancel), and delete an appointment.
+- Owner Android App can load/refresh the same inbox and update appointment status.
+- Both interfaces can read and edit the same owner-private settings JSON document. Saves use the current file SHA; a stale settings editor must refresh before saving.
+- Appointment mutations re-read and re-apply the selected status on GitHub content conflicts. Appointment records are validated against the version-1 data contract before read, save, backup or restore.
+- The GitHub connection check verifies write access on temporary branches in both repositories; it does not create temporary commits on either main branch.
+- The browser token remains in sessionStorage and is accessible to page scripts; this is not server-side authentication. Android encrypts the token using Android Keystore.
+- Public website content remains in the public repository. Private appointment/customer data is never loaded by public website pages.
+- Website appointment submission remains OFF. The public booking form still does not submit to a private receiver; existing WhatsApp booking is unchanged.
+
+### Private backup and recovery
+
+- Android and Web Admin full backup exports include the website content, private appointment document and private owner settings document.
+- Creating a full backup also writes a timestamped snapshot to the private repository's backups/ directory.
+- Restore validates the public and private backup sections and checks current private file SHAs before replacing private records/settings.
+- GitHub Contents API writes to two separate private files are not a single atomic transaction. If the second private restore write fails after the first succeeds, the UI must report the partial restore and the owner must refresh both documents before retrying.
+- Backups never contain GitHub tokens, Android Keystore keys, device-binding data or other app credentials.
+
+### Verification boundary
+
+The code path is implemented in the integration branch. Automated CI verifies compilation, lint, unit tests and APK generation; an owner-authorized token must still complete the real phone acceptance test for live repository reads/writes. The final real-device acceptance test remains deferred until the full roadmap is complete.
