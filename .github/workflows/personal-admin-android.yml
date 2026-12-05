@@ -130,6 +130,17 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "^(package: name='com.thearkspa.owner'|sdkVersion:|targetSdkVersion:|application-label:)"
           test -s "$APK"
 
+      - name: Install APK on Android 13 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          script: |
+            adb install app/build/outputs/apk/release/app-release.apk
+            adb shell pm path com.thearkspa.owner
+
       - name: Upload fresh-install APK
         uses: actions/upload-artifact@v4
         with:
