@@ -48,6 +48,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -62,6 +63,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -69,6 +71,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
 import java.util.concurrent.Executor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 private val ArkDeep = Color(0xFF073F2D)
 private val ArkGreen = Color(0xFF0D5A41)
@@ -412,7 +417,43 @@ private fun ArkOwnerApp() {
 }
 
 @Composable
+private fun SummaryMetricCard(label: String, value: String, modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(13.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFF4EBD8))
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(value, color = ArkGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(label, color = Color(0xFF65716B), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
+        }
+    }
+}
+
+@Composable
 private fun HomeScreen(onModuleClick: (String) -> Unit) {
+    val context = LocalContext.current
+    var summaryValues by remember { mutableStateOf(listOf("—", "—", "—", "—")) }
+    var summaryStatus by remember { mutableStateOf("Connect GitHub in Settings to load live counts.") }
+    LaunchedEffect(Unit) {
+        val token = GitHubTokenVault(context.applicationContext).read()
+        if (!token.isNullOrBlank()) {
+            try {
+                val website = withContext(Dispatchers.IO) { GitHubWebsiteRepository().read(token) }
+                val privateData = withContext(Dispatchers.IO) { GitHubPrivateDataRepository().readAppointments(token) }
+                val content = JSONObject(website.content)
+                summaryValues = listOf(
+                    (content.optJSONArray("menu")?.length() ?: 0).toString(),
+                    (content.optJSONArray("offers")?.length() ?: 0).toString(),
+                    (content.optJSONArray("gallery")?.length() ?: 0).toString(),
+                    privateData.appointments.size.toString()
+                )
+                summaryStatus = "Live counts · synced from both GitHub repositories"
+            } catch (error: Exception) {
+                summaryStatus = error.message ?: "Live summary could not be refreshed."
+            }
+        }
+    }
     val modules = listOf(
         ModuleCard("Website Preview", "View the live public website", Icons.Rounded.Language),
         ModuleCard("Manage", "Rates, offers & website content", Icons.Rounded.Dashboard),
@@ -531,7 +572,28 @@ private fun HomeScreen(onModuleClick: (String) -> Unit) {
             }
         }
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(16.dp))
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFDF7))
+        ) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text("MANAGEMENT SUMMARY", color = ArkDeep, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    SummaryMetricCard("THERAPIES", summaryValues[0], Modifier.weight(1f))
+                    SummaryMetricCard("OFFERS", summaryValues[1], Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    SummaryMetricCard("GALLERY", summaryValues[2], Modifier.weight(1f))
+                    SummaryMetricCard("APPOINTMENTS", summaryValues[3], Modifier.weight(1f))
+                }
+                Text(summaryStatus, color = Color(0xFF65716B), fontSize = 9.sp)
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
