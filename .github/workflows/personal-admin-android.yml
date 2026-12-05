@@ -144,8 +144,10 @@ jobs:
           arch: x86_64
           profile: pixel_2
           script: |
-            adb install app/build/outputs/apk/release/app-release.apk
+            adb install personal-admin/native-android/app/build/outputs/apk/release/app-release.apk
             adb shell pm path com.thearkspa.owner
+            adb shell monkey -p com.thearkspa.owner -c android.intent.category.LAUNCHER 1
+            adb shell dumpsys package com.thearkspa.owner | grep -E "versionName|versionCode|firstInstallTime"
 
       - name: Upload fresh-install APK
         uses: actions/upload-artifact@v4
