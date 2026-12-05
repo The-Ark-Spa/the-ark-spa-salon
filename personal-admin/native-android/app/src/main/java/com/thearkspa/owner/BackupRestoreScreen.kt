@@ -190,11 +190,15 @@ internal fun BackupRestoreScreen() {
                                 health = "HEALTHY · RESTORE COMMITTED"
                                 checkedAt = stamp()
                                 val privateRestoreMessage = if (privateBackupData != null) {
-                                    val currentPrivate = withContext(Dispatchers.IO) { privateRepository.readAll(token) }
-                                    val privateCommit = withContext(Dispatchers.IO) {
-                                        privateRepository.restoreBackup(token, privateBackupData, currentPrivate.appointmentsSha, currentPrivate.settingsSha)
+                                    try {
+                                        val currentPrivate = withContext(Dispatchers.IO) { privateRepository.readAll(token) }
+                                        val privateCommit = withContext(Dispatchers.IO) {
+                                            privateRepository.restoreBackup(token, privateBackupData, currentPrivate.appointmentsSha, currentPrivate.settingsSha)
+                                        }
+                                        " Private appointments and settings restored (commit " + privateCommit.take(7) + ")."
+                                    } catch (privateError: Exception) {
+                                        throw IOException("Website restore was committed, but private-data restore did not fully complete: " + (privateError.message ?: "Unknown private restore error"), privateError)
                                     }
-                                    " Private appointments and settings restored (commit " + privateCommit.take(7) + ")."
                                 } else {
                                     " This older backup had no private appointment/settings snapshot; private data was left unchanged."
                                 }
