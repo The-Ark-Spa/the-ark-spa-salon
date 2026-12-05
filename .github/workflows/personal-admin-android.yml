@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - owner-app/manage-fix
     paths:
       - personal-admin/native-android/**
       - .github/workflows/personal-admin-android.yml
