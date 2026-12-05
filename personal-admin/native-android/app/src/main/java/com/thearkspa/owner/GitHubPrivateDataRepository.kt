@@ -6,6 +6,7 @@ import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.time.Instant
 
 internal data class PrivateAppointment(
     val id: String,
@@ -23,80 +24,207 @@ internal data class PrivateAppointmentsSnapshot(
     val sha: String
 )
 
+internal data class PrivateOwnerSettingsSnapshot(
+    val document: JSONObject,
+    val sha: String
+)
+
+internal data class PrivateDataSnapshot(
+    val appointmentsDocument: JSONObject,
+    val appointmentsSha: String,
+    val settingsDocument: JSONObject,
+    val settingsSha: String
+)
+
 /** Owner-authorized access to the private operational-data repository. */
 internal class GitHubPrivateDataRepository {
     fun readAppointments(token: String): PrivateAppointmentsSnapshot {
-        val response = JSONObject(request("GET", APPOINTMENTS_PATH, token, null))
-        val encoded = response.getString("content").replace("\n", "")
-        val document = JSONObject(String(Base64.decode(encoded, Base64.DEFAULT), Charsets.UTF_8))
-        val rows = document.optJSONArray("appointments") ?: JSONArray()
+        val file = readFile(APPOINTMENTS_PATH, token)
+        val document = decodeDocument(file)
+        val rows = document.optJSONArray("appointments")
+            ?: throw IOException("Private appointments list is missing or invalid.")
         val appointments = buildList {
             for (index in 0 until rows.length()) {
-                val item = rows.optJSONObject(index) ?: continue
+                val item = rows.optJSONObject(index)
+                    ?: throw IOException("Appointment record ${index + 1} is invalid.")
                 val customer = item.optJSONObject("customer") ?: JSONObject()
                 val service = item.optJSONObject("service") ?: JSONObject()
                 val booking = item.optJSONObject("booking") ?: JSONObject()
+                val id = item.optString("id").trim()
+                val name = customer.optString("name").trim()
+                val phone = customer.optString("phone").trim()
+                val date = booking.optString("date").trim()
+                val time = booking.optString("time").trim()
+                require(id.isNotEmpty()) { "Appointment record ${index + 1} has no ID." }
+                require(name.isNotEmpty()) { "Appointment record ${index + 1} has no customer name." }
+                require(phone.matches(Regex("^[0-9+() -]{7,20}$"))) { "Appointment record ${index + 1} has an invalid phone number." }
+                require(item.optString("status", "new") in VALID_STATUSES) { "Appointment record ${index + 1} has an invalid status." }
                 add(PrivateAppointment(
-                    id = item.optString("id"),
-                    name = customer.optString("name"),
-                    phone = customer.optString("phone"),
-                    date = booking.optString("date"),
-                    time = booking.optString("time"),
+                    id = id,
+                    name = name,
+                    phone = phone,
+                    date = date,
+                    time = time,
                     service = service.optString("name"),
                     status = item.optString("status", "new"),
                     createdAt = item.optString("createdAt")
                 ))
             }
         }
-        return PrivateAppointmentsSnapshot(appointments, response.getString("sha"))
+        return PrivateAppointmentsSnapshot(appointments, file.getString("sha"))
     }
 
-    fun readOwnerSettings(token: String): JSONObject {
-        val response = JSONObject(request("GET", OWNER_SETTINGS_PATH, token, null))
-        val encoded = response.getString("content").replace("\n", "")
+    fun readOwnerSettingsSnapshot(token: String): PrivateOwnerSettingsSnapshot {
+        val file = readFile(OWNER_SETTINGS_PATH, token)
+        val document = decodeDocument(file)
+        if (document.optInt("schemaVersion", 0) != 1) {
+            throw IOException("Unsupported private owner settings schema version.")
+        }
+        val settings = document.optJSONObject("settings")
+            ?: throw IOException("Private owner settings object is missing or invalid.")
+        return PrivateOwnerSettingsSnapshot(JSONObject(document.toString()).put("settings", JSONObject(settings.toString())), file.getString("sha"))
+    }
+
+    fun readOwnerSettings(token: String): JSONObject = readOwnerSettingsSnapshot(token).document
+
+    fun readAll(token: String): PrivateDataSnapshot {
+        val appointmentsFile = readFile(APPOINTMENTS_PATH, token)
+        val settingsFile = readFile(OWNER_SETTINGS_PATH, token)
+        val appointments = decodeDocument(appointmentsFile)
+        val settings = decodeDocument(settingsFile)
+        if (appointments.optInt("schemaVersion", 0) != 1 || appointments.optJSONArray("appointments") == null) {
+            throw IOException("Private appointments document failed schema validation.")
+        }
+        if (settings.optInt("schemaVersion", 0) != 1 || settings.optJSONObject("settings") == null) {
+            throw IOException("Private owner settings document failed schema validation.")
+        }
+        return PrivateDataSnapshot(
+            appointments, appointmentsFile.getString("sha"),
+            settings, settingsFile.getString("sha")
+        )
+    }
+
+    /** Save against the SHA the editor originally loaded; stale edits are rejected. */
+    fun updateOwnerSettings(token: String, settings: JSONObject, expectedSha: String): String {
+        require(settings.length() <= 100) { "Private settings contain too many top-level entries." }
+        val current = readFile(OWNER_SETTINGS_PATH, token)
+        if (current.optString("sha") != expectedSha) {
+            throw IOException("Private owner settings changed on GitHub. Refresh before saving to avoid overwriting another Admin's changes.")
+        }
+        val document = decodeDocument(current)
+        document.put("settings", JSONObject(settings.toString()))
+        document.put("updatedAt", Instant.now().toString())
+        return writeDocument(OWNER_SETTINGS_PATH, token, document, current.getString("sha"),
+            "Update private Ark owner settings from Owner App")
+    }
+
+    /** Re-read/re-apply only the selected appointment status on conflicts. */
+    fun updateStatus(token: String, id: String, status: String): String {
+        require(status in VALID_STATUSES) { "Unsupported appointment status." }
+        repeat(3) { attempt ->
+            val current = readFile(APPOINTMENTS_PATH, token)
+            val document = decodeDocument(current)
+            val rows = document.optJSONArray("appointments")
+                ?: throw IOException("Private appointments list is missing.")
+            var found = false
+            for (index in 0 until rows.length()) {
+                val item = rows.optJSONObject(index) ?: continue
+                if (item.optString("id") == id) {
+                    item.put("status", status)
+                    item.put("updatedAt", Instant.now().toString())
+                    found = true
+                    break
+                }
+            }
+            if (!found) throw IOException("Appointment not found. Refresh the private inbox.")
+            document.put("updatedAt", Instant.now().toString())
+            try {
+                return writeDocument(APPOINTMENTS_PATH, token, document, current.getString("sha"),
+                    "Update private Ark appointment status from Owner App")
+            } catch (error: IOException) {
+                val conflict = error.message.orEmpty().contains("HTTP 409") || error.message.orEmpty().contains("HTTP 422")
+                if (!conflict || attempt == 2) throw error
+            }
+        }
+        throw IOException("Appointment changed repeatedly. Refresh the private inbox.")
+    }
+
+    /** Create a versioned private-repository snapshot containing both private data documents. */
+    fun createBackup(token: String): String {
+        val snapshot = readAll(token)
+        val createdAt = Instant.now()
+        val safeStamp = createdAt.toString().replace(":", "-")
+        val backup = JSONObject()
+            .put("format", "the-ark-spa-private-owner-backup")
+            .put("version", 1)
+            .put("createdAt", createdAt.toString())
+            .put("source", JSONObject()
+                .put("appointmentsSha", snapshot.appointmentsSha)
+                .put("settingsSha", snapshot.settingsSha))
+            .put("appointments", snapshot.appointmentsDocument)
+            .put("ownerPrivateSettings", snapshot.settingsDocument)
+        val path = "backups/private-owner-data-$safeStamp.json"
+        val body = JSONObject()
+            .put("message", "Create versioned private Ark owner-data backup")
+            .put("content", Base64.encodeToString((backup.toString(2) + "\n").toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
+            .put("branch", "main")
+        val result = JSONObject(request("PUT", path, token, body.toString()))
+        if (!result.optJSONObject("content").orEmptyHasSha() || !result.optJSONObject("commit").orEmptyHasSha()) {
+            throw IOException("GitHub did not confirm the private backup commit.")
+        }
+        return result.getJSONObject("commit").getString("sha")
+    }
+
+    /** Restore both private files only when neither has changed since the review snapshot. */
+    fun restoreBackup(token: String, backup: JSONObject, expectedAppointmentsSha: String, expectedSettingsSha: String): String {
+        require(backup.optString("format") == "the-ark-spa-private-owner-backup" && backup.optInt("version") == 1) {
+            "Unsupported private backup format."
+        }
+        val appointments = backup.optJSONObject("appointments")
+            ?: throw IOException("Backup has no private appointments document.")
+        val settings = backup.optJSONObject("ownerPrivateSettings")
+            ?: throw IOException("Backup has no private settings document.")
+        require(appointments.optInt("schemaVersion", 0) == 1 && appointments.optJSONArray("appointments") != null) {
+            "Backup appointments document failed validation."
+        }
+        require(settings.optInt("schemaVersion", 0) == 1 && settings.optJSONObject("settings") != null) {
+            "Backup private settings document failed validation."
+        }
+        val currentAppointments = readFile(APPOINTMENTS_PATH, token)
+        val currentSettings = readFile(OWNER_SETTINGS_PATH, token)
+        if (currentAppointments.optString("sha") != expectedAppointmentsSha ||
+            currentSettings.optString("sha") != expectedSettingsSha) {
+            throw IOException("Private data changed after backup review. Refresh and review the restore again.")
+        }
+        val appointmentCommit = writeDocument(APPOINTMENTS_PATH, token, JSONObject(appointments.toString()),
+            currentAppointments.getString("sha"), "Restore private Ark appointments from approved backup")
+        try {
+            val settingsCommit = writeDocument(OWNER_SETTINGS_PATH, token, JSONObject(settings.toString()),
+                currentSettings.getString("sha"), "Restore private Ark owner settings from approved backup")
+            return settingsCommit
+        } catch (error: Exception) {
+            throw IOException("Appointments restore committed (${appointmentCommit.take(7)}), but settings restore failed. Refresh both files before retrying. ${error.message}", error)
+        }
+    }
+
+    private fun readFile(path: String, token: String): JSONObject =
+        JSONObject(request("GET", "$path?ref=main", token, null))
+
+    private fun decodeDocument(file: JSONObject): JSONObject {
+        val encoded = file.getString("content").replace("\n", "")
         return JSONObject(String(Base64.decode(encoded, Base64.DEFAULT), Charsets.UTF_8))
     }
 
-    fun updateOwnerSettings(token: String, settings: JSONObject) {
-        val response = JSONObject(request("GET", OWNER_SETTINGS_PATH, token, null))
-        val encoded = response.getString("content").replace("\n", "")
-        val document = JSONObject(String(Base64.decode(encoded, Base64.DEFAULT), Charsets.UTF_8))
-        document.put("settings", JSONObject(settings.toString()))
-        document.put("updatedAt", java.time.Instant.now().toString())
+    private fun writeDocument(path: String, token: String, document: JSONObject, sha: String, message: String): String {
         val body = JSONObject()
-            .put("message", "Update private Ark owner settings from Owner App")
+            .put("message", message)
             .put("content", Base64.encodeToString((document.toString(2) + "\n").toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
-            .put("sha", response.getString("sha"))
+            .put("sha", sha)
             .put("branch", "main")
-        request("PUT", OWNER_SETTINGS_PATH, token, body.toString())
-    }
-
-    fun updateStatus(token: String, id: String, status: String) {
-        require(status in setOf("new", "confirmed", "completed", "cancelled", "no_show")) {
-            "Unsupported appointment status."
-        }
-        val response = JSONObject(request("GET", APPOINTMENTS_PATH, token, null))
-        val encoded = response.getString("content").replace("\n", "")
-        val document = JSONObject(String(Base64.decode(encoded, Base64.DEFAULT), Charsets.UTF_8))
-        val rows = document.optJSONArray("appointments") ?: throw IOException("Private appointments list is missing.")
-        var found = false
-        for (index in 0 until rows.length()) {
-            val item = rows.optJSONObject(index) ?: continue
-            if (item.optString("id") == id) {
-                item.put("status", status)
-                item.put("updatedAt", java.time.Instant.now().toString())
-                found = true
-                break
-            }
-        }
-        if (!found) throw IOException("Appointment not found. Refresh the private inbox.")
-        document.put("updatedAt", java.time.Instant.now().toString())
-        val body = JSONObject()
-            .put("message", "Update private Ark appointment status from Owner App")
-            .put("content", Base64.encodeToString((document.toString(2) + "\n").toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
-            .put("sha", response.getString("sha"))
-            .put("branch", "main")
-        request("PUT", APPOINTMENTS_PATH, token, body.toString())
+        val result = JSONObject(request("PUT", path, token, body.toString()))
+        val commit = result.optJSONObject("commit")?.optString("sha").orEmpty()
+        if (commit.isBlank()) throw IOException("GitHub did not confirm the private data update.")
+        return commit
     }
 
     private fun request(method: String, path: String, token: String, body: String?): String {
@@ -105,6 +233,7 @@ internal class GitHubPrivateDataRepository {
             requestMethod = method
             connectTimeout = 15000
             readTimeout = 20000
+            useCaches = false
             setRequestProperty("Accept", "application/vnd.github+json")
             setRequestProperty("Authorization", "Bearer $token")
             setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
@@ -124,8 +253,8 @@ internal class GitHubPrivateDataRepository {
                 val reason = when (status) {
                     401 -> "GitHub rejected the saved token. Reconnect with a valid token."
                     403 -> "Private repository access denied. Token needs Contents read/write permission for the private owner-data repository."
-                    404 -> "Private repository or appointments file not found. Check that the repository is private and the token includes it."
-                    409, 422 -> "Private appointments changed on GitHub. Refresh before trying again."
+                    404 -> "Private repository or data file not found. Check that the repository is private and the token includes it."
+                    409, 422 -> "Private data changed on GitHub (HTTP $status). Refresh before trying again."
                     else -> "Private GitHub request failed (HTTP $status)."
                 }
                 throw IOException(if (detail.isBlank()) reason else "$reason $detail")
@@ -136,9 +265,12 @@ internal class GitHubPrivateDataRepository {
         }
     }
 
+    private fun JSONObject?.orEmptyHasSha(): Boolean = !this.isNull && !this.optString("sha").isNullOrBlank()
+
     private companion object {
         const val API_ROOT = "https://api.github.com/repos/The-Ark-Spa/the-ark-spa-private-data"
         const val APPOINTMENTS_PATH = "data/appointments.json"
         const val OWNER_SETTINGS_PATH = "data/owner-private-settings.json"
+        val VALID_STATUSES = setOf("new", "confirmed", "completed", "cancelled", "no_show")
     }
 }
