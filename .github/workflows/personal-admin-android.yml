@@ -27,6 +27,8 @@ on:
       - booking-contract.test.js
       - private-data-contract.js
       - private-data-contract.test.js
+      - integration-safety.test.js
+      - data/site-content.json
       - .github/workflows/personal-admin-android.yml
   workflow_dispatch:
 
