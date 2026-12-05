@@ -99,7 +99,7 @@ The Settings tab now contains owner-controlled recovery tools:
 - Restore preserves the live `bookingMode`, `bookingEnabled`, `websiteAppointmentsEnabled` and `websiteBookingEnabled` values. It cannot turn website appointment submission on or change the active booking mode through a backup restore.
 - **On-demand monitor:** checks authenticated GitHub access, reads and parses the current website JSON, validates the core arrays and displays the last check time and remote content SHA.
 
-Backup files contain website content only. They never include the GitHub token, Android Keystore keys, device-binding data or other app credentials. No scheduled background polling or external uptime service is added; checks run only when the owner taps the button. This preserves the server-free, GitHub-only design.
+Full-system backup files include public website content, private appointments and private owner settings. A versioned private snapshot is also committed under the private repository's backups/ directory. Backups never include the GitHub token, Android Keystore keys, device-binding data or other app credentials. No scheduled background polling or external uptime service is added; checks run only when the owner taps the button. This preserves the server-free, GitHub-only design.
 
 ### Step 8 verification boundary
 
@@ -155,21 +155,27 @@ The release pipeline and secure signing configuration are committed, but no sign
 
 ## Step 11 — Shared private owner-data integration
 
-The integration branch `feature/private-repository-sync` adds a shared private-data client to both owner interfaces:
-- **Private repository:** `The-Ark-Spa/the-ark-spa-private-data`
-- **Appointment file:** `data/appointments.json`
-- **Private settings file:** `data/owner-private-settings.json`
-- Browser Web Admin reads the private appointment inbox and can update appointment status or delete an appointment.
-- Owner Android App reads the same appointment records and can update status. Both clients use GitHub's current file SHA on writes so stale concurrent updates are rejected.
-- The Web Admin's GitHub connection now checks access to both repositories before saving the session token. The token is not embedded in the public JavaScript.
-- Android uses the same fine-grained token, encrypted at rest by Android Keystore.
-- Public website content (rates, offers, gallery, hero, contact) remains in `the-ark-spa-salon/data/site-content.json`; private appointment/customer records remain in the private repository and are never loaded by public website pages.
-- Website appointment submission stays disabled. No booking submission endpoint is added by this integration; existing WhatsApp booking remains unchanged.
+The owner app and browser Web Admin now use the same private repository for owner-only operational data:
+- Private repository: The-Ark-Spa/the-ark-spa-private-data
+- Appointment file: data/appointments.json
+- Private settings file: data/owner-private-settings.json
+- Web Admin can load appointments, refresh the inbox, export records, update appointment status, and delete an appointment.
+- Owner Android App can load/refresh the same inbox and update appointment status.
+- Both interfaces can read and edit the same owner-private settings JSON document. Saves use the current file SHA; a stale settings editor must refresh before saving.
+- Appointment mutations re-read and re-apply the selected status on GitHub content conflicts. Appointment records are validated against the version-1 data contract before read, save, backup or restore.
+- The GitHub connection check verifies write access on temporary branches in both repositories; it does not create temporary commits on either main branch.
+- The browser token remains in sessionStorage and is accessible to page scripts; this is not server-side authentication. Android encrypts the token using Android Keystore.
+- Public website content remains in the public repository. Private appointment/customer data is never loaded by public website pages.
+- Website appointment submission remains OFF. The public booking form still does not submit to a private receiver; existing WhatsApp booking is unchanged.
 
-### Token requirement for both clients
+### Private backup and recovery
 
-The previous token restricted to the public repository is no longer sufficient. Create a fine-grained token with access to **both** repositories and **Contents: Read and write** on both. Use it in the Browser Web Admin's GitHub connection prompt and save the same token in the Android app Settings. Do not paste the token into chat, source code, JSON data files, or commits.
+- Android and Web Admin full backup exports include the website content, private appointment document and private owner settings document.
+- Creating a full backup also writes a timestamped snapshot to the private repository's backups/ directory.
+- Restore validates the public and private backup sections and checks current private file SHAs before replacing private records/settings.
+- GitHub Contents API writes to two separate private files are not a single atomic transaction. If the second private restore write fails after the first succeeds, the UI must report the partial restore and the owner must refresh both documents before retrying.
+- Backups never contain GitHub tokens, Android Keystore keys, device-binding data or other app credentials.
 
 ### Verification boundary
 
-The code path is implemented in this branch but is not yet marked verified. It still requires Android lint/unit/build checks, browser JavaScript syntax and flow checks, and an owner-supplied token that can read/write both repositories. Do not store real customer data until those checks pass.
+The code path is implemented in the integration branch, but is not marked verified until the latest CI run passes and an owner-authorized token successfully exercises real reads/writes in both repositories. The final real-device acceptance test remains deferred until the full roadmap is complete.
