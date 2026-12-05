@@ -225,7 +225,7 @@
       test.onerror=()=>{if(el.dataset.logoPending===candidate&&el.dataset.logoLoaded!==fallback){el.src=fallback;el.dataset.logoLoaded=fallback;el.onerror=null}};
       test.src=candidate;
     });
-    document.querySelectorAll('[data-brand-name]').forEach(el=>el.textContent=String(arkData.brand.name||'THE ARK').toUpperCase());
+    document.querySelectorAll('[data-brand-name]').forEach(el=>el.textContent=String(arkData.brand.name||'The Ark Spa & Salon'));
     document.querySelectorAll('[data-brand-tagline]').forEach(el=>el.textContent=arkData.brand.tagline);
   };
   let siteContentListener=null;
