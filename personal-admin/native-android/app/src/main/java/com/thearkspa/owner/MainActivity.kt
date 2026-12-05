@@ -424,10 +424,7 @@ private fun HomeScreen(onModuleClick: (String) -> Unit) {
             modifier = Modifier.fillMaxWidth()
         ) {
             Box(
-                modifier = Modifier
-                    .size(54.dp)
-                    .clip(RoundedCornerShape(15.dp))
-                    .background(ArkCream),
+                modifier = Modifier.size(54.dp),
                 contentAlignment = Alignment.Center
             ) {
                 AsyncImage(
