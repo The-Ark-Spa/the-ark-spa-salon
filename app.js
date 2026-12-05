@@ -118,7 +118,7 @@
   const privateApiUrl='https://api.github.com/repos/'+GH_OWNER+'/'+PRIVATE_GH_REPO;
   async function ghReadPrivate(path,token){return ghRequest(privateApiUrl+'/contents/'+path+'?ref='+encodeURIComponent(GH_BRANCH),token)}
   async function ghWritePrivate(path,token,document,sha,message){
-    const body={message,content:ghEncode64(JSON.stringify(document,null,2)+'\\n'),sha,branch:GH_BRANCH};
+    const body={message,content:ghEncode64(JSON.stringify(document,null,2)+'\n'),sha,branch:GH_BRANCH};
     const result=await ghRequest(privateApiUrl+'/contents/'+path,token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!result||!result.content||!result.content.sha||!result.commit||!result.commit.sha)throw new Error('GitHub did not confirm the private data update.');
     return {sha:result.content.sha,commit:result.commit.sha};
