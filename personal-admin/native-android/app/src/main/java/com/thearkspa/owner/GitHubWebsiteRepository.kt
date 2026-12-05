@@ -35,11 +35,12 @@ internal class GitHubWebsiteRepository {
     }
 
     private fun request(method: String, token: String, body: String?): String {
-        val url = URL("https://api.github.com/repos/The-Ark-Spa/the-ark-spa-salon/contents/data/site-content.json")
+        val url = URL("https://api.github.com/repos/The-Ark-Spa/the-ark-spa-salon/contents/data/site-content.json" + if (method == "GET") "?ref=main" else "")
         val connection = (url.openConnection() as HttpURLConnection).apply {
             requestMethod = method
             connectTimeout = 15000
             readTimeout = 20000
+            useCaches = false
             setRequestProperty("Accept", "application/vnd.github+json")
             setRequestProperty("Authorization", "Bearer " + token)
             setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
