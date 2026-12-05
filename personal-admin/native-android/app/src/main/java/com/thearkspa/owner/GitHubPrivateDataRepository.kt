@@ -51,6 +51,26 @@ internal class GitHubPrivateDataRepository {
         return PrivateAppointmentsSnapshot(appointments, response.getString("sha"))
     }
 
+    fun readOwnerSettings(token: String): JSONObject {
+        val response = JSONObject(request("GET", OWNER_SETTINGS_PATH, token, null))
+        val encoded = response.getString("content").replace("\n", "")
+        return JSONObject(String(Base64.decode(encoded, Base64.DEFAULT), Charsets.UTF_8))
+    }
+
+    fun updateOwnerSettings(token: String, settings: JSONObject) {
+        val response = JSONObject(request("GET", OWNER_SETTINGS_PATH, token, null))
+        val encoded = response.getString("content").replace("\n", "")
+        val document = JSONObject(String(Base64.decode(encoded, Base64.DEFAULT), Charsets.UTF_8))
+        document.put("settings", JSONObject(settings.toString()))
+        document.put("updatedAt", java.time.Instant.now().toString())
+        val body = JSONObject()
+            .put("message", "Update private Ark owner settings from Owner App")
+            .put("content", Base64.encodeToString((document.toString(2) + "\n").toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
+            .put("sha", response.getString("sha"))
+            .put("branch", "main")
+        request("PUT", OWNER_SETTINGS_PATH, token, body.toString())
+    }
+
     fun updateStatus(token: String, id: String, status: String) {
         require(status in setOf("new", "confirmed", "completed", "cancelled", "no_show")) {
             "Unsupported appointment status."
@@ -119,5 +139,6 @@ internal class GitHubPrivateDataRepository {
     private companion object {
         const val API_ROOT = "https://api.github.com/repos/The-Ark-Spa/the-ark-spa-private-data"
         const val APPOINTMENTS_PATH = "data/appointments.json"
+        const val OWNER_SETTINGS_PATH = "data/owner-private-settings.json"
     }
 }
