@@ -32,6 +32,14 @@ This is local device/app access protection. It does not yet prove owner identity
 
 If the app's local device-binding record becomes invalid, access fails closed. Since no business data is stored in this app yet, reinstalling the app allows the owner to enroll the installation again. Do not clear app data as a routine troubleshooting step.
 
+## Current owner-app implementation notes
+
+- Rates & Pricing stores a permanent `defaultRate` separately from a temporary `manualRate`; disabling the override restores the saved default baseline.
+- Opening and closing times are editable in Website Management and are rendered on the public Home and Services pages through the shared site-content data.
+- Booking destinations start with WhatsApp available while Website Appointment and App Booking are held OFF in the app until the owner enables them.
+- Connectivity checks perform real HTTP requests to the public site and Web Admin, and verify GitHub reads from both the public website-data repository and private appointment repository.
+- The public website is static GitHub Pages. Direct customer-to-private-inbox submission is intentionally not represented as working until a secure server-side receiver is authorized; no private GitHub token is exposed to website visitors.
+
 ## Build
 Open this directory in Android Studio, install Android SDK Platform 35 and JDK 17, then run the `app` configuration. For a local debug APK:
 
