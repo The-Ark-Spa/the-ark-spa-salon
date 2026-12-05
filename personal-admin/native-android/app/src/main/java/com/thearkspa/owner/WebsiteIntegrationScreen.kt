@@ -90,6 +90,10 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
             try {
                 val snapshot = withContext(Dispatchers.IO) { repository.read(credential) }
                 val normalized = JSONObject(snapshot.content)
+                val hours = normalized.optJSONObject("hours") ?: JSONObject()
+                if (hours.optString("open").isBlank()) hours.put("open", "11:00 AM")
+                if (hours.optString("close").isBlank()) hours.put("close", "9:00 PM")
+                normalized.put("hours", hours)
                 val services = normalized.optJSONArray("menu") ?: JSONArray()
                 for (i in 0 until services.length()) {
                     val service = services.optJSONObject(i) ?: continue
