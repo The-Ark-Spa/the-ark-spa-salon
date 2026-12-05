@@ -175,7 +175,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
         } else {
             if (selectedSection == null) {
                 Text("WEBSITE MANAGEMENT", color = IntegrationGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text("Choose one section to edit", color = IntegrationCream, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                Text("Choose one section to edit", color = Color(0xFF073F2D), fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
                 val modules = listOf(
                     "rates" to ("Rates & Services" to "Edit service rates and durations"),
                     "offers" to ("Offers & Discounts" to "Create and manage promotions"),
