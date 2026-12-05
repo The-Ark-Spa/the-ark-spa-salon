@@ -212,7 +212,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 }
             }
 
-            if (selectedSection == "rates") ArkEditorCard("RATES & PRICING", "Existing website catalogue grouped by its current categories. Only the hosted Rate and Duration fields are editable; service names and descriptions remain unchanged.") {
+            if (selectedSection == "rates") ArkEditorCard("RATES & PRICING", "Permanent Default Rate and temporary Manual override are separate. Switching back to Default restores the currently saved permanent rate.") {
                 val groupedServices = (0 until menu.length()).mapNotNull { index ->
                     menu.optJSONObject(index)?.let { index to it }
                 }.groupBy { it.second.optString("category", "Other").ifBlank { "Other" } }
@@ -220,6 +220,9 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 groupedServices.forEach { (category, services) ->
                     Text(category.uppercase(), color = IntegrationGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     services.forEach { (index, item) ->
+                        val permanentRate = item.optString("defaultRate").ifBlank { item.optString("rate") }
+                        val manualRate = item.optString("manualRate")
+                        val rateMode = item.optString("rateMode", "Default")
                         Card(
                             colors = CardDefaults.cardColors(containerColor = Color(0xFFF7F0E2)),
                             shape = MaterialTheme.shapes.medium,
@@ -230,10 +233,41 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                                 verticalArrangement = Arrangement.spacedBy(7.dp)
                             ) {
                                 Text(item.optString("name"), color = Color(0xFF073F2D), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                Text("CURRENT MODE: " + rateMode.uppercase(), color = IntegrationGold, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                                 Text(item.optString("description"), color = IntegrationMuted, fontSize = 10.sp, lineHeight = 15.sp)
-                                ArkEditorField("RATE", item.optString("rate"), { value ->
-                                    edit { it.optJSONArray("menu")?.optJSONObject(index)?.put("rate", value.trim()) }
+                                ArkEditorField("PERMANENT DEFAULT RATE (₹)", permanentRate, { value ->
+                                    edit { data ->
+                                        val service = data.optJSONArray("menu")?.optJSONObject(index) ?: return@edit
+                                        savePermanentDefault(service, value.trim())
+                                    }
                                 })
+                                ArkEditorField("TEMPORARY MANUAL RATE (₹)", manualRate, { value ->
+                                    edit { data ->
+                                        val service = data.optJSONArray("menu")?.optJSONObject(index) ?: return@edit
+                                        saveManualRate(service, value.trim())
+                                    }
+                                })
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(
+                                        onClick = {
+                                            edit { data ->
+                                                val service = data.optJSONArray("menu")?.optJSONObject(index) ?: return@edit
+                                                setRateMode(service, manual = false)
+                                            }
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0D5A41), contentColor = Color(0xFFFFFDF7))
+                                    ) { Text("Default", fontSize = 11.sp) }
+                                    Button(
+                                        onClick = {
+                                            if (manualRate.isNotBlank()) edit { data ->
+                                                val service = data.optJSONArray("menu")?.optJSONObject(index) ?: return@edit
+                                                setRateMode(service, manual = true)
+                                            }
+                                        },
+                                        enabled = manualRate.isNotBlank(),
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0D5A41), contentColor = Color(0xFFFFFDF7))
+                                    ) { Text("Manual", fontSize = 11.sp) }
+                                }
                                 ArkEditorField("DURATION", item.optString("duration"), { value ->
                                     edit { it.optJSONArray("menu")?.optJSONObject(index)?.put("duration", value.trim()) }
                                 })
