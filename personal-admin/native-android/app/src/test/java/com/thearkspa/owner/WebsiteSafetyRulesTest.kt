@@ -184,8 +184,38 @@ class WebsiteSafetyRulesTest {
         val backup = WebsiteSafetyRules.createBackupDocument(source, "2026-12-03T12:00:00Z", "abc123")
         val restored = WebsiteSafetyRules.parseBackupDocument(JSONObject(backup.toString()))
         assertEquals(source.toString(), restored.toString())
-        assertEquals(1, backup.getInt("schemaVersion"))
+        assertEquals(WebsiteSafetyRules.BACKUP_SCHEMA_VERSION, backup.getInt("schemaVersion"))
         assertEquals(WebsiteSafetyRules.REPOSITORY, backup.getString("repository"))
+    }
+
+    @Test
+    fun backupRoundTripIncludesPrivateAppointmentInbox() {
+        val website = validWebsite()
+        val privateData = JSONObject()
+            .put("schemaVersion", 1)
+            .put("appointments", JSONArray().put(JSONObject().put("id", "appt-1").put("status", "new")))
+        val backup = WebsiteSafetyRules.createBackupDocument(
+            website, "2026-12-05T09:00:00Z", "public-sha", privateData, "private-sha"
+        )
+        val parsedWebsite = WebsiteSafetyRules.parseBackupDocument(JSONObject(backup.toString()))
+        val parsedPrivate = WebsiteSafetyRules.parsePrivateAppointmentsBackup(JSONObject(backup.toString()))
+        assertEquals(website.toString(), parsedWebsite.toString())
+        assertEquals(privateData.toString(), parsedPrivate.toString())
+        assertEquals("The-Ark-Spa/the-ark-spa-private-data", backup.getString("privateRepository"))
+    }
+
+    @Test
+    fun acceptsLegacyWebsiteOnlyBackupWithoutPrivateInbox() {
+        val backup = WebsiteSafetyRules.createBackupDocument(validWebsite(), "2026-12-05T09:00:00Z", "public-sha")
+        backup.put("schemaVersion", 1)
+        assertTrue(WebsiteSafetyRules.parseBackupDocument(backup) is JSONObject)
+        assertEquals(null, WebsiteSafetyRules.parsePrivateAppointmentsBackup(backup))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsPrivateAppointmentWithoutId() {
+        val privateData = JSONObject().put("appointments", JSONArray().put(JSONObject().put("status", "new")))
+        WebsiteSafetyRules.createBackupDocument(validWebsite(), "2026-12-05T09:00:00Z", "public-sha", privateData, "private-sha")
     }
 
     @Test(expected = IllegalArgumentException::class)
@@ -198,7 +228,7 @@ class WebsiteSafetyRulesTest {
     @Test(expected = IllegalArgumentException::class)
     fun rejectsUnsupportedBackupVersion() {
         val backup = WebsiteSafetyRules.createBackupDocument(validWebsite(), "2026-12-03T12:00:00Z", "abc123")
-        backup.put("schemaVersion", 2)
+        backup.put("schemaVersion", 3)
         WebsiteSafetyRules.parseBackupDocument(backup)
     }
 
