@@ -12,6 +12,8 @@ on:
   pull_request:
     paths:
       - personal-admin/native-android/**
+      - app.js
+      - admin.html
       - .github/workflows/personal-admin-android.yml
   workflow_dispatch:
 
