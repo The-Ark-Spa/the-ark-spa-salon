@@ -382,6 +382,10 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                     colors = ButtonDefaults.buttonColors(containerColor = IntegrationGold, contentColor = Color(0xFF17251D))) {
                     Text("Review & publish website")
                 }
+                TextButton(onClick = { load() }, enabled = connected && !dirty && !busy) {
+                    Text("Refresh latest data from GitHub", color = IntegrationGold)
+                }
+                Text("Refresh is disabled while draft edits are pending, so a reload cannot silently discard your changes.", color = IntegrationMuted, fontSize = 10.sp)
                 Text("Website HTML, CSS, JavaScript, Web Admin, appointment settings and other files are not written by this app.", color = IntegrationMuted, fontSize = 10.sp)
             }
         }
