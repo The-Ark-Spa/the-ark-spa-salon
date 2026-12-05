@@ -23,6 +23,8 @@ on:
       - appointment.html
       - booking-contract.js
       - booking-contract.test.js
+      - private-data-contract.js
+      - private-data-contract.test.js
       - .github/workflows/personal-admin-android.yml
   workflow_dispatch:
 
