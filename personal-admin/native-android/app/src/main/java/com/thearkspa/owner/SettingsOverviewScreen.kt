@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -154,7 +155,6 @@ internal fun SettingsOverviewScreen() {
                 privateSettingsJson = latest.document.optJSONObject("settings")?.toString(2) ?: "{}"
                 privateSettingsSha = latest.sha
                 privateSettingsStatus = "Saved to private repository · commit " + commit.take(10)
-                refreshSummary()
             } catch (e: Exception) {
                 privateSettingsStatus = e.message ?: "Private settings save failed."
             } finally { checking = false }
