@@ -249,35 +249,38 @@ private fun OwnerLockScreen(
     onAuthenticate: () -> Unit,
     onOpenSecuritySettings: () -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFFFBF6E9), Color(0xFFFFFDF7), Color(0xFFF4EBD8))
+    Box(modifier = Modifier.fillMaxSize()) {
+        AsyncImage(
+            model = ArkBuddhaHeroUrl,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color(0xD905241B),
+                            Color(0xE60A3326),
+                            Color(0xF20A2D22)
+                        )
+                    )
                 )
-            )
-            .padding(26.dp),
-        contentAlignment = Alignment.Center
-    ) {
+                .padding(26.dp),
+            contentAlignment = Alignment.Center
+        ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Surface(
-                shape = RoundedCornerShape(25.dp),
-                color = ArkCream,
-                modifier = Modifier.size(76.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    AsyncImage(
-                        model = ArkLogoUrl,
-                        contentDescription = "The Ark Spa logo",
-                        modifier = Modifier.padding(7.dp).fillMaxSize(),
-                        contentScale = ContentScale.Fit
-                    )
-                }
-            }
+            AsyncImage(
+                model = ArkLogoUrl,
+                contentDescription = "The Ark Spa logo",
+                modifier = Modifier.size(104.dp),
+                contentScale = ContentScale.Fit
+            )
             Spacer(Modifier.height(22.dp))
             Text(
                 "THE ARK SPA & SALON",
@@ -332,8 +335,8 @@ private fun OwnerLockScreen(
                 onClick = onAuthenticate,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = ArkGold,
-                    contentColor = Color(0xFF17251D)
+                    containerColor = ArkLightGold,
+                    contentColor = Color(0xFF173B30)
                 )
             ) {
                 Text(
@@ -351,6 +354,7 @@ private fun OwnerLockScreen(
                 fontSize = 9.sp,
                 letterSpacing = 1.2.sp
             )
+        }
         }
     }
 }
