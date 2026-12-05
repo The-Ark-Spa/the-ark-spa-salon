@@ -182,7 +182,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                     "gallery" to ("Gallery" to "Manage website gallery image paths"),
                     "hero" to ("Hero Image & Layout" to "Adjust the Buddha hero image and responsive positioning"),
                     "brand" to ("Logo & Brand Identity" to "Edit logo reference, business name and tagline"),
-                    "contact" to ("Contact, Social & Footer" to "Update contact details, social links and footer text")
+                    "contact" to ("Contact & Social" to "Update phone, WhatsApp, address and social links")
                 )
                 modules.forEach { (key, details) ->
                     Card(
@@ -237,45 +237,64 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 }
             }
 
-            if (selectedSection == "offers") ArkEditorCard("2 · OFFERS & DISCOUNTS", "Existing website offer types, scopes and activation behaviour are preserved.") {
+            if (selectedSection == "offers") ArkEditorCard("OFFERS & DISCOUNTS", "Discount and Special Offer are independent. Saving edits keeps the current live state; Apply and Deactivate control visibility.") {
                 for (i in 0 until offers.length()) {
                     val offer = offers.optJSONObject(i) ?: continue
                     val type = offer.optString("type")
-                    Text(if (type == "percentage") "PERCENTAGE DISCOUNT" else "SPECIAL OFFER", color = IntegrationGold, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-                    ArkEditorField("TITLE", offer.optString("title"), { v -> edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("title", v) } })
-                    ArkEditorField("DESCRIPTION", offer.optString("description"), { v -> edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("description", v) } }, true)
+                    Text(if (type == "percentage") "DISCOUNT" else "SPECIAL OFFER", color = IntegrationGold, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                     if (type == "percentage") {
-                        ArkEditorField("PERCENT (1–100)", offer.optString("percent", "10"), { v -> edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("percent", v.toIntOrNull()?.coerceIn(1,100) ?: 10) } })
+                        ArkEditorField("DISCOUNT PERCENTAGE (1–100)", offer.optString("percent", "10"), { v ->
+                            edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("percent", v.toIntOrNull()?.coerceIn(1,100) ?: 10) }
+                        })
                     } else {
+                        ArkEditorField("OFFER NAME", offer.optString("title"), { v -> edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("title", v) } })
                         ArkEditorField("PRICE (₹)", offer.optString("rate"), { v -> edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("rate", v.toDoubleOrNull() ?: 0.0) } })
-                        ArkEditorField("DURATION", offer.optString("duration"), { v -> edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("duration", v) } })
+                        val durations = listOf("45 Minutes", "60 Minutes", "90 Minutes", "120 Minutes")
+                        var duration by remember(offer.optString("duration")) { mutableStateOf(offer.optString("duration", "60 Minutes")) }
+                        Text("DURATION", color = IntegrationGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            durations.forEach { option ->
+                                FilterChip(selected = duration == option, onClick = {
+                                    duration = option
+                                    edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("duration", option) }
+                                }, label = { Text(option) })
+                            }
+                        }
                     }
-                    ArkEditorField("SCOPE (all / category / services)", offer.optString("scopeType", "all"), { v ->
-                        val safe = if (v in listOf("all", "category", "services")) v else "all"
-                        edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("scopeType", safe) }
-                    })
-                    ArkEditorField("CATEGORY", offer.optString("category"), { v -> edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("category", v) } })
-                    val names = offer.optJSONArray("serviceNames") ?: JSONArray()
-                    ArkEditorField("SERVICE NAMES (comma-separated)", (0 until names.length()).joinToString(", ") { names.optString(it) }, { v ->
-                        val a = JSONArray()
-                        v.split(",").map { it.trim() }.filter { it.isNotBlank() }.forEach { a.put(it) }
-                        edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("serviceNames", a) }
-                    })
-                    Row {
-                        Text("Active on website", color = IntegrationCream, fontSize = 11.sp)
-                        Spacer(Modifier.weight(1f))
-                        Switch(checked = offer.optBoolean("active"), onCheckedChange = { v -> edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("active", v) } })
+                    val scopeValue = offer.optString("scopeType", "all")
+                    Text("APPLIES TO", color = IntegrationGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("all" to "All", "category" to "Category", "services" to "Selected services").forEach { (value, label) ->
+                            FilterChip(selected = scopeValue == value, onClick = {
+                                edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("scopeType", value) }
+                            }, label = { Text(label) })
+                        }
                     }
-                    TextButton(onClick = { edit { d ->
-                        val a = d.optJSONArray("offers") ?: JSONArray()
-                        val b = JSONArray()
-                        for (n in 0 until a.length()) if (n != i) b.put(a.get(n))
-                        d.put("offers", b)
-                    } }) { Text("Remove offer", color = Color(0xFFFFA7A7)) }
+                    if (scopeValue == "category" || scopeValue == "services") {
+                        val names = offer.optJSONArray("serviceNames") ?: JSONArray()
+                        ArkEditorField("CATEGORY", offer.optString("category"), { v -> edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("category", v) } })
+                        ArkEditorField("SELECTED SERVICE NAMES (comma-separated)", (0 until names.length()).joinToString(", ") { names.optString(it) }, { v ->
+                            val arr = JSONArray()
+                            v.split(",").map { it.trim() }.filter { it.isNotBlank() }.forEach { arr.put(it) }
+                            edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("serviceNames", arr) }
+                        })
+                    }
+                    Text(if (offer.optBoolean("active")) "LIVE ON WEBSITE" else "SAVED · NOT ACTIVE", color = if (offer.optBoolean("active")) Color(0xFF26734D) else IntegrationMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("active", true) } }) { Text("Apply") }
+                        OutlinedButton(onClick = { edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("active", false) } }) { Text("Deactivate") }
+                        TextButton(onClick = { edit { d ->
+                            val arr = d.optJSONArray("offers") ?: JSONArray()
+                            val next = JSONArray()
+                            for (n in 0 until arr.length()) if (n != i) next.put(arr.get(n))
+                            d.put("offers", next)
+                        } }) { Text("Remove", color = Color(0xFFB24A3B)) }
+                    }
+                    Divider(color = IntegrationBorder)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { addOffer("percentage") }) { Text("Add discount") }
-                    Button(onClick = { addOffer("special") }) { Text("Add special") }
+                    Button(onClick = { addOffer("special") }) { Text("Add special offer") }
                 }
             }
 
@@ -356,13 +375,13 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 }
             }
 
-            if (selectedSection == "brand") ArkEditorCard("5 · LOGO & BRAND IDENTITY", "Edit the existing logo asset reference and the brand text used by the live website. Uploading binary files directly from the app is not available in this GitHub-only workflow.") {
-                ArkEditorField("LOGO PATH / URL", brand.optString("logoUrl"), { setChild("brand", "logoUrl", it) })
-                ArkEditorField("BUSINESS NAME", brand.optString("name"), { setChild("brand", "name", it) })
-                ArkEditorField("TAGLINE", brand.optString("tagline"), { setChild("brand", "tagline", it) })
+            if (selectedSection == "brand") ArkEditorCard("LOGO", "Persistent image upload is locked in the hosted Web Admin; the available control is remove custom logo and restore the default.") {
+                Text("Current logo reference", color = IntegrationMuted, fontSize = 11.sp)
+                Text(brand.optString("logoUrl").ifBlank { "Permanent default Ark logo" }, color = Color(0xFF073F2D), fontSize = 12.sp)
+                OutlinedButton(onClick = { setChild("brand", "logoUrl", "") }) { Text("Remove custom logo / Restore default") }
             }
 
-            if (selectedSection == "contact") ArkEditorCard("6 · CONTACT, SOCIAL & FOOTER", "Updates the matching fields consumed by the existing public website.") {
+            if (selectedSection == "contact") ArkEditorCard("CONTACT & SOCIAL", "Updates the existing hosted phone, WhatsApp, address and social-link fields.") {
                 ArkEditorField("PHONE (10 DIGITS)", data.optString("phone"), { setTop("phone", it.filter(Char::isDigit).take(10)) })
                 ArkEditorField("WHATSAPP (10 DIGITS)", data.optString("whatsapp"), { setTop("whatsapp", it.filter(Char::isDigit).take(10)) })
                 ArkEditorField("ADDRESS", data.optString("address"), { setTop("address", it) }, true)
