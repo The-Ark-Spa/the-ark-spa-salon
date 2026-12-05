@@ -68,7 +68,7 @@ Create a fine-grained personal access token in GitHub, restrict repository acces
 
 This is a direct GitHub integration; it adds no Cloudflare, Supabase, Worker, database, or separate server. The GitHub token grants the app the repository permissions configured for that token. Keep it private and use a narrowly scoped, expiring token.
 
-The app does not write to website HTML, CSS, JavaScript, the existing Web Admin, booking configuration, or any other repository file through this integration screen. The native editor is an advanced JSON editor; structured owner-friendly management controls are part of Step 7.
+The app does not write to website HTML, CSS, JavaScript, the existing Web Admin, booking configuration, or any other repository file through this integration screen. The app uses structured owner-friendly management controls. The launcher uses The Ark Spa's branded icon.
 
 ### Verification boundary
 GitHub API operations are implemented, but a real owner token must be configured on the owner's phone to verify authenticated read and publish end-to-end. Automated Android CI verifies compilation, lint, unit tests and APK generation; it cannot prove the owner's GitHub credential works.
@@ -77,7 +77,7 @@ GitHub API operations are implemented, but a real owner token must be configured
 ## Step 7 — Management modules
 
 The Manage tab now provides structured editors backed by the live repository JSON:
-- **Rates & services:** edits rates and durations for the existing catalogue. Names, categories and descriptions are deliberately read-only because the existing public site's normalization maps only the known catalogue and rate/duration values.
+- **Rates & pricing:** the only place with Default/Manual controls. The permanent Default Rate is independently editable; a Manual Rate is a temporary override; switching back to Default restores the saved permanent rate. Duration remains editable. Names, categories and descriptions stay read-only.
 - **Offers:** create, edit, activate/deactivate and remove the existing `percentage` and `special` offer types using the website's current `scopeType`, `category`, `serviceNames`, `percent`, `rate` and `duration` fields.
 - **Gallery:** update the published gallery URL/path list and its matching `galleryDefaults` / `galleryLibrary.defaults` values.
 - **Hero & brand:** update the logo reference, hero image reference and desktop/mobile crop positions and zoom.
@@ -178,4 +178,4 @@ The owner app and browser Web Admin now use the same private repository for owne
 
 ### Verification boundary
 
-The code path is implemented in the integration branch, but is not marked verified until the latest CI run passes and an owner-authorized token successfully exercises real reads/writes in both repositories. The final real-device acceptance test remains deferred until the full roadmap is complete.
+The code path is implemented in the integration branch. Automated CI verifies compilation, lint, unit tests and APK generation; an owner-authorized token must still complete the real phone acceptance test for live repository reads/writes. The final real-device acceptance test remains deferred until the full roadmap is complete.
