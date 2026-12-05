@@ -1,6 +1,7 @@
 (function(){
   const DEFAULT={
     phone:'9584885121', whatsapp:'9584885121', address:'Shop no. 30, 2nd Floor, Malhar Mall, Vijay Nagar, Indore',
+    businessHours:{days:'Daily',openingTime:'11:00 AM',closingTime:'9:00 PM'},
     bookingMode:'whatsapp', bookingEnabled:true, whatsappBookingEnabled:true, websiteBookingEnabled:false, websiteAppointmentsEnabled:false, appBookingEnabled:false,
     brand:{name:'The Ark Spa & Salon',tagline:'Reducing Stress · Increasing Relaxation',logoUrl:'assets/ark-logo-reference.png',heroImage:'assets/file_00000000ea10820ebfc1debc0d55e022.png?v=hero-exact-20260924-3'},
     hero:{imageUrl:'',customImage:false,desktop:{x:50,y:50,zoom:100,fit:'default'},mobile:{x:72,y:50,zoom:100,fit:'default'},elements:{welcome:{desktop:{x:0,y:0},mobile:{x:0,y:0}},title:{desktop:{x:0,y:0},mobile:{x:0,y:0}},tagline:{desktop:{x:0,y:0},mobile:{x:0,y:0}},desc:{desktop:{x:0,y:0},mobile:{x:0,y:0}},buttons:{desktop:{x:0,y:0},mobile:{x:0,y:155}}}},
@@ -92,6 +93,7 @@
       ...DEFAULT,...saved,
       phone:/^\d{10}$/.test(String(saved.phone||''))?String(saved.phone):DEFAULT.phone, whatsapp:/^\d{10}$/.test(String(saved.whatsapp||''))?String(saved.whatsapp):(/^\d{10}$/.test(String(saved.phone||''))?String(saved.phone):DEFAULT.whatsapp),
       address:saved.address||DEFAULT.address,
+      businessHours:{...DEFAULT.businessHours,...(saved.businessHours&&typeof saved.businessHours==='object'?saved.businessHours:{})},
       bookingMode, bookingEnabled:whatsappBookingEnabled||websiteAppointmentsEnabled||appBookingEnabled, whatsappBookingEnabled, websiteBookingEnabled:websiteAppointmentsEnabled, websiteAppointmentsEnabled, appBookingEnabled,
       brand:{...DEFAULT.brand,logoUrl:customLogo||DEFAULT.brand.logoUrl},
       hero:(()=>{const h=saved.hero&&typeof saved.hero==='object'?saved.hero:{};const d=h.desktop&&typeof h.desktop==='object'?h.desktop:{};const m=h.mobile&&typeof h.mobile==='object'?h.mobile:{};const e=h.elements&&typeof h.elements==='object'?h.elements:{};const base=JSON.parse(JSON.stringify(DEFAULT.hero));const pick=(src,key,fallback)=>Number.isFinite(Number(src&&src[key]))?Number(src[key]):fallback;const el={};Object.keys(base.elements).forEach(k=>{el[k]={desktop:{x:pick(e[k]&&e[k].desktop,'x',base.elements[k].desktop.x),y:pick(e[k]&&e[k].desktop,'y',base.elements[k].desktop.y),scale:Math.max(.55,Math.min(1.8,pick(e[k]&&e[k].desktop,'scale',1)))},mobile:{x:pick(e[k]&&e[k].mobile,'x',base.elements[k].mobile.x),y:pick(e[k]&&e[k].mobile,'y',base.elements[k].mobile.y),scale:Math.max(.55,Math.min(1.8,pick(e[k]&&e[k].mobile,'scale',1)))}}});return {imageUrl:String(h.imageUrl||''),customImage:!!h.customImage,desktop:{x:pick(d,'x',base.desktop.x),y:pick(d,'y',base.desktop.y),zoom:Math.max(100,Math.min(180,pick(d,'zoom',base.desktop.zoom))),fit:h.customImage?'cover':'default'},mobile:{x:pick(m,'x',base.mobile.x),y:pick(m,'y',base.mobile.y),zoom:Math.max(100,Math.min(180,pick(m,'zoom',base.mobile.zoom))),fit:h.customImage?'cover':'default'},elements:el};})(),
@@ -120,6 +122,7 @@
     if(!data.brand||typeof data.brand!=='object'||Array.isArray(data.brand))throw new Error('Website brand must be an object.');
     if(!data.hero||typeof data.hero!=='object'||Array.isArray(data.hero))throw new Error('Website hero must be an object.');
     if(!String(data.bookingMode||'').trim())throw new Error('Website booking mode is missing.');
+    if(data.businessHours!==undefined){const h=data.businessHours;if(!h||typeof h!=='object'||Array.isArray(h)||!String(h.days||'').trim()||!String(h.openingTime||'').trim()||!String(h.closingTime||'').trim())throw new Error('Business opening hours are incomplete.');}
     data.menu.forEach((service,index)=>{if(!service||typeof service!=='object'||Array.isArray(service))throw new Error('Menu entry '+(index+1)+' must be a service object.');if(!String(service.name||'').trim())throw new Error('Menu service name is missing.');if(!String(service.category||'').trim())throw new Error('Menu service category is missing.')});
     data.gallery.forEach((image,index)=>{if(typeof image!=='string'||!image.trim())throw new Error('Gallery entry '+(index+1)+' must be a non-empty image path or URL.')});
     ['phone','whatsapp'].forEach(key=>{if(!/^[0-9]{10}$/.test(String(data[key]||'')))throw new Error('Website '+key+' number must contain exactly 10 digits.')});
@@ -368,6 +371,9 @@
     try{renderHero();}catch(e){console.warn('Hero refresh skipped:',e)}
     document.querySelectorAll('[data-phone]').forEach(e=>e.textContent=arkData.phone);
     document.querySelectorAll('[data-address]').forEach(e=>e.textContent=arkData.address);
+    const hours=arkData.businessHours||DEFAULT.businessHours;
+    document.querySelectorAll('[data-opening-days]').forEach(e=>e.textContent=hours.days||DEFAULT.businessHours.days);
+    document.querySelectorAll('[data-opening-hours]').forEach(e=>e.textContent=(hours.openingTime||DEFAULT.businessHours.openingTime)+' – '+(hours.closingTime||DEFAULT.businessHours.closingTime));
     document.querySelectorAll('[data-footer-about]').forEach(e=>e.textContent=arkData.footer.about);
     document.querySelectorAll('[data-socials]').forEach(renderSocials);
     document.querySelectorAll('[data-call]').forEach(a=>a.onclick=e=>{e.preventDefault();callArk()});
