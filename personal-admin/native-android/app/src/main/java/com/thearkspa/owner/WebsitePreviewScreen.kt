@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -77,13 +78,13 @@ private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
 """
 
 @Composable
-fun WebsitePreviewScreen() {
+fun WebsitePreviewScreen(onBack: (() -> Unit)? = null) {
     val webViewState = remember { mutableStateOf<WebView?>(null) }
     val isLoading = remember { mutableStateOf(false) }
     val pageMessage = remember { mutableStateOf("Live website") }
 
-    BackHandler(enabled = webViewState.value?.canGoBack() == true) {
-        webViewState.value?.goBack()
+    BackHandler(enabled = webViewState.value?.canGoBack() == true || onBack != null) {
+        if (webViewState.value?.canGoBack() == true) webViewState.value?.goBack() else onBack?.invoke()
     }
 
     Column(
@@ -98,6 +99,11 @@ fun WebsitePreviewScreen() {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
+            if (onBack != null) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.Rounded.ArrowBack, contentDescription = "Back to Owner Control Centre", tint = Color(0xFF073F2D))
+                }
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     "LIVE WEBSITE",
