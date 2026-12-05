@@ -10,6 +10,12 @@
   const FORMAT = "the-ark-spa-booking-intake";
   const SCHEMA_VERSION = 1;
 
+  function validDate(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ""))) return false;
+    const parsed = new Date(String(value) + "T00:00:00Z");
+    return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+  }
+
   function validateIntake(payload) {
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
       throw new Error("Booking intake must be an object.");
@@ -17,8 +23,8 @@
     if (payload.format !== FORMAT || payload.schemaVersion !== SCHEMA_VERSION) {
       throw new Error("Unsupported booking intake format or schema version.");
     }
-    if (!String(payload.id || "").trim() || !String(payload.createdAt || "").trim()) {
-      throw new Error("Booking intake is missing its ID or creation timestamp.");
+    if (!String(payload.id || "").trim() || !Number.isFinite(Date.parse(payload.createdAt))) {
+      throw new Error("Booking intake is missing a valid ID or creation timestamp.");
     }
     if (!["website", "app"].includes(payload.source)) {
       throw new Error("Unsupported booking source.");
@@ -29,8 +35,8 @@
     if (!/^[6-9][0-9]{9}$/.test(String(payload.customer.phone || ""))) {
       throw new Error("Booking customer phone is invalid.");
     }
-    if (!payload.requestedSlot || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(payload.requestedSlot.date || "")) ||
-        !/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(String(payload.requestedSlot.time || ""))) {
+    if (!payload.requestedSlot || !validDate(payload.requestedSlot.date) ||
+        !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(payload.requestedSlot.time || ""))) {
       throw new Error("Booking date or time is invalid.");
     }
     if (!Array.isArray(payload.selections) || payload.selections.length < 1 || payload.selections.length > 4) {
@@ -40,8 +46,11 @@
       if (!selection || !String(selection.service || "").trim() || !String(selection.duration || "").trim()) {
         throw new Error("Booking selection " + (index + 1) + " is incomplete.");
       }
+      if (selection.quotedPrice != null && (!Number.isFinite(Number(selection.quotedPrice)) || Number(selection.quotedPrice) < 0)) {
+        throw new Error("Booking selection " + (index + 1) + " has an invalid quoted price.");
+      }
     });
-    if (!payload.destinations || typeof payload.destinations !== "object" ||
+    if (!payload.destinations || typeof payload.destinations !== "object" || Array.isArray(payload.destinations) ||
         typeof payload.destinations.website !== "boolean" || typeof payload.destinations.app !== "boolean" ||
         typeof payload.destinations.whatsapp !== "boolean") {
       throw new Error("Booking destinations are invalid.");
