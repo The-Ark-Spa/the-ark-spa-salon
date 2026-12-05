@@ -243,14 +243,23 @@
   };
   window.toggleMobileNav=function(){document.getElementById('mobileDrawer')?.classList.toggle('show')};
   window.closeMobileNav=function(){document.getElementById('mobileDrawer')?.classList.remove('show')};
+  window.openBookingFormModal=function(){
+    const m=document.createElement('div');
+    m.className='modal show';
+    m.innerHTML=`<div class="modal-box booking-form-modal" role="dialog" aria-modal="true" aria-label="Book Your Appointment"><div class="booking-modal-head"><h3>Book Your Appointment</h3><button class="booking-modal-close" type="button" aria-label="Close appointment form">×</button></div><iframe src="appointment.html?popup=1" title="Appointment booking form"></iframe></div>`;
+    const close=()=>m.remove();
+    m.querySelector('.booking-modal-close').onclick=close;
+    m.addEventListener('click',e=>{if(e.target===m)close()});
+    document.body.appendChild(m);
+  };
   window.openBookingChooser=function(){
     const whatsappEnabled=arkData.whatsappBookingEnabled!==false;
     const formEnabled=arkData.websiteAppointmentsEnabled===true||arkData.appBookingEnabled===true;
     if(!whatsappEnabled&&!formEnabled){alert('Online booking is currently unavailable. Please call The Ark Spa & Salon.');return;}
     if(whatsappEnabled&&!formEnabled){wa(window.WA_BOOKING_MESSAGE);return;}
-    if(formEnabled&&!whatsappEnabled){location.href='appointment.html';return;}
+    if(formEnabled&&!whatsappEnabled){window.openBookingFormModal();return;}
     const m=document.createElement('div');m.className='modal show';m.innerHTML=`<div class="modal-box booking-choice"><button class="close">×</button><div class="choice-logo"><img src="${escapeAttr(arkData.brand.logoUrl||DEFAULT.brand.logoUrl)}" alt="The Ark logo"></div><h3>Book Your Appointment</h3><p>Choose how you would like to book.</p><div class="choice-grid"><button class="choice-card" data-choice="website"><span>📅</span><b>Website Appointment</b></button><button class="choice-card" data-choice="wa"><span>💬</span><b>WhatsApp Appointment</b></button></div></div>`;
-    m.querySelector('.close').onclick=()=>m.remove();m.addEventListener('click',e=>{const c=e.target.closest('[data-choice]');if(!c)return;m.remove();if(c.dataset.choice==='website')location.href='appointment.html';else wa(window.WA_BOOKING_MESSAGE)});document.body.appendChild(m);
+    m.querySelector('.close').onclick=()=>m.remove();m.addEventListener('click',e=>{const c=e.target.closest('[data-choice]');if(!c)return;m.remove();if(c.dataset.choice==='website')window.openBookingFormModal();else wa(window.WA_BOOKING_MESSAGE)});document.body.appendChild(m);
   };
   window.ARK_DEFAULT=DEFAULT;
 })();
