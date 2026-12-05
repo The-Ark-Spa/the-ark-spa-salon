@@ -225,9 +225,49 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                             ) {
                                 Text(item.optString("name"), color = Color(0xFF073F2D), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                                 Text(item.optString("description"), color = IntegrationMuted, fontSize = 10.sp, lineHeight = 15.sp)
-                                ArkEditorField("RATE", item.optString("rate"), { value ->
-                                    edit { it.optJSONArray("menu")?.optJSONObject(index)?.put("rate", value.trim()) }
+                                val baselineRate = item.optString("defaultRate").ifBlank { item.optString("rate") }
+                                val manualRate = item.optString("manualRate")
+                                val manualEnabled = item.optBoolean("manualEnabled", false)
+                                ArkEditorField("PERMANENT DEFAULT RATE", baselineRate, { value ->
+                                    edit {
+                                        val service = it.optJSONArray("menu")?.optJSONObject(index) ?: return@edit
+                                        service.put("defaultRate", value.trim())
+                                        if (!service.optBoolean("manualEnabled", false)) service.put("rate", value.trim())
+                                    }
                                 })
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("MANUAL RATE OVERRIDE", color = IntegrationGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Text("Temporary price only. Turning it off restores the saved Default Rate.", color = IntegrationMuted, fontSize = 10.sp)
+                                    }
+                                    Switch(
+                                        checked = manualEnabled,
+                                        onCheckedChange = { enabled ->
+                                            edit {
+                                                val service = it.optJSONArray("menu")?.optJSONObject(index) ?: return@edit
+                                                val savedDefault = service.optString("defaultRate").ifBlank { service.optString("rate") }
+                                                val savedManual = service.optString("manualRate").ifBlank { savedDefault }
+                                                service.put("manualEnabled", enabled)
+                                                if (enabled) {
+                                                    service.put("manualRate", savedManual)
+                                                    service.put("rate", savedManual)
+                                                } else {
+                                                    service.put("rate", savedDefault)
+                                                }
+                                            }
+                                        }
+                                    )
+                                }
+                                if (manualEnabled) {
+                                    ArkEditorField("TEMPORARY MANUAL RATE", manualRate, { value ->
+                                        edit {
+                                            val service = it.optJSONArray("menu")?.optJSONObject(index) ?: return@edit
+                                            service.put("manualRate", value.trim())
+                                            if (service.optBoolean("manualEnabled", false)) service.put("rate", value.trim())
+                                        }
+                                    })
+                                }
+                                Text("CURRENT WEBSITE RATE: " + item.optString("rate"), color = IntegrationMuted, fontSize = 10.sp)
                                 ArkEditorField("DURATION", item.optString("duration"), { value ->
                                     edit { it.optJSONArray("menu")?.optJSONObject(index)?.put("duration", value.trim()) }
                                 })
