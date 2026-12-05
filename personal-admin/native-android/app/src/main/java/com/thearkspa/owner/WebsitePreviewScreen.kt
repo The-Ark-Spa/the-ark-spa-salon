@@ -78,7 +78,7 @@ private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
 """
 
 @Composable
-fun WebsitePreviewScreen(onBack: (() -> Unit)? = null) {
+fun WebsitePreviewScreen(onBack: (() -> Unit)? = null, showToolbar: Boolean = true) {
     val webViewState = remember { mutableStateOf<WebView?>(null) }
     val isLoading = remember { mutableStateOf(false) }
     val pageMessage = remember { mutableStateOf("Live website") }
@@ -92,64 +92,67 @@ fun WebsitePreviewScreen(onBack: (() -> Unit)? = null) {
             .fillMaxSize()
             .background(Color(0xFFFBF6E9))
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 10.dp, top = 5.dp, bottom = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            if (onBack != null) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.Rounded.ArrowBack, contentDescription = "Back to Owner Control Centre", tint = Color(0xFF073F2D))
-                }
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    "LIVE WEBSITE",
-                    color = Color(0xFF073F2D),
-                    style = MaterialTheme.typography.labelLarge
-                )
-                Text(
-                    pageMessage.value,
-                    color = Color(0xFF65716B),
-                    fontSize = 10.sp
-                )
-            }
-
-            Surface(
-                shape = CircleShape,
-                color = Color(0xFFECE2CC)
+        if (showToolbar) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 10.dp, top = 5.dp, bottom = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                IconButton(
-                    onClick = {
-                        val webView = webViewState.value
-                        if (webView != null && !isLoading.value) {
-                            pageMessage.value = "Refreshing latest published website…"
-                            webView.reload()
-                        }
-                    },
-                    enabled = webViewState.value != null && !isLoading.value,
-                    modifier = Modifier.size(44.dp)
+                if (onBack != null) {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Rounded.ArrowBack, contentDescription = "Back to Owner Control Centre", tint = Color(0xFF073F2D))
+                    }
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "LIVE WEBSITE",
+                        color = Color(0xFF073F2D),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                    Text(
+                        pageMessage.value,
+                        color = Color(0xFF65716B),
+                        fontSize = 10.sp
+                    )
+                }
+    
+                Surface(
+                    shape = CircleShape,
+                    color = Color(0xFFECE2CC)
                 ) {
-                    if (isLoading.value) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            color = Color(0xFF0D5A41),
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        Icon(
-                            Icons.Rounded.Refresh,
-                            contentDescription = "Refresh live website",
-                            tint = Color(0xFF0D5A41)
-                        )
+                    IconButton(
+                        onClick = {
+                            val webView = webViewState.value
+                            if (webView != null && !isLoading.value) {
+                                pageMessage.value = "Refreshing latest published website…"
+                                webView.reload()
+                            }
+                        },
+                        enabled = webViewState.value != null && !isLoading.value,
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        if (isLoading.value) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                color = Color(0xFF0D5A41),
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Icon(
+                                Icons.Rounded.Refresh,
+                                contentDescription = "Refresh live website",
+                                tint = Color(0xFF0D5A41)
+                            )
+                        }
                     }
                 }
             }
+    
         }
 
-        AndroidView(
+        AndroidView(        AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { context ->
                 WebView(context).apply {
