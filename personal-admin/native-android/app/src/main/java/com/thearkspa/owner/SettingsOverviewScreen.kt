@@ -99,6 +99,7 @@ internal fun SettingsOverviewScreen() {
             try {
                 val snapshot = withContext(Dispatchers.IO) { repository.read(token) }
                 val privateSnapshot = withContext(Dispatchers.IO) { privateRepository.readAppointments(token) }
+                withContext(Dispatchers.IO) { privateRepository.readOwnerSettings(token) }
                 val data = JSONObject(snapshot.content)
                 val menu = data.optJSONArray("menu")
                 val offers = data.optJSONArray("offers")
