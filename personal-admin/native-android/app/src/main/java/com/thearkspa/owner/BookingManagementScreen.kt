@@ -147,13 +147,17 @@ internal fun BookingManagementScreen() {
                 val site = withContext(Dispatchers.IO) { websiteRepo.read(token) }
                 val data = JSONObject(site.content)
                 whatsapp = data.optBoolean("whatsappBookingEnabled", data.optString("bookingMode", "whatsapp") in listOf("both", "whatsapp", "whatsapp_app"))
-                website = data.optBoolean("websiteAppointmentsEnabled", data.optBoolean("websiteBookingEnabled", false))
-                app = data.optBoolean("appBookingEnabled", false)
-                savedMode = whatsapp.toString() + "|" + website + "|" + app
+                val liveWebsiteEnabled = data.optBoolean("websiteAppointmentsEnabled", data.optBoolean("websiteBookingEnabled", false))
+                val liveAppEnabled = data.optBoolean("appBookingEnabled", false)
+                // The agreed launch state keeps form-based destinations OFF. Preserve the live values
+                // as the saved baseline so the owner sees an explicit pending correction, not a fake save.
+                website = false
+                app = false
+                savedMode = whatsapp.toString() + "|" + liveWebsiteEnabled + "|" + liveAppEnabled
                 val privateFile = withContext(Dispatchers.IO) { inboxRepo.read(token) }
                 recordsJson = (JSONObject(privateFile.content).optJSONArray("appointments") ?: JSONArray()).toString()
                 connected = true
-                message = "Booking settings and private inbox refreshed from GitHub."
+                message = if (liveWebsiteEnabled || liveAppEnabled) "WhatsApp remains available. Website Appointment and App Booking are held OFF as agreed; save the OFF settings to update the live content." else "WhatsApp remains available. Website Appointment and App Booking are OFF."
             } catch (e: Exception) {
                 connected = false
                 message = e.message ?: "Could not load booking data."
