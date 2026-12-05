@@ -483,7 +483,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                     colors = ButtonDefaults.buttonColors(containerColor = IntegrationGold, contentColor = Color(0xFF17251D))) {
                     Text("Review & publish website")
                 }
-                Text("Website HTML, CSS, JavaScript, Web Admin, appointment settings and other files are not written by this app.", color = IntegrationMuted, fontSize = 10.sp)
+                Text("This editor publishes the shared website-content JSON only. Booking switches are saved from Booking; private appointment records stay in the private data repository.", color = IntegrationMuted, fontSize = 10.sp)
             }
         }
 
