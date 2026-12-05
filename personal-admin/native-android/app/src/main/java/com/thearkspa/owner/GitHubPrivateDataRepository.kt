@@ -59,6 +59,9 @@ internal class GitHubPrivateDataRepository {
                 require(name.isNotEmpty()) { "Appointment record ${index + 1} has no customer name." }
                 require(phone.matches(Regex("^[0-9+() -]{7,20}$"))) { "Appointment record ${index + 1} has an invalid phone number." }
                 require(item.optString("status", "new") in VALID_STATUSES) { "Appointment record ${index + 1} has an invalid status." }
+                require(date.matches(Regex("^\\d{4}-\\d{2}-\\d{2}$"))) { "Appointment record ${index + 1} has an invalid booking date." }
+                require(time.matches(Regex("^([01]\\d|2[0-3]):[0-5]\\d$"))) { "Appointment record ${index + 1} has an invalid booking time." }
+                require(service.optString("name").isNotBlank()) { "Appointment record ${index + 1} has no service name." }
                 add(PrivateAppointment(
                     id = id,
                     name = name,
