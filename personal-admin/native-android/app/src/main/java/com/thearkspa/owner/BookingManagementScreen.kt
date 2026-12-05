@@ -128,8 +128,7 @@ internal fun BookingManagementScreen() {
             elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
         ) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("CURRENT BOOKING MODE", color = BookingGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Text(bookingMode.uppercase(), color = BookingGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("INDEPENDENT BOOKING CHANNELS", color = BookingGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("WhatsApp booking", color = BookingMuted, fontSize = 12.sp)
                     Text(if (whatsappEnabled) "ON" else "OFF", color = BookingGreen, fontWeight = FontWeight.Bold)
@@ -142,7 +141,21 @@ internal fun BookingManagementScreen() {
                     Text("App booking", color = BookingMuted, fontSize = 12.sp)
                     Text(if (appBookingEnabled) "ON" else "OFF", color = if (appBookingEnabled) BookingGreen else BookingGold, fontWeight = FontWeight.Bold)
                 }
-                Text("These are the three independently saved booking switches. This screen reads their current values without changing them.", color = BookingMuted, fontSize = 11.sp)
+                androidx.compose.material3.Divider(color = Color(0x33C99A3A))
+                Text("RECEIVER READINESS", color = BookingGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("WhatsApp", color = BookingMuted, fontSize = 11.sp)
+                    Text("Customer sends message", color = BookingGreen, fontSize = 11.sp)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Website Appointment", color = BookingMuted, fontSize = 11.sp)
+                    Text("Pending receiver", color = BookingGold, fontSize = 11.sp)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("App Booking", color = BookingMuted, fontSize = 11.sp)
+                    Text("Pending receiver", color = BookingGold, fontSize = 11.sp)
+                }
+                Text("The three saved switches are independent. Website/App intake is only prepared; no booking is stored or delivered until its receiver is connected.", color = BookingMuted, fontSize = 11.sp)
             }
         }
 

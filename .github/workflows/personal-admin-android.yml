@@ -4,16 +4,23 @@ on:
   push:
     branches:
       - main
+      - feature/phase-4-booking-preparation
     paths:
       - personal-admin/native-android/**
       - app.js
       - admin.html
+      - appointment.html
+      - booking-contract.js
+      - booking-contract.test.js
       - .github/workflows/personal-admin-android.yml
   pull_request:
     paths:
       - personal-admin/native-android/**
       - app.js
       - admin.html
+      - appointment.html
+      - booking-contract.js
+      - booking-contract.test.js
       - .github/workflows/personal-admin-android.yml
   workflow_dispatch:
 
@@ -53,6 +60,20 @@ jobs:
           print(f"Extracted {count} inline Admin scripts.")
           PY
           for script in /tmp/ark-admin-inline-*.js; do node --check "$script"; done
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("appointment.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script([^>]*)>(.*?)</script>", html, re.IGNORECASE | re.DOTALL)
+          inline = [source for attrs, source in scripts if "src=" not in attrs.lower() and "application/json" not in attrs.lower()]
+          if not inline:
+              raise SystemExit("No inline appointment form script was extracted.")
+          Path("/tmp/ark-appointment-inline.js").write_text("\n".join(inline), encoding="utf-8")
+          print(f"Extracted {len(inline)} inline appointment script(s).")
+          PY
+          node --check /tmp/ark-appointment-inline.js
+          node --check booking-contract.js
+          node --test booking-contract.test.js
 
       - name: Set up JDK 17
         uses: actions/setup-java@v5
