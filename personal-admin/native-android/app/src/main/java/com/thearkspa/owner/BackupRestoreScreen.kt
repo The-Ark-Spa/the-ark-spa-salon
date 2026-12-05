@@ -179,10 +179,11 @@ internal fun BackupRestoreScreen() {
                 val snapshot = withContext(Dispatchers.IO) { repository.read(token) }
                 val data = JSONObject(snapshot.content)
                 WebsiteSafetyRules.validateWebsiteContent(data)
+                val privateSnapshot = withContext(Dispatchers.IO) { GitHubPrivateDataRepository().readAppointments(token) }
                 remoteSha = snapshot.sha
-                health = "HEALTHY"
+                health = "HEALTHY · BOTH REPOSITORIES"
                 checkedAt = stamp()
-                status = "GitHub API reachable. Live website JSON parsed and required arrays verified."
+                status = "Public website content and private owner appointments both read successfully. Private inbox: " + privateSnapshot.appointments.size + " appointment(s).";
             } catch (e: Exception) {
                 health = "CHECK FAILED"
                 checkedAt = stamp()
@@ -216,14 +217,14 @@ internal fun BackupRestoreScreen() {
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation()
                 )
-                Text("Repository: The-Ark-Spa/the-ark-spa-salon · Permission: Contents Read and write. Token is encrypted using Android Keystore and never uploaded to the repository.", color = BackupMuted, fontSize = 10.sp)
+                Text("Repositories: the-ark-spa-salon AND the-ark-spa-private-data · Permission: Contents Read and write on both. Token is encrypted using Android Keystore and never uploaded to either repository.", color = BackupMuted, fontSize = 10.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {
                         try {
                             vault.save(tokenDraft.trim())
                             tokenDraft = ""
                             hasToken = true
-                            status = "GitHub token encrypted and saved. Manage will load website data automatically."
+                            status = "GitHub token encrypted and saved. The app will use it for website content and private owner data."
                         } catch (e: Exception) { status = e.message ?: "Token save failed." }
                     }, enabled = tokenDraft.isNotBlank() && !busy) { Text("Save connection") }
                     TextButton(onClick = {
@@ -249,7 +250,7 @@ internal fun BackupRestoreScreen() {
                 Text("Last check: $checkedAt", color = BackupMuted, fontSize = 11.sp)
                 Text(if (remoteSha.isBlank()) "Remote content SHA: not loaded" else "Remote content SHA: " + remoteSha.take(12), color = BackupMuted, fontSize = 10.sp)
                 Button(onClick = { checkHealth() }, enabled = !busy) { Text(if (busy) "Checking…" else "Check GitHub & website data") }
-                Text("Checks authenticated GitHub access, reads the live JSON and validates its core data arrays. This is an on-demand check, not an always-on uptime monitor.", color = BackupMuted, fontSize = 10.sp)
+                Text("Checks authenticated read access to the public website data and private appointment inbox. This is an on-demand check, not an always-on uptime monitor.", color = BackupMuted, fontSize = 10.sp)
             }
         }
 
