@@ -88,6 +88,10 @@ internal fun SettingsOverviewScreen() {
     var privateSettingsJson by rememberSaveable { mutableStateOf("{}") }
     var privateSettingsSha by remember { mutableStateOf("") }
     var privateSettingsStatus by rememberSaveable { mutableStateOf("Private settings not loaded yet.") }
+    var websiteHealth by remember { mutableStateOf(SystemHealthSnapshot()) }
+    var adminHealth by remember { mutableStateOf(SystemHealthSnapshot()) }
+    var githubHealth by remember { mutableStateOf(SystemHealthSnapshot()) }
+    var appHealth by remember { mutableStateOf(SystemHealthSnapshot(status = "RUNNING", checkedAt = java.time.Instant.now().toString(), lastSuccessfulAt = java.time.Instant.now().toString(), detail = "Owner app process is active on this device.")) }
 
     fun refreshSummary() {
         val token = vault.read()
@@ -100,11 +104,14 @@ internal fun SettingsOverviewScreen() {
             privateSettingsSha = ""
             privateSettingsStatus = "Connect GitHub to load private owner settings."
             privateAppointmentsCount = "Not checked"
+            githubHealth = SystemHealthSnapshot(status = "WARNING", checkedAt = java.time.Instant.now().toString(), detail = "GitHub token is not configured.")
             return
         }
         checking = true
         scope.launch {
             try {
+                websiteHealth = withContext(Dispatchers.IO) { SystemHealthProbe.check(PUBLIC_SITE, websiteHealth) }
+                adminHealth = withContext(Dispatchers.IO) { SystemHealthProbe.check(ADMIN_PANEL, adminHealth) }
                 val snapshot = withContext(Dispatchers.IO) { repository.read(token) }
                 val privateSnapshot = withContext(Dispatchers.IO) { privateRepository.readAppointments(token) }
                 val privateSettings = withContext(Dispatchers.IO) { privateRepository.readOwnerSettingsSnapshot(token) }
@@ -127,6 +134,9 @@ internal fun SettingsOverviewScreen() {
                 counts = SettingsCounts(menu?.length() ?: 0, offers?.length() ?: 0, active, gallery?.length() ?: 0, categories.size)
                 summaryState = "Live website + private data loaded"
                 githubState = "Connected · public + private repositories"
+                val githubNow = java.time.Instant.now().toString()
+                githubHealth = SystemHealthSnapshot("CONNECTED", githubNow, githubNow, "Authenticated read succeeded for public website content, private appointments and private owner settings.")
+                appHealth = SystemHealthSnapshot("RUNNING", githubNow, githubNow, "Owner app process is active; GitHub data refresh completed.")
                 syncState = "Both reads successful · " + snapshot.sha.take(10) + " / " + privateSnapshot.sha.take(10)
                 privateAppointmentsCount = privateSnapshot.appointments.size.toString()
                 tokenPresent = true
@@ -137,7 +147,9 @@ internal fun SettingsOverviewScreen() {
                 privateSettingsStatus = "Private settings could not be loaded. Refresh after fixing the connection."
                 githubState = "Connection error"
                 syncState = "Read failed"
-                checkedAt = java.time.Instant.now().toString()
+                val failedAt = java.time.Instant.now().toString()
+                githubHealth = SystemHealthSnapshot("ERROR", failedAt, githubHealth.lastSuccessfulAt, e.message ?: "Authenticated GitHub read failed.")
+                checkedAt = failedAt
             } finally { checking = false }
         }
     }
@@ -195,11 +207,11 @@ internal fun SettingsOverviewScreen() {
         }
 
         SettingsPanel("CONNECTIVITY & SYSTEM HEALTH") {
-            HealthLine("Main Website", "Website link ready · live response not probed here", PUBLIC_SITE)
+            HealthLine("Main Website", websiteHealth, PUBLIC_SITE)
             Divider(color = Color(0x33C99A3A))
-            HealthLine("Web Admin Panel", "Admin link ready · sign-in required · live response not probed here", ADMIN_PANEL)
+            HealthLine("Web Admin Panel", adminHealth, ADMIN_PANEL)
             Divider(color = Color(0x33C99A3A))
-            HealthLine("GitHub", githubState + " · repository, deployments and Actions", REPOSITORY)
+            HealthLine("GitHub", githubHealth, REPOSITORY)
             Text("Actions and deployment history", color = SettingsMuted, fontSize = 10.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 SmallOpenLink("Actions", ACTIONS)
@@ -207,12 +219,12 @@ internal fun SettingsOverviewScreen() {
                 SmallOpenLink("Private data repo", PRIVATE_REPOSITORY)
             }
             Divider(color = Color(0x33C99A3A))
-            HealthLine("Owner Android App", "Installed app is running · this screen is active", OWNER_APP_WORKFLOW)
+            HealthLine("Owner Android App", appHealth, OWNER_APP_WORKFLOW)
             Text("GitHub connection: " + if (tokenPresent) "token saved on this device" else "token not configured", color = SettingsMuted, fontSize = 10.sp)
             Text("Private appointments: " + privateAppointmentsCount, color = SettingsMuted, fontSize = 10.sp)
-            Text("Last successful data read: " + syncState, color = SettingsMuted, fontSize = 10.sp)
-            Text("Last checked: " + checkedAt, color = SettingsMuted, fontSize = 9.sp)
-            Text("Website/Admin links open the hosted pages. Their availability is not marked healthy until an actual external check is available.", color = SettingsMuted, fontSize = 10.sp, lineHeight = 15.sp)
+            Text("Last successful data sync: " + syncState, color = SettingsMuted, fontSize = 10.sp)
+            Text("Latest check: " + checkedAt, color = SettingsMuted, fontSize = 9.sp)
+            Text("Website and Admin are probed over HTTPS. GitHub is checked with the saved token. Checks run on demand when this screen refreshes; they are not continuous background monitoring.", color = SettingsMuted, fontSize = 10.sp, lineHeight = 15.sp)
         }
 
         SettingsPanel("PRIVATE OWNER SETTINGS") {
@@ -263,12 +275,21 @@ private fun SummaryMetric(label: String, value: String, modifier: Modifier = Mod
 }
 
 @Composable
-private fun HealthLine(title: String, status: String, url: String) {
+private fun HealthLine(title: String, snapshot: SystemHealthSnapshot, url: String) {
     val uriHandler = LocalUriHandler.current
+    val statusColor = when (snapshot.status) {
+        "CONNECTED", "RUNNING" -> Color(0xFF287A4B)
+        "WARNING" -> Color(0xFF9A6B16)
+        "ERROR" -> Color(0xFFB3261E)
+        else -> SettingsMuted
+    }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, color = SettingsDeep, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text(status, color = SettingsMuted, fontSize = 10.sp, lineHeight = 14.sp)
+            Text(snapshot.status, color = statusColor, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text("Checked: " + snapshot.checkedAt, color = SettingsMuted, fontSize = 9.sp)
+            Text("Last successful: " + snapshot.lastSuccessfulAt, color = SettingsMuted, fontSize = 9.sp)
+            Text(snapshot.detail, color = if (snapshot.status == "ERROR") Color(0xFFB3261E) else SettingsMuted, fontSize = 9.sp, lineHeight = 13.sp)
         }
         TextButton(onClick = { uriHandler.openUri(url) }) { Text("Open ↗", color = SettingsDeep, fontSize = 10.sp) }
     }
