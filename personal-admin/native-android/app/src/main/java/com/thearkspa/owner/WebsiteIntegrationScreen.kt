@@ -22,10 +22,10 @@ import org.json.JSONObject
 
 // Match the live Ark website and Web Admin: warm ivory surfaces, deep-forest text,
  // restrained antique-gold accents, and no full-screen green fill.
-private val IntegrationCream = Color(0xFFEAE1D2)
+private val IntegrationCream = Color(0xFFD6CBB9)
 private val IntegrationGold = Color(0xFF9A7022)
 private val IntegrationMuted = Color(0xFF65716B)
-private val IntegrationPanel = Color(0xFFF0E8DA)
+private val IntegrationPanel = Color(0xFFD9CEBC)
 private val IntegrationBorder = Color(0x59C99A3A)
 
 @Composable
@@ -180,7 +180,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
         Modifier.fillMaxSize()
             .background(
                 androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(Color(0xFFEAE1D2), Color(0xFFF0E8DA), Color(0xFFE3D8C6))
+                    listOf(Color(0xFFD2C6B3), Color(0xFFD9CEBC), Color(0xFFC7BAA6))
                 )
             )
             .verticalScroll(rememberScrollState())
@@ -237,7 +237,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                     Text(category.uppercase(), color = IntegrationGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     services.forEach { (index, item) ->
                         Card(
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFFE9DFCE)),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFFCFC3B1)),
                             shape = MaterialTheme.shapes.medium,
                             border = androidx.compose.foundation.BorderStroke(1.dp, IntegrationBorder)
                         ) {
