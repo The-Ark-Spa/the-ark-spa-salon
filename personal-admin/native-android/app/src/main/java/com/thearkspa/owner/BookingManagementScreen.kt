@@ -210,13 +210,13 @@ internal fun BookingManagementScreen() {
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Website Appointment", color = BookingMuted, fontSize = 11.sp)
-                    Text("Pending receiver", color = BookingGold, fontSize = 11.sp)
+                    Text("External receiver pending", color = BookingGold, fontSize = 11.sp)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("App Booking", color = BookingMuted, fontSize = 11.sp)
-                    Text("Pending receiver", color = BookingGold, fontSize = 11.sp)
+                    Text("Owner App WebView connected", color = BookingGreen, fontSize = 11.sp)
                 }
-                Text("The three switches are saved to the same website settings used by the Web Admin. Website and App destinations start OFF.", color = BookingMuted, fontSize = 11.sp)
+                Text("The three switches are saved to the same website settings used by the Web Admin. App Booking is written to the private inbox when the form is opened in this Owner App’s Website Preview. Website and App destinations start OFF.", color = BookingMuted, fontSize = 11.sp)
             }
         }
 
