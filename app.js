@@ -50,7 +50,13 @@
     if(!Array.isArray(saved)||!saved.length) return JSON.parse(JSON.stringify(DEFAULT.menu));
     const byName=new Map(saved.map(x=>[String(x.name||'').trim(),x]));
     return DEFAULT.menu.map(d=>{
-      const s=byName.get(d.name); return s?{...d,rate:(s.rate===undefined||s.rate===null||String(s.rate).trim()==='')?d.rate:normalizeRateString(s.rate),duration:s.duration??d.duration,description:d.description}:d;
+      const s=byName.get(d.name);
+      if(!s)return d;
+      const defaultRate=normalizeRateString(s.defaultRate??s.rate??d.rate)||d.rate;
+      const manualEnabled=s.manualEnabled===true;
+      const manualRate=normalizeRateString(s.manualRate||'');
+      const effectiveRate=manualEnabled&&manualRate?manualRate:defaultRate;
+      return {...d,rate:effectiveRate,defaultRate,manualRate,manualEnabled,duration:s.duration??d.duration,description:d.description};
     });
   }
   const GALLERY_LIBRARY_MAX=20;
