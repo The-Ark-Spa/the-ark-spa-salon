@@ -758,6 +758,7 @@ async function restoreSiteBackup(){
   const input=$('restoreBackupFile'),file=input&&input.files&&input.files[0];
   if(!file){recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='Choose a backup JSON file first.';return;}
   if(file.size>2*1024*1024){recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='Backup is larger than 2 MB. Export a smaller settings backup.';return;}
+  let publicRestoreCommitted=false,privateAppointmentsCommitted=false;
   try{
     const parsed=JSON.parse(await file.text());
     if(parsed.format!=='the-ark-spa-github-local-backup'||parsed.version!==1||!parsed.siteContent||typeof parsed.siteContent!=='object'||Array.isArray(parsed.siteContent))throw new Error('This is not a supported Ark backup file.');
@@ -768,11 +769,13 @@ async function restoreSiteBackup(){
     if(!confirm(privateData?'Restore website content, private appointments and private owner settings? This creates GitHub commits in both repositories.':'Restore website content only? This older backup has no private data.'))return;
     const restored={...parsed.siteContent,bookingMode:'whatsapp',bookingEnabled:true,whatsappBookingEnabled:true,websiteBookingEnabled:false,websiteAppointmentsEnabled:false};
     await arkSave(restored);
+    publicRestoreCommitted=true;
     await arkLoad();await hydrate();
     let privateMessage=' Private data was not changed because this backup contains no private snapshot.';
     if(privateData){
       const [currentAppointments,currentSettings]=await Promise.all([window.arkPrivateLoadAppointments(),window.arkPrivateLoadSettings()]);
       await window.arkPrivateMutateAppointments(document=>{document.appointments=privateData.appointments.appointments;document.updatedAt=new Date().toISOString();return document;},'Restore private Ark appointments from Web Admin backup',currentAppointments.sha);
+      privateAppointmentsCommitted=true;
       try{
         await window.arkPrivateMutateSettings(document=>{document.settings=privateData.ownerPrivateSettings.settings;return document;},'Restore private Ark owner settings from Web Admin backup',currentSettings.sha);
         privateMessage=' Private appointments and owner settings were restored to the private repository.';
@@ -782,7 +785,11 @@ async function restoreSiteBackup(){
       await loadAppointments();await loadPrivateSettings();
     }
     input.value='';recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='✓ Backup restore completed. WhatsApp remains active; website appointment submission remains OFF.'+privateMessage;
-  }catch(e){recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='Backup restore failed: '+(e&&e.message?e.message:String(e));}
+  }catch(e){
+    recoveryMsg.classList.remove('hidden');
+    const partial=publicRestoreCommitted?'Website restore committed. '+(privateAppointmentsCommitted?'Private appointments also committed. ':''):'';
+    recoveryMsg.textContent='Backup restore failed: '+partial+(e&&e.message?e.message:String(e));
+  }
 }
 async function handleResetOffers(){if(!confirm('Reset offers only?'))return;try{await arkSave({offers:[]});arkData.offers=[];renderOffers();recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='✓ Offers reset and saved to GitHub.'}catch(e){recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='Reset failed: '+e.message}}
 async function handleResetGallery(){if(!confirm('Reset Gallery only?'))return;try{const defaults=JSON.parse(JSON.stringify(ARK_DEFAULT.gallery));await arkSave({gallery:defaults,galleryDefaults:defaults,galleryLibrary:{version:1,maxImages:GALLERY_MAX,images:[]}});await arkLoad();renderGalleryAdmin();recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='✓ Gallery reset and saved to GitHub.'}catch(e){recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='Reset failed: '+e.message}}
