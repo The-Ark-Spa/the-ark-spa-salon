@@ -60,6 +60,109 @@ internal class GitHubPrivateDataRepository {
         }
     }
 
+    /**
+     * Idempotently append a website booking to the private inbox.
+     * Re-reads the current SHA and retries conflicts; a repeated booking ID is never duplicated.
+     */
+    fun appendWebsiteBooking(token: String, payload: JSONObject): String {
+        validateWebsiteBookingPayload(payload)
+        repeat(3) { attempt ->
+            val current = readFile(APPOINTMENTS_PATH, token)
+            val document = decodeDocument(current)
+            validateAppointmentsDocument(document)
+            val rows = document.getJSONArray("appointments")
+            val bookingId = payload.getString("id")
+            for (index in 0 until rows.length()) {
+                val existing = rows.optJSONObject(index) ?: continue
+                if (existing.optString("id") == bookingId) return "already-saved"
+            }
+            rows.put(toPrivateAppointmentRecord(payload))
+            document.put("updatedAt", Instant.now().toString())
+            validateAppointmentsDocument(document)
+            try {
+                return writeDocument(APPOINTMENTS_PATH, token, document, current.getString("sha"),
+                    "Receive website appointment " + bookingId.take(12))
+            } catch (error: IOException) {
+                val conflict = error.message.orEmpty().contains("HTTP 409") || error.message.orEmpty().contains("HTTP 422")
+                if (!conflict || attempt == 2) throw error
+            }
+        }
+        throw IOException("Booking inbox changed repeatedly. Retry the booking.")
+    }
+
+    private fun validateWebsiteBookingPayload(payload: JSONObject) {
+        if (payload.optString("format") != "the-ark-spa-booking-intake" ||
+            payload.optInt("schemaVersion") != 1 || payload.optString("source") != "website") {
+            throw IOException("Unsupported website booking format.")
+        }
+        val id = payload.optString("id").trim()
+        if (!id.matches(Regex("^[A-Za-z0-9_-]{8,100}$"))) throw IOException("Booking ID is invalid.")
+        try { Instant.parse(payload.optString("createdAt")) } catch (_: Exception) { throw IOException("Booking timestamp is invalid.") }
+        val customer = payload.optJSONObject("customer") ?: throw IOException("Customer details are missing.")
+        val name = customer.optString("name").trim()
+        val phone = customer.optString("phone").trim()
+        if (name.isBlank() || name.length > 120) throw IOException("Customer name is invalid.")
+        if (!phone.matches(Regex("^[6-9][0-9]{9}$"))) throw IOException("Customer mobile number is invalid.")
+        val slot = payload.optJSONObject("requestedSlot") ?: throw IOException("Appointment slot is missing.")
+        try { java.time.LocalDate.parse(slot.optString("date")) } catch (_: Exception) { throw IOException("Appointment date is invalid.") }
+        if (!slot.optString("time").matches(Regex("^([01]\\d|2[0-3]):[0-5]\\d$"))) throw IOException("Appointment time is invalid.")
+        val selections = payload.optJSONArray("selections") ?: throw IOException("Booking selections are missing.")
+        if (selections.length() !in 1..4) throw IOException("Booking must contain 1 to 4 selections.")
+        for (index in 0 until selections.length()) {
+            val selection = selections.optJSONObject(index) ?: throw IOException("Booking selection is invalid.")
+            if (selection.optString("service").isBlank() || selection.optString("duration").isBlank()) {
+                throw IOException("Booking selection " + (index + 1) + " is incomplete.")
+            }
+            if (selection.has("quotedPrice") && !selection.isNull("quotedPrice")) {
+                val price = selection.opt("quotedPrice").toString().toDoubleOrNull()
+                if (price == null || price < 0.0) throw IOException("Booking price is invalid.")
+            }
+        }
+        val destinations = payload.optJSONObject("destinations") ?: throw IOException("Booking destinations are missing.")
+        if (!destinations.optBoolean("website")) throw IOException("Website booking destination is not enabled.")
+    }
+
+    private fun toPrivateAppointmentRecord(payload: JSONObject): JSONObject {
+        val customer = payload.getJSONObject("customer")
+        val slot = payload.getJSONObject("requestedSlot")
+        val selections = payload.getJSONArray("selections")
+        val serviceNames = mutableListOf<String>()
+        val details = JSONArray()
+        var totalPrice = 0.0
+        var totalMinutes = 0
+        for (index in 0 until selections.length()) {
+            val selection = selections.getJSONObject(index)
+            val name = selection.getString("service").trim()
+            val duration = selection.getString("duration").trim()
+            serviceNames.add(name)
+            val price = if (selection.isNull("quotedPrice")) null else selection.optDouble("quotedPrice")
+            if (price != null) totalPrice += price
+            val minutes = Regex("\\d+").find(duration)?.value?.toIntOrNull()
+            if (minutes != null) totalMinutes += minutes
+            details.put(JSONObject()
+                .put("person", selection.optInt("person", index + 1))
+                .put("service", name)
+                .put("offer", selection.optString("offer"))
+                .put("duration", duration)
+                .put("quotedPrice", price ?: JSONObject.NULL))
+        }
+        val service = JSONObject().put("name", serviceNames.joinToString(" + ").take(160))
+            .put("durationMinutes", if (totalMinutes > 0) totalMinutes else JSONObject.NULL)
+            .put("quotedPrice", totalPrice)
+        return JSONObject()
+            .put("id", payload.getString("id"))
+            .put("createdAt", payload.getString("createdAt"))
+            .put("updatedAt", JSONObject.NULL)
+            .put("status", "new")
+            .put("customer", JSONObject().put("name", customer.getString("name").trim()).put("phone", customer.getString("phone").trim()))
+            .put("service", service)
+            .put("booking", JSONObject()
+                .put("date", slot.getString("date"))
+                .put("time", slot.getString("time"))
+                .put("channel", "website")
+                .put("message", ("Website booking selections: " + details.toString()).take(4000)))
+    }
+
     fun readAppointments(token: String): PrivateAppointmentsSnapshot {
         val file = readFile(APPOINTMENTS_PATH, token)
         val document = decodeDocument(file)
