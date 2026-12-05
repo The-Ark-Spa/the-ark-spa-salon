@@ -113,6 +113,13 @@
   function ghEncode64(value){const bytes=new TextEncoder().encode(String(value));let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(binary)}
   async function ghRequest(url,token,options){let response;const method=String((options||{}).method||'GET').toUpperCase();let stage='GitHub request';if(url==='https://api.github.com/user')stage='GitHub account verification';else if(url===ghApiUrl)stage='Ark repository access check';else if(url.includes('/contents/'))stage=method==='GET'?'website content read':method==='PUT'?'temporary content write test':method==='DELETE'?'temporary test-file cleanup':'website content update';try{response=await fetch(url,{...(options||{}),cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,...((options||{}).headers||{})}})}catch(e){throw new Error('GitHub could not be reached. Check your internet connection and try again.')}let body={};try{body=await response.json()}catch(e){}if(!response.ok){if(response.status===401){try{sessionStorage.removeItem(GH_TOKEN_KEY)}catch(e){}try{window.dispatchEvent(new Event('ark:github-auth-lost'))}catch(e){}throw new Error('GitHub token is invalid, expired, or revoked. Reconnect with a valid token.')}if(response.status===403){const required=response.headers&&response.headers.get('X-Accepted-GitHub-Permissions');throw new Error(stage+' failed (403): '+(body.message||'Insufficient permission.')+(required?' Required permission: '+required+'.':'')+' Check that this fine-grained token includes the Ark repository and the required permission.')}if(response.status===409||response.status===422)throw new Error('GitHub content changed during this save. Reload the Admin Panel and try again.');throw new Error(stage+' failed ('+response.status+'): '+(body.message||'GitHub request failed.'))}return body}
   async function ghReadContent(token){return ghRequest(ghApiUrl+'/contents/'+GH_PATH+'?ref='+encodeURIComponent(GH_BRANCH),token)}
+  window.arkGetPublicSnapshot=async function(){
+    const token=ghToken();if(!token)throw new Error('Connect GitHub before creating a full backup.');
+    const file=await ghReadContent(token);
+    if(!file||!file.content||!file.sha)throw new Error('Could not read the current public website content for backup.');
+    const document=JSON.parse(ghDecode64(file.content));
+    return {document,sha:file.sha};
+  };
   const PRIVATE_GH_REPO='the-ark-spa-private-data',PRIVATE_APPOINTMENTS_PATH='data/appointments.json',PRIVATE_SETTINGS_PATH='data/owner-private-settings.json';
   const privateApiUrl='https://api.github.com/repos/'+GH_OWNER+'/'+PRIVATE_GH_REPO;
   const PRIVATE_APPOINTMENT_STATUSES=['new','confirmed','completed','cancelled','no_show'];
