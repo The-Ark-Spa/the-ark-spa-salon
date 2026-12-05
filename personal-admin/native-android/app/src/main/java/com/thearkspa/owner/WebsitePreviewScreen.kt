@@ -152,7 +152,7 @@ fun WebsitePreviewScreen(onBack: (() -> Unit)? = null, showToolbar: Boolean = tr
     
         }
 
-        AndroidView(        AndroidView(
+        AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { context ->
                 WebView(context).apply {
