@@ -1,46 +1,45 @@
-# Booking Receiver Integration Boundary
+# Booking Receiver Integration
 
-## Current hand-off point
+## Existing website hand-off
 
-The website booking form already validates and creates the shared payload through `booking-contract.js`, then emits:
+The appointment form continues to validate through `booking-contract.js` and emits:
 
 - Event: `ark:booking-intake-ready`
 - Payload: `event.detail.payload`
-- Current Website/App delivery state: `pending_receiver`
+- Website/App delivery state: `pending_receiver` until a trusted writer confirms the commit.
 
-This module adds the receiver adapter contract at that exact event boundary. It does not replace the booking form, validation contract, WhatsApp flow, or private repository schema.
+The form and WhatsApp hand-off are not replaced.
 
-## What is ready
+## Implemented owner-app route
 
-- `booking-receiver-contract.js` validates the prepared intake before handing it to a receiver.
-- `createReceiver({ persist })` requires an injected trusted persistence adapter.
-- `attach(eventTarget)` subscribes to the existing event and can be detached cleanly.
-- A booking is reported as `received` only when the persistence adapter explicitly returns `{ persisted: true }`.
-- Failed validation or unconfirmed persistence is reported as `failed`; it is never shown as saved.
-- Automated tests cover validation, missing adapter, confirmed/failed persistence, event attachment and detach.
+When the public appointment page is opened inside the authenticated Owner Android App's Website Preview WebView:
 
-## Security boundary — deliberately not bypassed
+1. The WebView accepts only HTTPS pages hosted on `the-ark-spa.github.io` under the Ark Spa repository path; other navigations are opened outside the trusted WebView.
+2. A narrowly scoped JavaScript bridge listens for `ark:booking-intake-ready`.
+3. The bridge passes the payload to native Android code. The GitHub token is never exposed to JavaScript.
+4. Native code reads the token from `GitHubTokenVault` (Android Keystore-backed encryption), validates the payload again, maps it to the private appointment schema, and writes `data/appointments.json`.
+5. The writer re-reads the current file SHA, prevents duplicate booking IDs, retries SHA conflicts, and acknowledges receipt only after GitHub returns a confirmed commit.
+6. The WebView dispatches `ark:booking-intake-result`; the form shows a saved message only after commit confirmation, or an explicit not-saved error.
 
-This repository is a public website repository; the appointment repository is private. A browser script running on a public website must never contain a GitHub token or direct private-repository write credential. This adapter therefore does **not** contain a token, GitHub API writer, public endpoint, secret, or fake persistence implementation.
+The bridge is only for website pages rendered inside the owner app. It does not give a normal customer browser access to the owner's token.
 
-A trusted adapter must be supplied by an authenticated host. The intended GitHub-only path is an owner-authorized native app bridge using the Owner App's Android Keystore-protected credential. The bridge must validate again at the write boundary, write only to the private repository, use the current file SHA for conflict detection, and return `{ persisted: true }` only after GitHub confirms the write.
+## Normal public-browser limitation
 
-A normal public-browser website visit has no such trusted bridge. Until that authenticated host is attached and verified, Website/App intake must remain `pending_receiver`; do not enable those booking modes. WhatsApp remains independent and active.
+A customer visiting GitHub Pages in Chrome or another browser has no authenticated native bridge and must never receive the owner's GitHub credential. GitHub Pages is static hosting and cannot accept a private-repository write on its own. GitHub Actions also cannot accept arbitrary anonymous customer form submissions without a separately authenticated ingress.
 
-## Future attachment
+Therefore, **automatic booking from a customer's ordinary external browser is not implemented** under the current no-external-server rule. In that case the booking remains pending/not saved; WhatsApp remains the independent customer-confirmation route. Do not display a saved/received state.
 
-Attach the adapter from the trusted host by calling:
+To support automatic bookings from any browser, the owner must approve one secure ingress design (for example, a narrowly scoped backend endpoint or a customer-authenticated flow). Neither is silently added here.
 
-```js
-const receiver = window.arkBookingReceiver.createReceiver({
-  persist: trustedPrivateRepositoryWriter,
-  onResult: handleBookingResult
-});
-const detach = receiver.attach(window);
-```
+## Private repository writer rules
 
-The `trustedPrivateRepositoryWriter` function is intentionally not implemented in this public repository. It belongs only in the authenticated owner-controlled runtime. Do not implement it with a token in `appointment.html`, `app.js`, or any public asset.
+- No token, private repository write credential, or secret is added to public HTML/JavaScript.
+- The Android bridge accepts calls only through the trusted Ark Spa WebView route.
+- Native code validates format/version, booking ID, timestamp, customer, phone, date, time, destinations and selections again.
+- Duplicate IDs are idempotently acknowledged; SHA conflicts are re-read/retried up to three attempts.
+- Only a GitHub-confirmed commit can produce `status: received`.
+- No real customer records should be written during CI.
 
 ## Verification boundary
 
-CI tests prove the adapter contract only. They do not prove a real private-repository write, owner-token access, phone acceptance, or website-to-app delivery. Those require the final authenticated device test. No production deployment or booking-mode activation is part of this scaffold.
+CI can prove compilation, static validation and automated contract tests. It cannot prove a real token has the required private-repository Contents permission or that the physical phone completes a write. Those remain part of the single final owner-device integration test. Website/App booking modes must remain OFF until that real test is completed and approved.
