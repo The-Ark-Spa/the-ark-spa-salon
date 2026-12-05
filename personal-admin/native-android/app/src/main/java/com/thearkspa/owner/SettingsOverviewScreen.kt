@@ -104,12 +104,23 @@ internal fun SettingsOverviewScreen() {
             privateSettingsSha = ""
             privateSettingsStatus = "Connect GitHub to load private owner settings."
             privateAppointmentsCount = "Not checked"
-            githubHealth = SystemHealthSnapshot(status = "WARNING", checkedAt = java.time.Instant.now().toString(), detail = "GitHub token is not configured.")
+            githubHealth = SystemHealthSnapshot(status = "WARNING", checkedAt = java.time.Instant.now().toString(), detail = "GitHub token is not configured; authenticated repository checks are unavailable.")
+            checking = true
+            scope.launch {
+                try {
+                    websiteHealth = withContext(Dispatchers.IO) { SystemHealthProbe.check(PUBLIC_SITE, websiteHealth) }
+                    adminHealth = withContext(Dispatchers.IO) { SystemHealthProbe.check(ADMIN_PANEL, adminHealth) }
+                    val now = java.time.Instant.now().toString()
+                    appHealth = SystemHealthSnapshot("RUNNING", now, now, "Owner app process is active on this device.")
+                } finally { checking = false }
+            }
             return
         }
         checking = true
         scope.launch {
             try {
+                val appNow = java.time.Instant.now().toString()
+                appHealth = SystemHealthSnapshot("RUNNING", appNow, appNow, "Owner app process is active on this device.")
                 websiteHealth = withContext(Dispatchers.IO) { SystemHealthProbe.check(PUBLIC_SITE, websiteHealth) }
                 adminHealth = withContext(Dispatchers.IO) { SystemHealthProbe.check(ADMIN_PANEL, adminHealth) }
                 val snapshot = withContext(Dispatchers.IO) { repository.read(token) }
