@@ -12,6 +12,9 @@ on:
       - appointment.html
       - booking-contract.js
       - booking-contract.test.js
+      - booking-receiver-contract.js
+      - booking-receiver-contract.test.js
+      - docs/booking-receiver-integration.md
       - private-data-contract.js
       - private-data-contract.test.js
       - integration-safety.test.js
@@ -25,6 +28,9 @@ on:
       - appointment.html
       - booking-contract.js
       - booking-contract.test.js
+      - booking-receiver-contract.js
+      - booking-receiver-contract.test.js
+      - docs/booking-receiver-integration.md
       - private-data-contract.js
       - private-data-contract.test.js
       - integration-safety.test.js
@@ -82,6 +88,8 @@ jobs:
           node --check /tmp/ark-appointment-inline.js
           node --check booking-contract.js
           node --test booking-contract.test.js
+          node --check booking-receiver-contract.js
+          node --test booking-receiver-contract.test.js
           node --test private-data-contract.test.js
           node --test integration-safety.test.js
 
