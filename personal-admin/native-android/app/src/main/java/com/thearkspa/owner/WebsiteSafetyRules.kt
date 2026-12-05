@@ -38,6 +38,23 @@ internal object WebsiteSafetyRules {
                 ?: throw IllegalArgumentException("Menu entries must be valid service objects.")
             require(service.optString("name").isNotBlank()) { "Menu service name is missing." }
             require(service.optString("category").isNotBlank()) { "Menu service category is missing." }
+            if (service.has("defaultRate") || service.has("manualRate") || service.has("manualEnabled")) {
+                val defaultRate = service.optString("defaultRate")
+                val manualRate = service.optString("manualRate")
+                val manualEnabled = service.optBoolean("manualEnabled", false)
+                require(defaultRate.isNotBlank()) { "Every managed service must retain its permanent Default Rate." }
+                if (manualEnabled) {
+                    require(manualRate.isNotBlank()) { "An enabled Manual Rate must contain a value." }
+                    require(service.optString("rate") == manualRate) { "The website rate must match the active Manual Rate." }
+                } else {
+                    require(service.optString("rate") == defaultRate) { "A disabled Manual Rate must restore the permanent Default Rate." }
+                }
+            }
+        }
+        val hours = data.optJSONObject("hours")
+        if (hours != null) {
+            require(hours.optString("open").isNotBlank()) { "Opening time is required." }
+            require(hours.optString("close").isNotBlank()) { "Closing time is required." }
         }
         val gallery = data.getJSONArray("gallery")
         for (index in 0 until gallery.length()) {
