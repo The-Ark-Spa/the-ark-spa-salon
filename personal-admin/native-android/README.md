@@ -64,7 +64,7 @@ The Manage tab now connects directly to this repository's GitHub Contents API:
 - A successful publish creates a GitHub commit; the existing Pages workflow may then publish the changed content.
 
 ### GitHub credential setup
-Create a fine-grained personal access token in GitHub, restrict repository access to `The-Ark-Spa/the-ark-spa-salon`, and grant **Contents: Read and write** only. Save it inside Manage. The app encrypts the token using AES-256-GCM with an Android Keystore key; it is not stored in source code, committed, or included in Android backup. Use **Forget token** to remove it from this device and revoke the token in GitHub when no longer needed.
+Create a fine-grained personal access token in GitHub and grant access to BOTH `The-Ark-Spa/the-ark-spa-salon` and `The-Ark-Spa/the-ark-spa-private-data`. Grant **Contents: Read and write** only for those two repositories. The public repository permission is needed for website content; the private repository permission is needed for the owner appointment inbox. A token restricted to the public repository cannot load or update the private inbox. Save it inside Manage. The app encrypts the token using AES-256-GCM with an Android Keystore key; it is not stored in source code, committed, or included in Android backup. Use **Forget token** to remove it from this device and revoke the token in GitHub when no longer needed.
 
 This is a direct GitHub integration; it adds no Cloudflare, Supabase, Worker, database, or separate server. The GitHub token grants the app the repository permissions configured for that token. Keep it private and use a narrowly scoped, expiring token.
 
