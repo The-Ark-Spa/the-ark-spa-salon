@@ -120,6 +120,35 @@ jobs:
       - name: Run unit tests
         run: gradle :app:testDebugUnitTest
 
+      - name: Prepare stable owner signing key when configured
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ] || [ -z "$STORE_PASSWORD" ]; then
+            echo "::notice::Stable release signing secrets are unavailable in this run; using the temporary CI debug key for clean-install validation."
+            exit 0
+          fi
+          KEYSTORE_PATH="$RUNNER_TEMP/the-ark-spa-release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          ACTUAL_SHA256="$(sha256sum "$KEYSTORE_PATH" | awk '{print $1}')"
+          EXPECTED_SHA256="3cc18abed2bebe59dba5c6e23b10a560d73b446a826ce2155407392eaf5c7cc3"
+          if [ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]; then
+            echo "::error::Release keystore checksum does not match the verified owner signing key."
+            exit 1
+          fi
+          {
+            echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH"
+            echo "ANDROID_RELEASE_KEY_ALIAS=$KEY_ALIAS"
+            echo "ANDROID_RELEASE_KEY_PASSWORD=$KEY_PASSWORD"
+            echo "ANDROID_RELEASE_STORE_PASSWORD=$STORE_PASSWORD"
+          } >> "$GITHUB_ENV"
+          echo "Verified stable owner signing key is ready."
+
       - name: Build fresh-install release APK
         run: gradle :app:assembleRelease
 
