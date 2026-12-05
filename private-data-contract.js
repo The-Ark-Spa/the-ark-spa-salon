@@ -11,7 +11,7 @@
   const TIME = /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
 
   function validDate(value) {
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value || ""))) return false;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ""))) return false;
     const date = new Date(value + "T00:00:00Z");
     return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
   }
