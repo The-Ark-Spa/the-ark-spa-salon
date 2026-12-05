@@ -43,7 +43,7 @@ permissions:
 
 jobs:
   android-build:
-    name: Compile, lint and test Personal Admin App
+    name: Compile, lint, test and verify fresh-install APK
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -120,13 +120,20 @@ jobs:
       - name: Run unit tests
         run: gradle :app:testDebugUnitTest
 
-      - name: Build debug APK
-        run: gradle :app:assembleDebug
+      - name: Build fresh-install release APK
+        run: gradle :app:assembleRelease
 
-      - name: Upload debug APK
+      - name: Verify APK signature and package metadata
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "^(package: name='com.thearkspa.owner'|sdkVersion:|targetSdkVersion:|application-label:)"
+          test -s "$APK"
+
+      - name: Upload fresh-install APK
         uses: actions/upload-artifact@v4
         with:
-          name: the-ark-spa-owner-debug-apk
-          path: personal-admin/native-android/app/build/outputs/apk/debug/app-debug.apk
+          name: the-ark-spa-owner-fresh-install-apk
+          path: personal-admin/native-android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
