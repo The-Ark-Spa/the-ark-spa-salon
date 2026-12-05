@@ -32,6 +32,29 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      - name: Check Browser Admin JavaScript syntax
+        run: |
+          cd ../..
+          node --check app.js
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("admin.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script([^>]*)>(.*?)</script>", html, re.IGNORECASE | re.DOTALL)
+          count = 0
+          for attrs, source in scripts:
+              lowered = attrs.lower()
+              if "src=" in lowered or "application/ld+json" in lowered or "application/json" in lowered:
+                  continue
+              target = Path(f"/tmp/ark-admin-inline-{count}.js")
+              target.write_text(source, encoding="utf-8")
+              count += 1
+          if count == 0:
+              raise SystemExit("No inline Admin scripts were extracted for syntax checking.")
+          print(f"Extracted {count} inline Admin scripts.")
+          PY
+          for script in /tmp/ark-admin-inline-*.js; do node --check "$script"; done
+
       - name: Validate public website content contract
         run: |
           cd ../..
