@@ -35,12 +35,11 @@ jobs:
           from pathlib import Path
           import re
           html = Path("admin.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script\\b([^>]*)>([\\s\\S]*?)</script>", html, re.IGNORECASE)
+          scripts = re.findall(r"<script([^>]*)>(.*?)</script>", html, re.IGNORECASE | re.DOTALL)
           count = 0
           for attrs, source in scripts:
-              if re.search(r"\\bsrc\\s*=", attrs, re.IGNORECASE):
-                  continue
-              if re.search(r'type\\s*=\\s*["\\']application/(?:ld\\+json|json)', attrs, re.IGNORECASE):
+              lowered = attrs.lower()
+              if "src=" in lowered or "application/ld+json" in lowered or "application/json" in lowered:
                   continue
               target = Path(f"/tmp/ark-admin-inline-{count}.js")
               target.write_text(source, encoding="utf-8")
