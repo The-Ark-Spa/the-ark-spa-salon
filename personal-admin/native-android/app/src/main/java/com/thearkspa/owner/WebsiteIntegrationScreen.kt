@@ -202,6 +202,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                     "gallery" to ("Gallery" to "Manage website gallery image paths"),
                     "hero" to ("Hero Image & Layout" to "Adjust the Buddha hero image and responsive positioning"),
                     "brand" to ("Logo & Brand Identity" to "Edit logo reference, business name and tagline"),
+                    "footer" to ("Footer Content" to "Edit the website footer description and copyright line"),
                     "contact" to ("Contact & Social" to "Update phone, WhatsApp, address and social links"),
                     "hours" to ("Opening & Closing Hours" to "Set the public website opening and closing time")
                 )
@@ -436,7 +437,9 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 }
             }
 
-            if (selectedSection == "brand") ArkEditorCard("LOGO", "Persistent image upload is locked in the hosted Web Admin; the available control is remove custom logo and restore the default.") {
+            if (selectedSection == "brand") ArkEditorCard("BRAND IDENTITY", "Edit the public business name and tagline. The existing logo asset is preserved; custom image upload remains managed by the hosted Web Admin.") {
+                ArkEditorField("BUSINESS NAME", brand.optString("name", "The Ark Spa & Salon"), { value -> setChild("brand", "name", value) })
+                ArkEditorField("BRAND TAGLINE", brand.optString("tagline", "Reducing Stress · Increasing Relaxation"), { value -> setChild("brand", "tagline", value) })
                 Text("Current logo reference", color = IntegrationMuted, fontSize = 11.sp)
                 Text(brand.optString("logoUrl").ifBlank { "Permanent default Ark logo" }, color = Color(0xFF073F2D), fontSize = 12.sp)
                 OutlinedButton(onClick = { setChild("brand", "logoUrl", "") }) { Text("Remove custom logo / Restore default") }
@@ -451,6 +454,16 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                     setChild("hours", "close", value.trim())
                 })
                 Text("Example: 11:00 AM and 9:00 PM. Keep AM/PM in the values so customers can read them clearly.", color = IntegrationMuted, fontSize = 10.sp)
+            }
+
+            if (selectedSection == "footer") ArkEditorCard("FOOTER CONTENT", "These fields update the public footer across the website pages.") {
+                val footer = data.optJSONObject("footer") ?: JSONObject()
+                ArkEditorField("FOOTER DESCRIPTION", footer.optString("about", "Reducing Stress · Increasing Relaxation"), { value ->
+                    setChild("footer", "about", value)
+                }, true)
+                ArkEditorField("COPYRIGHT LINE", footer.optString("copyright", "© 2026 The Ark Spa & Salon. All Rights Reserved."), { value ->
+                    setChild("footer", "copyright", value)
+                })
             }
 
             if (selectedSection == "contact") ArkEditorCard("CONTACT & SOCIAL", "Updates the existing hosted phone, WhatsApp, address and social-link fields.") {
