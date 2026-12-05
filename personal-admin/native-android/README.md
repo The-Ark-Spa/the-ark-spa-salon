@@ -4,8 +4,8 @@ This is an isolated native Android application for the single owner of The Ark S
 
 ## Isolation guarantee
 - App implementation lives under `personal-admin/native-android/`.
-- The public website, existing Web Admin, Worker/API, booking state and their deployment configuration are not modified by the app security work.
-- The app connects directly to the GitHub Contents API for this repository. It reads and publishes only `data/site-content.json` after owner confirmation; it does not edit the public website source or existing Web Admin.
+- The customer-facing website source, published design, booking mode and deployment configuration are not changed by this integration branch.
+- The Owner App and Browser Web Admin use GitHub Contents API directly. Public-facing website content stays in the public repository; owner-only operational records stay in the private repository.
 
 ## Current app foundation
 - Android application ID: `com.thearkspa.owner`
@@ -64,7 +64,7 @@ The Manage tab now connects directly to this repository's GitHub Contents API:
 - A successful publish creates a GitHub commit; the existing Pages workflow may then publish the changed content.
 
 ### GitHub credential setup
-Create a fine-grained personal access token in GitHub, restrict repository access to `The-Ark-Spa/the-ark-spa-salon`, and grant **Contents: Read and write** only. Save it inside Manage. The app encrypts the token using AES-256-GCM with an Android Keystore key; it is not stored in source code, committed, or included in Android backup. Use **Forget token** to remove it from this device and revoke the token in GitHub when no longer needed.
+Create a fine-grained personal access token in GitHub, restrict repository access to exactly `The-Ark-Spa/the-ark-spa-salon` and `The-Ark-Spa/the-ark-spa-private-data`, and grant **Contents: Read and write** only on both repositories. Save it inside Manage. The app encrypts the token using AES-256-GCM with an Android Keystore key; it is not stored in source code, committed, or included in Android backup. The Browser Web Admin stores its separately entered token in `sessionStorage` only and clears it on logout/tab-session end. Use **Forget token** to remove it from this device and revoke the token in GitHub when no longer needed.
 
 This is a direct GitHub integration; it adds no Cloudflare, Supabase, Worker, database, or separate server. The GitHub token grants the app the repository permissions configured for that token. Keep it private and use a narrowly scoped, expiring token.
 
@@ -84,7 +84,7 @@ The Manage tab now provides structured editors backed by the live repository JSO
 - **Contact & footer:** update phone, WhatsApp, address, social links and footer text.
 - **Booking safety:** booking mode is displayed read-only; WhatsApp remains active and website appointment submission remains disabled.
 
-Changes remain a draft until the owner confirms publishing. Publishing still writes only `data/site-content.json` with its current Git SHA, so stale updates are rejected. New binary image uploads are not provided because the existing GitHub-only site has no image-upload API; use an image path/URL already present in the repository. Appointment inbox management is not claimed as complete because the current public configuration keeps website appointment submission off.
+Changes remain a draft until the owner confirms publishing. Publishing still writes only `data/site-content.json` with its current Git SHA, so stale updates are rejected. New binary image uploads are not provided because the existing GitHub-only site has no image-upload API; use an image path/URL already present in the repository. Appointment inbox records are stored privately and can be reviewed/updated by the owner; this does not enable website appointment submission. WhatsApp remains active and the website appointment mode remains OFF.
 
 ### Step 7 verification boundary
 The editor uses the existing site's data schema and has no write path to HTML, CSS, JavaScript, Admin Panel source, appointment state or other repository files. CI compilation, lint, unit tests and APK creation must pass before this step is marked build-verified. Authenticated owner-device publishing still needs a real token and phone test.
@@ -151,3 +151,25 @@ The release workflow fails closed if any signing secret is missing. It writes th
 ### Release completion boundary
 
 The release pipeline and secure signing configuration are committed, but no signed APK or public version tag is claimed yet. Those require the owner's private keystore and secrets. After downloading the signed APK, install it on the owner's Android phone and verify biometric lock, token save/read/publish, backup export/import and restore before treating the app as owner-accepted.
+
+
+## Step 11 — Shared private owner-data integration
+
+The integration branch `feature/private-repository-sync` adds a shared private-data client to both owner interfaces:
+- **Private repository:** `The-Ark-Spa/the-ark-spa-private-data`
+- **Appointment file:** `data/appointments.json`
+- **Private settings file:** `data/owner-private-settings.json`
+- Browser Web Admin reads the private appointment inbox and can update appointment status or delete an appointment.
+- Owner Android App reads the same appointment records and can update status. Both clients use GitHub's current file SHA on writes so stale concurrent updates are rejected.
+- The Web Admin's GitHub connection now checks access to both repositories before saving the session token. The token is not embedded in the public JavaScript.
+- Android uses the same fine-grained token, encrypted at rest by Android Keystore.
+- Public website content (rates, offers, gallery, hero, contact) remains in `the-ark-spa-salon/data/site-content.json`; private appointment/customer records remain in the private repository and are never loaded by public website pages.
+- Website appointment submission stays disabled. No booking submission endpoint is added by this integration; existing WhatsApp booking remains unchanged.
+
+### Token requirement for both clients
+
+The previous token restricted to the public repository is no longer sufficient. Create a fine-grained token with access to **both** repositories and **Contents: Read and write** on both. Use it in the Browser Web Admin's GitHub connection prompt and save the same token in the Android app Settings. Do not paste the token into chat, source code, JSON data files, or commits.
+
+### Verification boundary
+
+The code path is implemented in this branch but is not yet marked verified. It still requires Android lint/unit/build checks, browser JavaScript syntax and flow checks, and an owner-supplied token that can read/write both repositories. Do not store real customer data until those checks pass.
