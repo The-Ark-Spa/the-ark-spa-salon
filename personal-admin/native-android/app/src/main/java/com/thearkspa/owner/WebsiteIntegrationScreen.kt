@@ -198,7 +198,8 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                     "gallery" to ("Gallery" to "Manage website gallery image paths"),
                     "hero" to ("Hero Image & Layout" to "Adjust the Buddha hero image and responsive positioning"),
                     "brand" to ("Logo & Brand Identity" to "Edit logo reference, business name and tagline"),
-                    "contact" to ("Contact & Social" to "Update phone, WhatsApp, address and social links")
+                    "contact" to ("Contact & Social" to "Update phone, WhatsApp, address and social links"),
+                    "hours" to ("Opening & Closing Hours" to "Set the public website opening and closing time")
                 )
                 modules.forEach { (key, details) ->
                     Card(
@@ -435,6 +436,17 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 Text("Current logo reference", color = IntegrationMuted, fontSize = 11.sp)
                 Text(brand.optString("logoUrl").ifBlank { "Permanent default Ark logo" }, color = Color(0xFF073F2D), fontSize = 12.sp)
                 OutlinedButton(onClick = { setChild("brand", "logoUrl", "") }) { Text("Remove custom logo / Restore default") }
+            }
+
+            if (selectedSection == "hours") ArkEditorCard("OPENING & CLOSING HOURS", "These times are shown on the public website. Changes remain a draft until you publish.") {
+                val hours = data.optJSONObject("hours") ?: JSONObject()
+                ArkEditorField("OPENING TIME", hours.optString("open", "11:00 AM"), { value ->
+                    setChild("hours", "open", value.trim())
+                })
+                ArkEditorField("CLOSING TIME", hours.optString("close", "9:00 PM"), { value ->
+                    setChild("hours", "close", value.trim())
+                })
+                Text("Example: 11:00 AM and 9:00 PM. Keep AM/PM in the values so customers can read them clearly.", color = IntegrationMuted, fontSize = 10.sp)
             }
 
             if (selectedSection == "contact") ArkEditorCard("CONTACT & SOCIAL", "Updates the existing hosted phone, WhatsApp, address and social-link fields.") {
