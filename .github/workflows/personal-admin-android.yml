@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - personal-admin/native-android/**
+      - app.js
+      - admin.html
       - .github/workflows/personal-admin-android.yml
   pull_request:
     paths:
