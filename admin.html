@@ -746,12 +746,22 @@ function exportPrivateAppointments(){
 }
 async function downloadSiteBackup(){
   try{
-    if(typeof window.arkPrivateCreateBackup!=='function')throw new Error('Private backup integration is not loaded. Refresh the Admin Panel.');
-    const privateBackup=await window.arkPrivateCreateBackup();
-    const data={format:'the-ark-spa-github-local-backup',version:1,createdAt:new Date().toISOString(),siteContent:window.arkData,privateData:privateBackup.backup};
+    if(typeof window.arkPrivateCreateBackup!=='function'||typeof window.arkGetPublicSnapshot!=='function')throw new Error('Full backup integration is not loaded. Refresh the Admin Panel.');
+    const [publicSnapshot,privateBackup]=await Promise.all([window.arkGetPublicSnapshot(),window.arkPrivateCreateBackup()]);
+    const createdAt=new Date().toISOString();
+    const data={
+      format:'the-ark-spa-owner-backup',
+      schemaVersion:1,
+      createdAt,
+      repository:'The-Ark-Spa/the-ark-spa-salon',
+      path:'data/site-content.json',
+      sourceSha:publicSnapshot.sha,
+      websiteContent:publicSnapshot.document,
+      privateData:privateBackup.backup
+    };
     const b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(b),a=document.createElement('a');
     a.href=url;a.download='the-ark-spa-full-backup-'+Date.now()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
-    recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='✓ Full backup downloaded and private snapshot committed to '+privateBackup.path+'. Includes website data, private appointments and owner settings; no token is included.';
+    recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='✓ Full backup downloaded and private snapshot committed to '+privateBackup.path+'. This format is shared with the Owner Android App; no token is included.';
   }catch(e){recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='Full backup failed: '+(e&&e.message?e.message:String(e));}
 }
 async function restoreSiteBackup(){
@@ -761,13 +771,16 @@ async function restoreSiteBackup(){
   let publicRestoreCommitted=false,privateAppointmentsCommitted=false;
   try{
     const parsed=JSON.parse(await file.text());
-    if(parsed.format!=='the-ark-spa-github-local-backup'||parsed.version!==1||!parsed.siteContent||typeof parsed.siteContent!=='object'||Array.isArray(parsed.siteContent))throw new Error('This is not a supported Ark backup file.');
+    const standard=parsed.format==='the-ark-spa-owner-backup'&&parsed.schemaVersion===1&&parsed.repository==='The-Ark-Spa/the-ark-spa-salon'&&parsed.path==='data/site-content.json'&&String(parsed.sourceSha||'').trim();
+    const legacy=parsed.format==='the-ark-spa-github-local-backup'&&parsed.version===1;
+    const siteContent=standard?parsed.websiteContent:(legacy?parsed.siteContent:null);
+    if(!siteContent||typeof siteContent!=='object'||Array.isArray(siteContent))throw new Error('This is not a supported Ark owner backup file.');
     const privateData=parsed.privateData||null;
     if(privateData){
       if(privateData.format!=='the-ark-spa-private-owner-backup'||privateData.version!==1||!privateData.appointments||!Array.isArray(privateData.appointments.appointments)||!privateData.ownerPrivateSettings||!privateData.ownerPrivateSettings.settings||typeof privateData.ownerPrivateSettings.settings!=='object'||Array.isArray(privateData.ownerPrivateSettings.settings))throw new Error('Private backup data failed validation.');
     }
-    if(!confirm(privateData?'Restore website content, private appointments and private owner settings? This creates GitHub commits in both repositories.':'Restore website content only? This older backup has no private data.'))return;
-    const restored={...parsed.siteContent,bookingMode:'whatsapp',bookingEnabled:true,whatsappBookingEnabled:true,websiteBookingEnabled:false,websiteAppointmentsEnabled:false};
+    if(!confirm(privateData?'Restore website content, private appointments and private owner settings? This creates GitHub commits in both repositories.':'Restore website content only? This backup has no private data.'))return;
+    const restored={...siteContent,bookingMode:'whatsapp',bookingEnabled:true,whatsappBookingEnabled:true,websiteBookingEnabled:false,websiteAppointmentsEnabled:false};
     await arkSave(restored);
     publicRestoreCommitted=true;
     await arkLoad();await hydrate();
