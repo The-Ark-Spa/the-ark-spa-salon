@@ -96,6 +96,10 @@ internal fun SettingsOverviewScreen() {
             summaryState = "GitHub token required"
             githubState = "Not connected"
             syncState = "Waiting for connection"
+            privateSettingsJson = "{}"
+            privateSettingsSha = ""
+            privateSettingsStatus = "Connect GitHub to load private owner settings."
+            privateAppointmentsCount = "Not checked"
             return
         }
         checking = true
@@ -129,6 +133,8 @@ internal fun SettingsOverviewScreen() {
                 checkedAt = java.time.Instant.now().toString()
             } catch (e: Exception) {
                 summaryState = e.message ?: "Could not load live data"
+                privateSettingsSha = ""
+                privateSettingsStatus = "Private settings could not be loaded. Refresh after fixing the connection."
                 githubState = "Connection error"
                 syncState = "Read failed"
                 checkedAt = java.time.Instant.now().toString()
