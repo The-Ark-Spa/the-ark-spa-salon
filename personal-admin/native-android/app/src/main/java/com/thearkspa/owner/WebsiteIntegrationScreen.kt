@@ -1,12 +1,12 @@
 package com.thearkspa.owner
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -53,11 +53,6 @@ private fun ArkEditorCard(title: String, subtitle: String = "", content: @Compos
     }
 }
 
-private val WebsiteJsonSaver = Saver<JSONObject?, String?>(
-    save = { value -> value?.toString() },
-    restore = { value -> value?.let { JSONObject(it) } }
-)
-
 @Composable
 internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -66,7 +61,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     val scope = rememberCoroutineScope()
     var token by remember { mutableStateOf("") }
     var hasToken by remember { mutableStateOf(vault.hasToken()) }
-    var root by rememberSaveable(stateSaver = WebsiteJsonSaver) { mutableStateOf<JSONObject?>(null) }
+    var root by remember { mutableStateOf<JSONObject?>(null) }
     var original by rememberSaveable { mutableStateOf("") }
     var sha by rememberSaveable { mutableStateOf<String?>(null) }
     var status by rememberSaveable { mutableStateOf("Connect to GitHub and load the real website data to begin.") }
