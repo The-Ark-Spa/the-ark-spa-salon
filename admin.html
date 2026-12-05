@@ -737,7 +737,7 @@ async function savePrivateSettings(){
 }
 function exportPrivateAppointments(){
   const document=window.privateAppointmentsDocument;
-  if(!document||!Array.isArray(document.appointments))throw new Error('Refresh the private inbox before exporting.');
+  if(!document||!Array.isArray(document.appointments)){alert('Refresh the private inbox before exporting.');return;}
   const payload={format:'the-ark-spa-private-appointments-export',version:1,createdAt:new Date().toISOString(),sourceSha:window.privateAppointmentsSha||'',appointmentsDocument:document};
   const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
   const url=URL.createObjectURL(blob),a=document.createElement('a');
