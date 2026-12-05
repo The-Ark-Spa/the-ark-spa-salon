@@ -373,6 +373,7 @@
     document.querySelectorAll('[data-address]').forEach(e=>e.textContent=arkData.address);
     const hours=arkData.businessHours||DEFAULT.businessHours;
     document.querySelectorAll('[data-opening-days]').forEach(e=>e.textContent=hours.days||DEFAULT.businessHours.days);
+    document.querySelectorAll('[data-opening-label]').forEach(e=>e.textContent='Open '+(hours.days||DEFAULT.businessHours.days));
     document.querySelectorAll('[data-opening-hours]').forEach(e=>e.textContent=(hours.openingTime||DEFAULT.businessHours.openingTime)+' – '+(hours.closingTime||DEFAULT.businessHours.closingTime));
     document.querySelectorAll('[data-footer-about]').forEach(e=>e.textContent=arkData.footer.about);
     document.querySelectorAll('[data-socials]').forEach(renderSocials);
