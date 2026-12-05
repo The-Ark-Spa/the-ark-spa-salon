@@ -264,5 +264,9 @@
   ],
   "websiteBookingEnabled": true,
   "whatsappBookingEnabled": true,
-  "appBookingEnabled": true
+  "appBookingEnabled": true,
+  "hours": {
+    "open": "11:00 AM",
+    "close": "9:00 PM"
+  }
 }
