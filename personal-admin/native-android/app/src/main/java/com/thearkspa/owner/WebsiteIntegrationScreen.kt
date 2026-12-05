@@ -212,12 +212,34 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 }
             }
 
-            if (selectedSection == "rates") ArkEditorCard("1 · RATES & SERVICES", "Existing catalogue only. Service names, descriptions and categories stay unchanged to preserve the website's current catalogue.") {
-                for (i in 0 until menu.length()) {
-                    val item = menu.optJSONObject(i) ?: continue
-                    Text(item.optString("name") + " · " + item.optString("category"), color = IntegrationCream, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                    ArkEditorField("RATE", item.optString("rate"), { v -> edit { it.optJSONArray("menu")?.optJSONObject(i)?.put("rate", v) } })
-                    ArkEditorField("DURATION", item.optString("duration"), { v -> edit { it.optJSONArray("menu")?.optJSONObject(i)?.put("duration", v) } })
+            if (selectedSection == "rates") ArkEditorCard("RATES & PRICING", "Existing website catalogue grouped by its current categories. Only the hosted Rate and Duration fields are editable; service names and descriptions remain unchanged.") {
+                val groupedServices = (0 until menu.length()).mapNotNull { index ->
+                    menu.optJSONObject(index)?.let { index to it }
+                }.groupBy { it.second.optString("category", "Other").ifBlank { "Other" } }
+
+                groupedServices.forEach { (category, services) ->
+                    Text(category.uppercase(), color = IntegrationGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    services.forEach { (index, item) ->
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFFF7F0E2)),
+                            shape = MaterialTheme.shapes.medium,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, IntegrationBorder)
+                        ) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(7.dp)
+                            ) {
+                                Text(item.optString("name"), color = Color(0xFF073F2D), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                Text(item.optString("description"), color = IntegrationMuted, fontSize = 10.sp, lineHeight = 15.sp)
+                                ArkEditorField("RATE", item.optString("rate"), { value ->
+                                    edit { it.optJSONArray("menu")?.optJSONObject(index)?.put("rate", value.trim()) }
+                                })
+                                ArkEditorField("DURATION", item.optString("duration"), { value ->
+                                    edit { it.optJSONArray("menu")?.optJSONObject(index)?.put("duration", value.trim()) }
+                                })
+                            }
+                        }
+                    }
                 }
             }
 
