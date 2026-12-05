@@ -101,7 +101,7 @@ internal class GitHubPrivateDataRepository {
         val customer = payload.optJSONObject("customer") ?: throw IOException("Customer details are missing.")
         val name = customer.optString("name").trim()
         val phone = customer.optString("phone").trim()
-        if (name.isBlank() || name.length > 120) throw IOException("Customer name is invalid.")
+        if (name.length > 120) throw IOException("Customer name is invalid.")
         if (!phone.matches(Regex("^[6-9][0-9]{9}$"))) throw IOException("Customer mobile number is invalid.")
         val slot = payload.optJSONObject("requestedSlot") ?: throw IOException("Appointment slot is missing.")
         try { java.time.LocalDate.parse(slot.optString("date")) } catch (_: Exception) { throw IOException("Appointment date is invalid.") }
@@ -154,7 +154,7 @@ internal class GitHubPrivateDataRepository {
             .put("createdAt", payload.getString("createdAt"))
             .put("updatedAt", JSONObject.NULL)
             .put("status", "new")
-            .put("customer", JSONObject().put("name", customer.getString("name").trim()).put("phone", customer.getString("phone").trim()))
+            .put("customer", JSONObject().put("name", customer.getString("name").trim().ifBlank { "Name not provided" }).put("phone", customer.getString("phone").trim()))
             .put("service", service)
             .put("booking", JSONObject()
                 .put("date", slot.getString("date"))
