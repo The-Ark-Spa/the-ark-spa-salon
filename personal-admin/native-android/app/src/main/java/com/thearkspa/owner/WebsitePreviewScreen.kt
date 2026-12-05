@@ -34,14 +34,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 
-private const val ARK_PUBLIC_SITE_URL = "https://the-ark-spa.github.io/the-ark-spa-salon/"
+private const val ARK_PUBLIC_SITE_URL = "https://the-ark-spa.github.io/the-ark-spa/index.html"
 
 private fun isTrustedArkOrigin(url: String?): Boolean {
     return try {
         val uri = android.net.Uri.parse(url ?: return false)
         uri.scheme.equals("https", ignoreCase = true) &&
             uri.host.equals("the-ark-spa.github.io", ignoreCase = true) &&
-            ((uri.path ?: "") == "/the-ark-spa-salon" || (uri.path ?: "").startsWith("/the-ark-spa-salon/"))
+            ((uri.path ?: "") == "/the-ark-spa" || (uri.path ?: "").startsWith("/the-ark-spa/"))
     } catch (_: Exception) {
         false
     }
@@ -201,7 +201,7 @@ fun WebsitePreviewScreen(onBack: (() -> Unit)? = null, showToolbar: Boolean = tr
                             val uri = request.url
                             if (uri.scheme.equals("https", ignoreCase = true) &&
                                 uri.host.equals("the-ark-spa.github.io", ignoreCase = true) &&
-                                ((uri.path ?: "") == "/the-ark-spa-salon" || (uri.path ?: "").startsWith("/the-ark-spa-salon/"))) return false
+                                ((uri.path ?: "") == "/the-ark-spa" || (uri.path ?: "").startsWith("/the-ark-spa/"))) return false
                             return try {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, uri))
                                 true
