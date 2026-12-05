@@ -175,17 +175,16 @@
     }
     throw new Error('Private appointments changed repeatedly. Refresh and try again.');
   };
-  window.arkPrivateMutateSettings=async function(mutator,message){
+  window.arkPrivateMutateSettings=async function(mutator,message,expectedSha){
     const token=ghToken();if(!token)throw new Error('Connect GitHub before changing private owner settings.');
-    for(let attempt=0;attempt<3;attempt++){
-      const current=await ghReadPrivate(PRIVATE_SETTINGS_PATH,token);
-      const document=JSON.parse(ghDecode64(current.content));
-      if(document.schemaVersion!==1||!document.settings||typeof document.settings!=='object'||Array.isArray(document.settings))throw new Error('Private owner settings file has an invalid schema version or settings object.');
-      const next=mutator(JSON.parse(JSON.stringify(document)));
-      try{return await ghWritePrivate(PRIVATE_SETTINGS_PATH,token,next,current.sha,message||'Update private Ark owner settings from Web Admin')}
-      catch(error){if(!String(error&&error.message||error).includes('GitHub content changed during this save')||attempt===2)throw error}
-    }
-    throw new Error('Private owner settings changed repeatedly. Refresh and try again.');
+    const current=await ghReadPrivate(PRIVATE_SETTINGS_PATH,token);
+    if(expectedSha&&current.sha!==expectedSha)throw new Error('Private owner settings changed in the other Admin interface. Refresh before saving to avoid overwriting newer settings.');
+    const document=JSON.parse(ghDecode64(current.content));
+    if(document.schemaVersion!==1||!document.settings||typeof document.settings!=='object'||Array.isArray(document.settings))throw new Error('Private owner settings file has an invalid schema version or settings object.');
+    const next=mutator(JSON.parse(JSON.stringify(document)));
+    if(!next||next.schemaVersion!==1||!next.settings||typeof next.settings!=='object'||Array.isArray(next.settings))throw new Error('Private owner settings update failed schema validation.');
+    next.updatedAt=new Date().toISOString();
+    return ghWritePrivate(PRIVATE_SETTINGS_PATH,token,next,current.sha,message||'Update private Ark owner settings from Web Admin');
   };
   window.arkGitHubConnect=async function(token){token=String(token||'').trim();if(!token)throw new Error('Paste a GitHub fine-grained token first.');const user=await ghRequest('https://api.github.com/user',token);const repoInfo=await ghRequest(ghApiUrl,token);if(repoInfo.permissions&&repoInfo.permissions.push===false)throw new Error('This GitHub account does not have write access to the public Ark repository.');const privateRepoInfo=await ghRequest(privateApiUrl,token);if(privateRepoInfo.permissions&&privateRepoInfo.permissions.push===false)throw new Error('This token has no write access to the private owner-data repository. Add that repository with Contents read/write permission.');await ghReadContent(token);await ghReadPrivate(PRIVATE_APPOINTMENTS_PATH,token);await ghReadPrivate(PRIVATE_SETTINGS_PATH,token);await ghVerifyWrite(token);await ghVerifyPrivateWrite(token);try{sessionStorage.setItem(GH_TOKEN_KEY,token);sessionStorage.setItem(GH_WRITE_VERIFIED_KEY,'1')}catch(e){throw new Error('This browser could not keep the GitHub connection for this session.')}return {login:user.login||'GitHub owner',writeVerified:true}};
   window.arkGitHubDisconnect=function(){try{sessionStorage.removeItem(GH_TOKEN_KEY);sessionStorage.removeItem(GH_WRITE_VERIFIED_KEY)}catch(e){}return true};
