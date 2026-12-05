@@ -44,10 +44,11 @@ import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.time.Instant
 
-private val BackupCream = Color(0xFF073F2D)
+private val BackupDeep = Color(0xFF073F2D)
+private val BackupCream = Color(0xFFE7DDCA)
 private val BackupGold = Color(0xFFE7C66B)
 private val BackupMuted = Color(0xFF65716B)
-private val BackupPanel = Color(0xFFFFFDF7)
+private val BackupPanel = Color(0xFFD9CEBC)
 private const val BackupPath = "data/site-content.json"
 private const val MaxBackupBytes = 2 * 1024 * 1024
 
@@ -230,11 +231,11 @@ internal fun BackupRestoreScreen() {
     }
 
     Column(
-        Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFFBF6E9), Color(0xFFFFFDF7), Color(0xFFF4EBD8)))).padding(16.dp),
+        Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFD2C6B3), Color(0xFFD9CEBC), Color(0xFFC7BAA6)))).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("APP SETTINGS", color = BackupGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-        Text("Connection & protection", color = BackupCream, fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
+        Text("Connection & protection", color = BackupDeep, fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
         Text("One secure GitHub connection for the entire owner app.", color = BackupMuted, fontSize = 12.sp)
 
         Card(
