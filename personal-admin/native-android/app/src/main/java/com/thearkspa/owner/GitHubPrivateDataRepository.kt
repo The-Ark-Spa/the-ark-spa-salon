@@ -264,7 +264,7 @@ internal class GitHubPrivateDataRepository {
         }
     }
 
-    private fun JSONObject?.orEmptyHasSha(): Boolean = !this.isNull && !this.optString("sha").isNullOrBlank()
+    private fun JSONObject?.orEmptyHasSha(): Boolean = this?.optString("sha")?.isNotBlank() == true
 
     private companion object {
         const val API_ROOT = "https://api.github.com/repos/The-Ark-Spa/the-ark-spa-private-data"
