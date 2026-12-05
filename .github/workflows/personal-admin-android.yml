@@ -17,6 +17,9 @@ on:
       - personal-admin/native-android/**
       - app.js
       - admin.html
+      - appointment.html
+      - booking-contract.js
+      - booking-contract.test.js
       - .github/workflows/personal-admin-android.yml
   workflow_dispatch:
 
