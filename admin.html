@@ -790,6 +790,8 @@ function bind(){
   document.getElementById('saveBooking')?.addEventListener('click',handleSaveBooking);
   $('refreshAppointments')?.addEventListener('click',loadAppointments);
   $('exportAppointments')?.addEventListener('click',exportPrivateAppointments);
+  $('backupBtn')?.addEventListener('click',downloadSiteBackup);
+  $('restoreBackupBtn')?.addEventListener('click',restoreSiteBackup);
   $('refreshPrivateSettings')?.addEventListener('click',loadPrivateSettings);
   $('savePrivateSettings')?.addEventListener('click',savePrivateSettings);
   $('appointmentRows')?.addEventListener('click',event=>{
