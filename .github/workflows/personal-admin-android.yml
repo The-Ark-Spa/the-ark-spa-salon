@@ -15,6 +15,9 @@ on:
       - booking-receiver-contract.js
       - booking-receiver-contract.test.js
       - docs/booking-receiver-integration.md
+      - booking-receiver-contract.js
+      - booking-receiver-contract.test.js
+      - docs/booking-receiver-integration.md
       - private-data-contract.js
       - private-data-contract.test.js
       - integration-safety.test.js
@@ -28,6 +31,9 @@ on:
       - appointment.html
       - booking-contract.js
       - booking-contract.test.js
+      - booking-receiver-contract.js
+      - booking-receiver-contract.test.js
+      - docs/booking-receiver-integration.md
       - private-data-contract.js
       - private-data-contract.test.js
       - integration-safety.test.js
