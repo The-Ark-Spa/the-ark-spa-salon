@@ -84,6 +84,9 @@ internal fun SettingsOverviewScreen() {
     var checkedAt by remember { mutableStateOf("Not checked yet") }
     var checking by remember { mutableStateOf(false) }
     var tokenPresent by remember { mutableStateOf(vault.hasToken()) }
+    var tokenDraft by remember { mutableStateOf("") }
+    var tokenConnectionStatus by remember { mutableStateOf("Token is encrypted with Android Keystore on this device.") }
+    var tokenSaving by remember { mutableStateOf(false) }
     var privateAppointmentsCount by remember { mutableStateOf("Not checked") }
     var privateSettingsJson by rememberSaveable { mutableStateOf("{}") }
     var privateSettingsSha by remember { mutableStateOf("") }
@@ -92,6 +95,44 @@ internal fun SettingsOverviewScreen() {
     var adminHealth by remember { mutableStateOf(SystemHealthSnapshot()) }
     var githubHealth by remember { mutableStateOf(SystemHealthSnapshot()) }
     var appHealth by remember { mutableStateOf(SystemHealthSnapshot(status = "RUNNING", checkedAt = java.time.Instant.now().toString(), lastSuccessfulAt = java.time.Instant.now().toString(), detail = "Owner app process is active on this device.")) }
+
+    fun connectGitHubToken() {
+        val candidate = tokenDraft.trim()
+        if (candidate.isBlank()) {
+            tokenConnectionStatus = "Enter a GitHub fine-grained personal access token."
+            return
+        }
+        tokenSaving = true
+        tokenConnectionStatus = "Checking access to both Ark repositories…"
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    repository.read(candidate)
+                    privateRepository.readAppointments(candidate)
+                    privateRepository.readOwnerSettingsSnapshot(candidate)
+                }
+                vault.save(candidate)
+                tokenDraft = ""
+                tokenPresent = true
+                tokenConnectionStatus = "Verified: website and private owner-data access both work. Token encrypted on this device."
+                refreshSummary()
+            } catch (e: Exception) {
+                tokenConnectionStatus = e.message ?: "GitHub token verification failed. Token was not saved."
+            } finally {
+                tokenSaving = false
+            }
+        }
+    }
+
+    fun removeGitHubToken() {
+        vault.clear()
+        tokenDraft = ""
+        tokenPresent = false
+        tokenConnectionStatus = "GitHub token removed from this device."
+        privateSettingsJson = "{}"
+        privateSettingsSha = ""
+        refreshSummary()
+    }
 
     fun refreshSummary() {
         val token = vault.read()
@@ -215,6 +256,30 @@ internal fun SettingsOverviewScreen() {
             OutlinedButton(onClick = { refreshSummary() }, enabled = !checking) {
                 Text(if (checking) "Refreshing…" else "Refresh summary & health")
             }
+        }
+
+        SettingsPanel("GITHUB OWNER CONNECTION") {
+            Text("Connect one fine-grained GitHub token with Contents: Read and write access to the public website repository and the private owner-data repository. The app tests all three required data reads before saving it.", color = SettingsMuted, fontSize = 10.sp, lineHeight = 15.sp)
+            OutlinedTextField(
+                value = tokenDraft,
+                onValueChange = { tokenDraft = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                label = { Text("GitHub fine-grained token") },
+                placeholder = { Text("github_pat_…") },
+                enabled = !tokenSaving
+            )
+            Text(tokenConnectionStatus, color = if (tokenConnectionStatus.startsWith("Verified")) Color(0xFF287A4B) else SettingsMuted, fontSize = 10.sp, lineHeight = 14.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { connectGitHubToken() }, enabled = tokenDraft.isNotBlank() && !tokenSaving) {
+                    Text(if (tokenSaving) "Verifying…" else "Verify & securely save")
+                }
+                if (tokenPresent) {
+                    OutlinedButton(onClick = { removeGitHubToken() }, enabled = !tokenSaving) { Text("Remove token") }
+                }
+            }
+            Text("The token is never sent to the website or JavaScript. It is encrypted at rest with an Android Keystore key and used only for GitHub API requests.", color = SettingsMuted, fontSize = 9.sp, lineHeight = 13.sp)
         }
 
         SettingsPanel("CONNECTIVITY & SYSTEM HEALTH") {
