@@ -56,6 +56,7 @@ internal fun BackupRestoreScreen() {
     val context = LocalContext.current
     val vault = remember { GitHubTokenVault(context.applicationContext) }
     val repository = remember { GitHubWebsiteRepository() }
+    val inboxRepository = remember { GitHubAppointmentsRepository() }
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Connect using the saved GitHub token to check the live website and create a backup.") }
@@ -63,6 +64,7 @@ internal fun BackupRestoreScreen() {
     var checkedAt by remember { mutableStateOf("Not checked yet") }
     var remoteSha by remember { mutableStateOf("") }
     var pendingRestore by remember { mutableStateOf<JSONObject?>(null) }
+    var pendingPrivateRestore by remember { mutableStateOf<JSONObject?>(null) }
     var pendingBackupDate by remember { mutableStateOf("") }
     var tokenDraft by remember { mutableStateOf("") }
     var hasToken by remember { mutableStateOf(vault.hasToken()) }
@@ -78,17 +80,20 @@ internal fun BackupRestoreScreen() {
                 try {
                     val token = vault.read() ?: error("Save the GitHub token in Settings first.")
                     val snapshot = withContext(Dispatchers.IO) { repository.read(token) }
+                    val privateSnapshot = withContext(Dispatchers.IO) { inboxRepository.read(token) }
                     val backup = WebsiteSafetyRules.createBackupDocument(
                         JSONObject(snapshot.content),
                         stamp(),
-                        snapshot.sha
+                        snapshot.sha,
+                        JSONObject(privateSnapshot.content),
+                        privateSnapshot.sha
                     )
                     withContext(Dispatchers.IO) {
                         context.contentResolver.openOutputStream(uri)?.use {
                             it.write(backup.toString(2).toByteArray(Charsets.UTF_8))
                         } ?: error("Could not open the selected backup destination.")
                     }
-                    status = "Backup saved. It contains the website content JSON only; no token or app credentials."
+                    status = "Full backup saved. It contains public website content and the private appointment inbox; no token or app credentials."
                 } catch (e: Exception) {
                     status = e.message ?: "Backup could not be completed."
                 } finally { busy = false }
@@ -120,11 +125,18 @@ internal fun BackupRestoreScreen() {
                     }
                     val backup = JSONObject(raw)
                     val data = WebsiteSafetyRules.parseBackupDocument(backup)
+                    val privateData = WebsiteSafetyRules.parsePrivateAppointmentsBackup(backup)
                     pendingRestore = data
+                    pendingPrivateRestore = privateData
                     pendingBackupDate = backup.optString("createdAt")
-                    status = "Backup validated. Review and confirm restore before any GitHub write."
+                    status = if (privateData != null) {
+                        "Website and private inbox backup validated. Review both restore targets before any GitHub write."
+                    } else {
+                        "Legacy website-only backup validated. Private inbox will remain unchanged."
+                    }
                 } catch (e: Exception) {
                     pendingRestore = null
+                    pendingPrivateRestore = null
                     status = e.message ?: "Backup could not be validated."
                 } finally { busy = false }
             }
@@ -136,31 +148,53 @@ internal fun BackupRestoreScreen() {
             onDismissRequest = { pendingRestore = null },
             title = { Text("Restore this website backup?") },
             text = {
-                Text("Backup date: $pendingBackupDate\n\nThe app will fetch the latest live file first, preserve its current booking safety settings, then publish the restored website content to $BackupPath. This creates a new GitHub commit. No other repository file is changed.")
+                Text(
+                    "Backup date: $pendingBackupDate\n\nThe app will fetch the latest live files, preserve current booking safety settings, then restore website content to $BackupPath" +
+                        if (pendingPrivateRestore != null) " and the private appointment inbox to data/appointments.json in the private owner-data repository." else ". The private inbox will remain unchanged." +
+                        "\n\nEach repository restore creates its own GitHub commit; the two commits cannot be atomic."
+                )
             },
             confirmButton = {
                 TextButton(onClick = {
                     val backupData = pendingRestore
+                    val privateBackupData = pendingPrivateRestore
                     pendingRestore = null
+                    pendingPrivateRestore = null
                     val token = vault.read()
                     if (backupData == null || token.isNullOrBlank()) {
                         status = "Restore cancelled: save the GitHub token and select the backup again."
                     } else {
                         busy = true
                         scope.launch {
+                            var privateCommitted = false
                             try {
                                 val latest = withContext(Dispatchers.IO) { repository.read(token) }
                                 val current = JSONObject(latest.content)
                                 val restored = WebsiteSafetyRules.prepareRestore(backupData, current)
+                                if (privateBackupData != null) {
+                                    val latestPrivate = withContext(Dispatchers.IO) { inboxRepository.read(token) }
+                                    withContext(Dispatchers.IO) {
+                                        inboxRepository.publish(token, privateBackupData.toString(2), latestPrivate.sha)
+                                    }
+                                    privateCommitted = true
+                                }
                                 val result = withContext(Dispatchers.IO) {
                                     repository.publish(token, restored.toString(2), latest.sha)
                                 }
                                 remoteSha = result.sha
                                 health = "HEALTHY · RESTORE COMMITTED"
                                 checkedAt = stamp()
-                                status = "Restore committed to GitHub: " + (result.commit?.take(7) ?: "commit confirmed") + ". Protected booking settings were kept from the live website."
+                                status = if (privateBackupData != null) {
+                                    "Website and private appointment inbox restored in separate GitHub commits. Current live booking safety settings were preserved."
+                                } else {
+                                    "Website restored. This legacy backup contained no private inbox; current private appointments were left unchanged."
+                                }
                             } catch (e: Exception) {
-                                status = e.message ?: "Restore failed. No success was reported."
+                                status = if (privateCommitted) {
+                                    "Private inbox restore committed, but website restore failed: " + (e.message ?: "Unknown error")
+                                } else {
+                                    e.message ?: "Restore failed. No success was reported."
+                                }
                             } finally { busy = false }
                         }
                     }
@@ -177,12 +211,16 @@ internal fun BackupRestoreScreen() {
         scope.launch {
             try {
                 val snapshot = withContext(Dispatchers.IO) { repository.read(token) }
+                val privateSnapshot = withContext(Dispatchers.IO) { inboxRepository.read(token) }
                 val data = JSONObject(snapshot.content)
                 WebsiteSafetyRules.validateWebsiteContent(data)
+                WebsiteSafetyRules.parsePrivateAppointmentsBackup(
+                    JSONObject().put("privateAppointments", JSONObject(privateSnapshot.content))
+                )
                 remoteSha = snapshot.sha
                 health = "HEALTHY"
                 checkedAt = stamp()
-                status = "GitHub API reachable. Live website JSON parsed and required arrays verified."
+                status = "Both public website content and private appointment inbox are reachable and valid."
             } catch (e: Exception) {
                 health = "CHECK FAILED"
                 checkedAt = stamp()
@@ -216,7 +254,7 @@ internal fun BackupRestoreScreen() {
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation()
                 )
-                Text("Repository: The-Ark-Spa/the-ark-spa-salon · Permission: Contents Read and write. Token is encrypted using Android Keystore and never uploaded to the repository.", color = BackupMuted, fontSize = 10.sp)
+                Text("Repositories: The-Ark-Spa/the-ark-spa-salon + The-Ark-Spa/the-ark-spa-private-data · Permission: Contents Read and write on both. Token is encrypted using Android Keystore and never uploaded.", color = BackupMuted, fontSize = 10.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {
                         try {
@@ -261,11 +299,11 @@ internal fun BackupRestoreScreen() {
         ) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("CREATE BACKUP", color = BackupGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Text("Fetches the latest live data and saves a versioned JSON backup to a location you choose on your phone (Downloads, Drive, or another document provider).", color = BackupMuted, fontSize = 11.sp)
+                Text("Fetches the latest public website content and private appointment inbox, then saves both in one versioned JSON backup file to a location you choose.", color = BackupMuted, fontSize = 11.sp)
                 Button(onClick = { exportPicker.launch("the-ark-spa-backup.json") }, enabled = !busy && hasToken) {
-                    Text("Create website backup")
+                    Text("Create full backup")
                 }
-                Text("Backup includes data/site-content.json only. It excludes GitHub tokens, device keys and private app credentials.", color = BackupMuted, fontSize = 10.sp)
+                Text("Includes data/site-content.json and private data/appointments.json. Excludes GitHub tokens, device keys and private app credentials.", color = BackupMuted, fontSize = 10.sp)
             }
         }
 
@@ -277,7 +315,7 @@ internal fun BackupRestoreScreen() {
         ) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("RESTORE BACKUP", color = BackupGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Text("Select a previously created Ark Spa backup. The file is validated first. Restore then fetches the current GitHub version and asks for confirmation before publishing.", color = BackupMuted, fontSize = 11.sp)
+                Text("Select a full or legacy Ark Spa backup. Both data files are validated first; restore fetches current repository versions and asks for confirmation before either write.", color = BackupMuted, fontSize = 11.sp)
                 OutlinedButton(onClick = { importPicker.launch(arrayOf("application/json", "text/json", "text/plain")) }, enabled = !busy) {
                     Text("Choose backup file")
                 }
