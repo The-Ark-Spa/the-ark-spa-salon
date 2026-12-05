@@ -144,7 +144,7 @@
     return document;
   }
   async function ghWritePrivate(path,token,document,sha,message){
-    const body={message,content:ghEncode64(JSON.stringify(document,null,2)+'\\n'),branch:GH_BRANCH};
+    const body={message,content:ghEncode64(JSON.stringify(document,null,2)+'\n'),branch:GH_BRANCH};
     if(sha)body.sha=sha;
     const result=await ghRequest(privateApiUrl+'/contents/'+path,token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!result||!result.content||!result.content.sha||!result.commit||!result.commit.sha)throw new Error('GitHub did not confirm the private data update.');
