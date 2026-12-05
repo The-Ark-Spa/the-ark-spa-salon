@@ -223,7 +223,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 }
             }
 
-            if (selectedSection == "rates") ArkEditorCard("RATES & PRICING", "Existing website catalogue grouped by its current categories. Only the hosted Rate and Duration fields are editable; service names and descriptions remain unchanged.") {
+            if (selectedSection == "rates") ArkEditorCard("RATES & PRICING", "Edit the permanent Default Rate or enable a temporary Manual Rate. Turning Manual off always restores the currently saved Default Rate. Service names and descriptions remain unchanged.") {
                 val groupedServices = (0 until menu.length()).mapNotNull { index ->
                     menu.optJSONObject(index)?.let { index to it }
                 }.groupBy { it.second.optString("category", "Other").ifBlank { "Other" } }
