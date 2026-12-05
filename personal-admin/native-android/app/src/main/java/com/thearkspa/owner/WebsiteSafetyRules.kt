@@ -17,8 +17,10 @@ internal object WebsiteSafetyRules {
     private val bookingSafetyFields = listOf(
         "bookingMode",
         "bookingEnabled",
+        "whatsappBookingEnabled",
         "websiteAppointmentsEnabled",
-        "websiteBookingEnabled"
+        "websiteBookingEnabled",
+        "appBookingEnabled"
     )
 
     fun validateWebsiteContent(data: JSONObject) {
