@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feature/phase-4-booking-preparation
     paths:
       - personal-admin/native-android/**
       - app.js
