@@ -40,7 +40,7 @@ private fun isTrustedArkOrigin(url: String?): Boolean {
         val uri = android.net.Uri.parse(url ?: return false)
         uri.scheme.equals("https", ignoreCase = true) &&
             uri.host.equals("the-ark-spa.github.io", ignoreCase = true) &&
-            (uri.path ?: "").startsWith("/the-ark-spa-salon")
+            ((uri.path ?: "") == "/the-ark-spa-salon" || (uri.path ?: "").startsWith("/the-ark-spa-salon/"))
     } catch (_: Exception) {
         false
     }
@@ -186,7 +186,7 @@ fun WebsitePreviewScreen() {
                             val uri = request.url
                             if (uri.scheme.equals("https", ignoreCase = true) &&
                                 uri.host.equals("the-ark-spa.github.io", ignoreCase = true) &&
-                                (uri.path ?: "").startsWith("/the-ark-spa-salon")) return false
+                                ((uri.path ?: "") == "/the-ark-spa-salon" || (uri.path ?: "").startsWith("/the-ark-spa-salon/"))) return false
                             return try {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, uri))
                                 true
