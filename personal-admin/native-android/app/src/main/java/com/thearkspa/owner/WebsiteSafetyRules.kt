@@ -9,7 +9,7 @@ import org.json.JSONObject
  */
 internal object WebsiteSafetyRules {
     const val BACKUP_FORMAT = "the-ark-spa-owner-backup"
-    const val BACKUP_SCHEMA_VERSION = 1
+    const val BACKUP_SCHEMA_VERSION = 2
     const val REPOSITORY = "The-Ark-Spa/the-ark-spa-salon"
     const val WEBSITE_CONTENT_PATH = "data/site-content.json"
 
@@ -107,11 +107,17 @@ internal object WebsiteSafetyRules {
         }
     }
 
-    fun createBackupDocument(content: JSONObject, createdAt: String, sourceSha: String): JSONObject {
+    fun createBackupDocument(
+        content: JSONObject,
+        createdAt: String,
+        sourceSha: String,
+        privateAppointments: JSONObject? = null,
+        privateSourceSha: String? = null
+    ): JSONObject {
         validateWebsiteContent(content)
         require(createdAt.isNotBlank()) { "Backup timestamp is missing." }
         require(sourceSha.isNotBlank()) { "Backup source SHA is missing." }
-        return JSONObject()
+        val backup = JSONObject()
             .put("format", BACKUP_FORMAT)
             .put("schemaVersion", BACKUP_SCHEMA_VERSION)
             .put("createdAt", createdAt)
@@ -119,13 +125,22 @@ internal object WebsiteSafetyRules {
             .put("path", WEBSITE_CONTENT_PATH)
             .put("sourceSha", sourceSha)
             .put("websiteContent", JSONObject(content.toString()))
+        if (privateAppointments != null) {
+            validatePrivateAppointments(privateAppointments)
+            require(!privateSourceSha.isNullOrBlank()) { "Private inbox backup SHA is missing." }
+            backup.put("privateAppointments", JSONObject(privateAppointments.toString()))
+                .put("privateSourceSha", privateSourceSha)
+                .put("privateRepository", "The-Ark-Spa/the-ark-spa-private-data")
+                .put("privatePath", "data/appointments.json")
+        }
+        return backup
     }
 
     fun parseBackupDocument(backup: JSONObject): JSONObject {
         require(backup.optString("format") == BACKUP_FORMAT) {
             "This is not a The Ark Spa owner backup."
         }
-        require(backup.optInt("schemaVersion", -1) == BACKUP_SCHEMA_VERSION) {
+        require(backup.optInt("schemaVersion", -1) in 1..BACKUP_SCHEMA_VERSION) {
             "Unsupported backup version."
         }
         require(
@@ -138,7 +153,34 @@ internal object WebsiteSafetyRules {
         val content = backup.optJSONObject("websiteContent")
             ?: throw IllegalArgumentException("Backup does not contain website content.")
         validateWebsiteContent(content)
+        if (backup.has("privateAppointments")) {
+            require(backup.optString("privateRepository") == "The-Ark-Spa/the-ark-spa-private-data") {
+                "Backup private repository does not match the owner data repository."
+            }
+            require(backup.optString("privatePath") == "data/appointments.json") {
+                "Backup private inbox path does not match."
+            }
+            require(backup.optString("privateSourceSha").isNotBlank()) { "Private inbox source SHA is missing." }
+            validatePrivateAppointments(backup.optJSONObject("privateAppointments")
+                ?: throw IllegalArgumentException("Private inbox backup is invalid."))
+        }
         return JSONObject(content.toString())
+    }
+
+    fun parsePrivateAppointmentsBackup(backup: JSONObject): JSONObject? {
+        val privateData = backup.optJSONObject("privateAppointments") ?: return null
+        validatePrivateAppointments(privateData)
+        return JSONObject(privateData.toString())
+    }
+
+    private fun validatePrivateAppointments(data: JSONObject) {
+        val appointments = data.optJSONArray("appointments")
+            ?: throw IllegalArgumentException("Private inbox backup must contain an appointments array.")
+        for (index in 0 until appointments.length()) {
+            val appointment = appointments.optJSONObject(index)
+                ?: throw IllegalArgumentException("Private appointment entries must be objects.")
+            require(appointment.optString("id").isNotBlank()) { "Private appointment ID is missing." }
+        }
     }
 
     /** Restore business content but never roll booking controls back from a backup. */
