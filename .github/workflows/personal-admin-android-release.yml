@@ -3,6 +3,8 @@ name: Personal Admin Android Release
 on:
   workflow_dispatch:
   push:
+    branches:
+      - feature/phase-7-native-booking-route
     tags:
       - "personal-admin-v*"
 
