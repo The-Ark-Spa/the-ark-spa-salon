@@ -97,44 +97,6 @@ internal fun SettingsOverviewScreen() {
     var githubHealth by remember { mutableStateOf(SystemHealthSnapshot()) }
     var appHealth by remember { mutableStateOf(SystemHealthSnapshot(status = "RUNNING", checkedAt = java.time.Instant.now().toString(), lastSuccessfulAt = java.time.Instant.now().toString(), detail = "Owner app process is active on this device.")) }
 
-    fun connectGitHubToken() {
-        val candidate = tokenDraft.trim()
-        if (candidate.isBlank()) {
-            tokenConnectionStatus = "Enter a GitHub fine-grained personal access token."
-            return
-        }
-        tokenSaving = true
-        tokenConnectionStatus = "Checking access to both Ark repositories…"
-        scope.launch {
-            try {
-                withContext(Dispatchers.IO) {
-                    repository.read(candidate)
-                    privateRepository.readAppointments(candidate)
-                    privateRepository.readOwnerSettingsSnapshot(candidate)
-                }
-                vault.save(candidate)
-                tokenDraft = ""
-                tokenPresent = true
-                tokenConnectionStatus = "Verified: website and private owner-data access both work. Token encrypted on this device."
-                refreshSummary()
-            } catch (e: Exception) {
-                tokenConnectionStatus = e.message ?: "GitHub token verification failed. Token was not saved."
-            } finally {
-                tokenSaving = false
-            }
-        }
-    }
-
-    fun removeGitHubToken() {
-        vault.clear()
-        tokenDraft = ""
-        tokenPresent = false
-        tokenConnectionStatus = "GitHub token removed from this device."
-        privateSettingsJson = "{}"
-        privateSettingsSha = ""
-        refreshSummary()
-    }
-
     fun refreshSummary() {
         val token = vault.read()
         if (token.isNullOrBlank()) {
@@ -205,6 +167,44 @@ internal fun SettingsOverviewScreen() {
                 checkedAt = failedAt
             } finally { checking = false }
         }
+    }
+
+    fun connectGitHubToken() {
+        val candidate = tokenDraft.trim()
+        if (candidate.isBlank()) {
+            tokenConnectionStatus = "Enter a GitHub fine-grained personal access token."
+            return
+        }
+        tokenSaving = true
+        tokenConnectionStatus = "Checking access to both Ark repositories…"
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    repository.read(candidate)
+                    privateRepository.readAppointments(candidate)
+                    privateRepository.readOwnerSettingsSnapshot(candidate)
+                }
+                vault.save(candidate)
+                tokenDraft = ""
+                tokenPresent = true
+                tokenConnectionStatus = "Verified: website and private owner-data access both work. Token encrypted on this device."
+                refreshSummary()
+            } catch (e: Exception) {
+                tokenConnectionStatus = e.message ?: "GitHub token verification failed. Token was not saved."
+            } finally {
+                tokenSaving = false
+            }
+        }
+    }
+
+    fun removeGitHubToken() {
+        vault.clear()
+        tokenDraft = ""
+        tokenPresent = false
+        tokenConnectionStatus = "GitHub token removed from this device."
+        privateSettingsJson = "{}"
+        privateSettingsSha = ""
+        refreshSummary()
     }
 
     fun savePrivateSettings() {
