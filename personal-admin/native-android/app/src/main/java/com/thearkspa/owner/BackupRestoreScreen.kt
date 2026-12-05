@@ -145,12 +145,12 @@ internal fun BackupRestoreScreen() {
 
     if (pendingRestore != null) {
         AlertDialog(
-            onDismissRequest = { pendingRestore = null },
+            onDismissRequest = { pendingRestore = null; pendingPrivateRestore = null },
             title = { Text("Restore this website backup?") },
             text = {
                 Text(
                     "Backup date: $pendingBackupDate\n\nThe app will fetch the latest live files, preserve current booking safety settings, then restore website content to $BackupPath" +
-                        if (pendingPrivateRestore != null) " and the private appointment inbox to data/appointments.json in the private owner-data repository." else ". The private inbox will remain unchanged." +
+                        (if (pendingPrivateRestore != null) " and the private appointment inbox to data/appointments.json in the private owner-data repository." else ". The private inbox will remain unchanged.") +
                         "\n\nEach repository restore creates its own GitHub commit; the two commits cannot be atomic."
                 )
             },
@@ -200,7 +200,7 @@ internal fun BackupRestoreScreen() {
                     }
                 }) { Text("Confirm restore") }
             },
-            dismissButton = { TextButton(onClick = { pendingRestore = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { pendingRestore = null; pendingPrivateRestore = null }) { Text("Cancel") } }
         )
     }
 
