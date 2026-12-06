@@ -473,10 +473,49 @@ private fun OwnerSectionHeader() {
 
 @Composable
 private fun HomeScreen() {
-    Box(
-        modifier = Modifier.fillMaxSize().background(ArkDeep)
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ArkDeep)
     ) {
-        WebsitePreviewScreen(modifier = Modifier.fillMaxSize())
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xFF05291E))
+                .padding(horizontal = 16.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(11.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(11.dp),
+                color = ArkCream,
+                modifier = Modifier.size(39.dp)
+            ) {
+                AsyncImage(
+                    model = ArkLogoUrl,
+                    contentDescription = "The Ark Spa logo",
+                    modifier = Modifier.padding(3.dp).fillMaxSize(),
+                    contentScale = ContentScale.Fit
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    "THE ARK SPA & SALON",
+                    color = ArkLightGold,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.4.sp
+                )
+                Text(
+                    "OWNER APP",
+                    color = ArkCream,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = 1.1.sp
+                )
+            }
+        }
+        WebsitePreviewScreen(modifier = Modifier.weight(1f))
     }
 }
 
