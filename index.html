@@ -234,7 +234,7 @@ function offerHomeIconSvg(isDiscount){
 function applyHomeOffer(o){
   if(!o)return;
   const whatsappEnabled=arkData.whatsappBookingEnabled!==false;
-  const formEnabled=arkData.websiteAppointmentsEnabled===true||arkData.appBookingEnabled===true;
+  const formEnabled=arkData.websiteAppointmentsEnabled===true||(window.__ARK_OWNER_APP__===true&&arkData.appBookingEnabled===true);
   const active=getActiveOffers();
   const offerIndex=active.indexOf(o);
   const offerLabel=o.type==='percentage'?((Number(o.percent)||0)+'% OFF'):[formatMoney(o.rate),o.duration||''].filter(Boolean).join(' · ');
