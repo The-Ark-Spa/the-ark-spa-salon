@@ -3,20 +3,17 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
-
 android {
     namespace = "com.thearkspa.owner"
     compileSdk = 35
-
     defaultConfig {
         applicationId = "com.thearkspa.owner"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.6.0"
-        manifestPlaceholders["appLabel"] = "The Ark Spa Owner"
+        versionCode = 5
+        versionName = "0.7.0"
+        manifestPlaceholders["appLabel"] = "ARK"
     }
-
     signingConfigs {
         create("release") {
             val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
@@ -33,7 +30,6 @@ android {
             }
         }
     }
-
     buildTypes {
         release {
             buildConfigField("String", "DATA_BRANCH", "\"main\"")
@@ -43,33 +39,24 @@ android {
         }
         debug {
             applicationIdSuffix = ".test"
-            manifestPlaceholders["appLabel"] = "The Ark Spa Owner Test"
+            manifestPlaceholders["appLabel"] = "ARK Test"
             buildConfigField("String", "DATA_BRANCH", "\"owner-app/integrated-completion\"")
         }
     }
-
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true; buildConfig = true }
-
-    // Use legacy JNI packaging so native libraries are extracted by Android.
-    // This avoids INSTALL_FAILED_INVALID_APK on devices that reject unaligned
-    // uncompressed native libraries in APK archives.
-    packaging {
-        jniLibs {
-            useLegacyPackaging = true
-        }
-    }
+    packaging { jniLibs { useLegacyPackaging = true } }
 }
-
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.activity:activity-compose:1.10.0")
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("androidx.fragment:fragment-ktx:1.8.5")
+    implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.foundation:foundation")
@@ -78,7 +65,6 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("io.coil-kt:coil-compose:2.7.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
-
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
 }
