@@ -405,11 +405,11 @@
         button.href=cfg.buttonLink;
       }
     }
-    const image=root.querySelector('[data-website-image]');
+    const image=(root.nodeType===1&&root.matches('[data-website-image]'))?root:root.querySelector('[data-website-image]');
     const imageUrl=String(cfg.imageUrl||'').trim();
     if(image&&imageUrl&&(/^(https?:\/\/|assets\/)/i.test(imageUrl))){
       if(image.tagName==='IMG')image.src=imageUrl;
-      else image.style.backgroundImage='url("'+imageUrl.replace(/"/g,'')+'")';
+      else {image.style.backgroundImage='url("'+imageUrl.replace(/"/g,'')+'")';image.style.backgroundSize='cover';image.style.backgroundPosition='center';}
     }
   }
   function applyManagedWebsiteContent(){
