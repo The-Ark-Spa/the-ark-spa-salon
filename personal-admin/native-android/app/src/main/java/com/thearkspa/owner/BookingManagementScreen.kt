@@ -99,7 +99,7 @@ internal fun BookingManagementScreen() {
                 val website = withContext(Dispatchers.IO) { websiteRepository.read(token) }
                 val data = JSONObject(website.content)
                 val whatsapp = data.optBoolean("whatsappBookingEnabled", data.optBoolean("bookingEnabled", true))
-                val websiteEnabled = data.optBoolean("websiteAppointmentsEnabled", data.optBoolean("websiteBookingEnabled", false))
+                val websiteEnabled = data.optBoolean("websiteAppointmentsEnabled", data.optBoolean("websiteBookingEnabled", false)) || data.optBoolean("appBookingEnabled", false)
                 bookingMode = when {
                     whatsapp && websiteEnabled -> "both"
                     whatsapp -> "whatsapp"
