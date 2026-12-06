@@ -271,13 +271,38 @@ internal fun BackupRestoreScreen() {
                 Text("Repositories: the-ark-spa-salon AND the-ark-spa-private-data · Permission: Contents Read and write on both. Token is encrypted using Android Keystore and never uploaded to either repository.", color = BackupMuted, fontSize = 10.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {
-                        try {
-                            vault.save(tokenDraft.trim())
-                            tokenDraft = ""
-                            hasToken = true
-                            status = "GitHub token encrypted and saved. The app will use it for website content and private owner data."
-                        } catch (e: Exception) { status = e.message ?: "Token save failed." }
-                    }, enabled = tokenDraft.isNotBlank() && !busy) { Text("Save connection") }
+                        val candidate = tokenDraft.trim()
+                        val previousToken = vault.read()
+                        busy = true
+                        status = "Checking token access to both approved GitHub repositories…"
+                        scope.launch {
+                            try {
+                                withContext(Dispatchers.IO) {
+                                    repository.read(candidate)
+                                    privateRepository.readAll(candidate)
+                                }
+                                vault.save(candidate)
+                                check(vault.read() == candidate) {
+                                    "The token could not be read back from secure device storage."
+                                }
+                                tokenDraft = ""
+                                hasToken = true
+                                health = "HEALTHY · BOTH REPOSITORIES"
+                                checkedAt = stamp()
+                                status = "SUCCESS — Token verified for both repositories and securely saved on this device."
+                            } catch (e: Exception) {
+                                // Keep the previously working credential if validation or vault
+                                // read-back fails; never report a local-only save as connected.
+                                runCatching {
+                                    if (previousToken.isNullOrBlank()) vault.clear()
+                                    else vault.save(previousToken)
+                                }
+                                status = "ERROR — Token was not accepted. " + (e.message ?: "GitHub verification failed.")
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    }, enabled = tokenDraft.isNotBlank() && !busy) { Text(if (busy) "Verifying…" else "Verify & save connection") }
                     TextButton(onClick = {
                         vault.clear()
                         hasToken = false
