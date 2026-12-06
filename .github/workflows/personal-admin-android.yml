@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/phase-4-booking-preparation
+      - owner-app/integrated-completion
     paths:
       - personal-admin/native-android/**
       - app.js
