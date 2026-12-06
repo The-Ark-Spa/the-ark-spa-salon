@@ -172,7 +172,7 @@ internal object WebsiteSafetyRules {
     }
 
     private fun isValidBusinessTime(value: String): Boolean =
-        Regex("^(0?[1-9]|1[0-2]):[0-5][0-9]\\\\s?(AM|PM)$", RegexOption.IGNORE_CASE).matches(value.trim())
+        Regex("^(0?[1-9]|1[0-2]):[0-5][0-9] ?(AM|PM)$", RegexOption.IGNORE_CASE).matches(value.trim())
 
     private fun isSafeLink(value: String): Boolean =
         value.startsWith("https://") || value.startsWith("http://") || value.startsWith("/") || value.startsWith("./") || value.startsWith("#")
