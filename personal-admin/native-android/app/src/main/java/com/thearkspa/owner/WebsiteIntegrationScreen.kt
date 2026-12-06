@@ -286,6 +286,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     var confirmPublish by remember { mutableStateOf(false) }
     var selectedSection by rememberSaveable { mutableStateOf(initialSection) }
     var uploadTarget by rememberSaveable { mutableStateOf("gallery") }
+    var pendingDeletePath by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun edit(block: (JSONObject) -> Unit) {
         val current = root ?: return
@@ -432,6 +433,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     val offers = data?.optJSONArray("offers") ?: JSONArray()
     val gallery = data?.optJSONArray("gallery") ?: JSONArray()
     val galleryLibraryImages = data?.optJSONObject("galleryLibrary")?.optJSONArray("images") ?: JSONArray()
+    val galleryDefaults = data?.optJSONArray("galleryDefaults") ?: JSONArray()
     fun assetPreviewUrl(path: String): String = if (path.startsWith("http://") || path.startsWith("https://")) path else "https://raw.githubusercontent.com/The-Ark-Spa/the-ark-spa-salon/" + BuildConfig.DATA_BRANCH + "/" + path.trimStart('/')
     val brand = data?.optJSONObject("brand") ?: JSONObject()
     val hero = data?.optJSONObject("hero") ?: JSONObject()
@@ -683,18 +685,22 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                         )
                         Text(libraryPath.substringAfterLast('/'), color = IntegrationMuted, fontSize = 10.sp, modifier = Modifier.weight(1f))
                         val isActive = (0 until gallery.length()).any { gallery.optString(it) == libraryPath }
-                        TextButton(onClick = {
-                            val current = data.optJSONArray("gallery") ?: JSONArray()
-                            if (isActive) {
-                                val updated = JSONArray()
-                                for (n in 0 until current.length()) if (current.optString(n) != libraryPath) updated.put(current.optString(n))
-                                edit { it.put("gallery", updated) }
-                            } else if (current.length() >= 20) status = "Gallery limit reached."
-                            else edit { root ->
-                                val updated = root.optJSONArray("gallery") ?: JSONArray()
-                                updated.put(libraryPath); root.put("gallery", updated)
-                            }
-                        }, enabled = !busy) { Text(if (isActive) "Remove" else "Add") }
+                        val isDefault = (0 until galleryDefaults.length()).any { galleryDefaults.optString(it) == libraryPath }
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            TextButton(onClick = {
+                                val current = data.optJSONArray("gallery") ?: JSONArray()
+                                if (isActive) {
+                                    val updated = JSONArray()
+                                    for (n in 0 until current.length()) if (current.optString(n) != libraryPath) updated.put(current.optString(n))
+                                    edit { it.put("gallery", updated) }
+                                } else if (current.length() >= 20) status = "Gallery limit reached."
+                                else edit { root ->
+                                    val updated = root.optJSONArray("gallery") ?: JSONArray()
+                                    updated.put(libraryPath); root.put("gallery", updated)
+                                }
+                            }, enabled = !busy) { Text(if (isActive) "Remove" else "Add") }
+                            if (!isDefault && !isActive) TextButton(onClick = { pendingDeletePath = libraryPath }, enabled = !busy) { Text("Delete") }
+                        }
                     }
                 }
             }
@@ -764,7 +770,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 }
             }
 
-            if (selectedSection == "brand") ArkEditorCard("BRANDING & FOOTER", "Edit the existing logo reference, brand identity, footer text and footer links. Binary image uploads remain unavailable in this GitHub-only workflow.") {
+            if (selectedSection == "brand") ArkEditorCard("BRANDING & FOOTER", "Upload or replace the logo, edit brand identity, and manage footer copy and links.") {
                 if (brand.optString("logoUrl").isNotBlank()) AsyncImage(
                     model = assetPreviewUrl(brand.optString("logoUrl")),
                     contentDescription = "Current Ark Spa logo",
@@ -807,5 +813,45 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
         Surface(color = Color(0xFF092D20), shape = MaterialTheme.shapes.medium) {
             Text(status, modifier = Modifier.padding(13.dp), color = IntegrationCream, fontSize = 11.sp)
         }
+        if (pendingDeletePath != null) {
+            AlertDialog(
+                onDismissRequest = { if (!busy) pendingDeletePath = null },
+                title = { Text("Delete image from library?") },
+                text = { Text("This permanently deletes the uploaded image file from " + BuildConfig.DATA_BRANCH + ". Original default images cannot be deleted, and active images must first be removed from the gallery.") },
+                confirmButton = {
+                    Button(onClick = {
+                        val target = pendingDeletePath
+                        val credential = vault.read()
+                        pendingDeletePath = null
+                        if (target == null) return@Button
+                        if (credential.isNullOrBlank()) {
+                            status = "Save and verify the GitHub token before deleting images."
+                        } else {
+                            busy = true
+                            scope.launch {
+                                try {
+                                    withContext(Dispatchers.IO) { repository.deleteGalleryAsset(credential, target) }
+                                    edit { root ->
+                                        val library = root.optJSONObject("galleryLibrary") ?: JSONObject()
+                                        val current = library.optJSONArray("images") ?: JSONArray()
+                                        val updated = JSONArray()
+                                        for (index in 0 until current.length()) if (current.optString(index) != target) updated.put(current.optString(index))
+                                        library.put("images", updated)
+                                        root.put("galleryLibrary", library)
+                                    }
+                                    status = "Deleted " + target + " from the GitHub image library."
+                                } catch (e: Exception) {
+                                    status = e.message ?: "Image deletion failed."
+                                } finally {
+                                    busy = false
+                                }
+                            }
+                        }
+                    }, enabled = !busy) { Text("Delete image") }
+                },
+                dismissButton = { TextButton(onClick = { pendingDeletePath = null }, enabled = !busy) { Text("Keep image") } }
+            )
+        }
+
     }
 }
