@@ -313,6 +313,7 @@ document.getElementById('bookingForm').addEventListener('submit',async e=>{
   const whatsappEnabled=arkData.whatsappBookingEnabled!==false;
   const websiteEnabled=arkData.websiteAppointmentsEnabled===true;
   const appEnabled=window.__ARK_OWNER_APP__===true&&arkData.appBookingEnabled===true;
+  const ownerAppBooking=appEnabled;
   if(!whatsappEnabled&&!websiteEnabled&&!appEnabled){msgEl.textContent='Booking is currently unavailable.';return}
   if(!validPhone()){msgEl.textContent='Please enter a valid mobile number first.';phoneEl.focus();return}
   const n=Math.max(1,Math.min(4,Number(guestCountEl.value)||1));
@@ -371,10 +372,14 @@ document.getElementById('bookingForm').addEventListener('submit',async e=>{
         regularPrice:p.regularRate===''?null:Number(String(p.regularRate).replace(/[^0-9.]/g,'')),
         quotedPrice:p.finalPrice===''?null:Number(String(p.finalPrice).replace(/[^0-9.]/g,''))
       })),
-      destinations:{whatsapp:whatsappEnabled,website:websiteEnabled,app:appEnabled}
+      destinations:{whatsapp:ownerAppBooking?false:whatsappEnabled,website:websiteEnabled,app:appEnabled}
     });
   }catch(error){msgEl.textContent=error&&error.message?error.message:'Booking details failed validation.';return}
   window.dispatchEvent(new CustomEvent('ark:booking-intake-ready',{detail:{payload:bookingPayload}}));
+  if(ownerAppBooking){
+    msgEl.textContent='Saving appointment to the Owner App inbox…';
+    return;
+  }
   if(whatsappEnabled){
     const number=String(window.arkData?.whatsapp||window.arkData?.phone||'9584885121').replace(/\\D/g,'');
     window.open('https://wa.me/'+number+'?text='+encodeURIComponent(lines.join('\n')),'_blank');
