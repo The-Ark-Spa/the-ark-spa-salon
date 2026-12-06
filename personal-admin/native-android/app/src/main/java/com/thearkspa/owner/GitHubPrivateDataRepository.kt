@@ -174,7 +174,7 @@ internal class GitHubPrivateDataRepository {
             .put("booking", JSONObject()
                 .put("date", slot.getString("date"))
                 .put("time", slot.getString("time"))
-                .put("channel", "website")
+                .put("channel", run { val destinations = payload.optJSONObject("destinations") ?: JSONObject(); when { destinations.optBoolean("app") && destinations.optBoolean("website") -> "app+website"; destinations.optBoolean("app") -> "app"; else -> "website" } })
                 .put("message", ("Website booking selections: " + details.toString()).take(4000)))
     }
 
