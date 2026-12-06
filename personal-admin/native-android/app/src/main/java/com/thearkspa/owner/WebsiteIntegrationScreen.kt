@@ -399,12 +399,17 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 Text("WEBSITE MANAGEMENT", color = IntegrationGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Text("Choose one section to edit", color = IntegrationCream, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
                 val modules = listOf(
-                    "rates" to ("Rates & Services" to "Edit service rates and durations"),
+                    "overview" to ("Management Overview" to "Summary, recent changes and pending drafts"),
+                    "services" to ("Services & Therapies" to "Edit service names, descriptions, benefits, durations and visibility"),
+                    "rates" to ("Rates & Pricing" to "Manage permanent default and temporary manual prices"),
                     "offers" to ("Offers & Discounts" to "Create and manage promotions"),
-                    "gallery" to ("Gallery" to "Manage website gallery image paths"),
+                    "gallery" to ("Gallery & Media" to "Manage website gallery images"),
+                    "website" to ("Website Content" to "Edit page headings, copy, buttons and section images"),
+                    "hours" to ("Business Hours" to "Opening/closing time, open status and special hours"),
+                    "contact" to ("Contact & Social" to "Phone, WhatsApp, email, address, Maps and social links"),
                     "hero" to ("Hero Image & Layout" to "Adjust the Buddha hero image and responsive positioning"),
-                    "brand" to ("Logo & Brand Identity" to "Edit logo reference, business name and tagline"),
-                    "contact" to ("Contact, Social & Footer" to "Update contact details, social links and footer text")
+                    "brand" to ("Branding & Footer" to "Logo, brand identity, footer copy and links"),
+                    "forms" to ("Forms Management" to "Edit existing website appointment form fields and messages")
                 )
                 modules.forEach { (key, details) ->
                     Card(
@@ -426,6 +431,33 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                     Spacer(Modifier.weight(1f))
                     Text(if (dirty) "DRAFT" else "SAVED", color = if (dirty) IntegrationGold else IntegrationMuted, fontSize = 10.sp)
                 }
+            }
+
+            if (selectedSection == "overview") ManageOverviewEditor(data, dirty, sha)
+            if (selectedSection == "services") ServicesManagementEditor(data) { updatedMenu ->
+                edit { it.put("menu", updatedMenu) }
+            }
+            if (selectedSection == "website") WebsiteContentManagementEditor(data) { updatedPages ->
+                edit { it.put("websiteContent", updatedPages) }
+            }
+            if (selectedSection == "forms") FormsManagementEditor(data) { updatedForms ->
+                edit { it.put("forms", updatedForms) }
+            }
+            if (selectedSection == "hours") ArkEditorCard("BUSINESS HOURS", "Set the public opening schedule and temporary closure/special-hours information.") {
+                val hours = data.optJSONObject("businessHours") ?: JSONObject()
+                var isOpen by remember(hours.toString()) { mutableStateOf(hours.optBoolean("isOpen", true)) }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(if (isOpen) "OPEN" else "CLOSED", color = IntegrationGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Show the current public business status.", color = IntegrationMuted, fontSize = 10.sp)
+                    }
+                    Switch(checked = isOpen, onCheckedChange = { value -> isOpen = value; setChild("businessHours", "isOpen", value.toString()) })
+                }
+                ArkEditorField("OPENING DAYS", hours.optString("days", "Daily"), { setChild("businessHours", "days", it) })
+                ArkEditorField("OPENING TIME", hours.optString("openingTime", "11:00 AM"), { setChild("businessHours", "openingTime", it) })
+                ArkEditorField("CLOSING TIME", hours.optString("closingTime", "9:00 PM"), { setChild("businessHours", "closingTime", it) })
+                ArkEditorField("SPECIAL HOURS / HOLIDAY NOTICE", hours.optString("specialHours"), { setChild("businessHours", "specialHours", it) }, true)
+                Text("Changes remain a draft until you publish the shared website content.", color = IntegrationMuted, fontSize = 10.sp)
             }
 
             if (selectedSection == "rates") ArkEditorCard("RATES & PRICING", "Permanent Default Rate and temporary Manual override are separate. Switching back to Default restores the currently saved permanent rate.") {
@@ -612,19 +644,25 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 }
             }
 
-            if (selectedSection == "brand") ArkEditorCard("5 · LOGO & BRAND IDENTITY", "Edit the existing logo asset reference and the brand text used by the live website. Uploading binary files directly from the app is not available in this GitHub-only workflow.") {
+            if (selectedSection == "brand") ArkEditorCard("BRANDING & FOOTER", "Edit the existing logo reference, brand identity, footer text and footer links. Binary image uploads remain unavailable in this GitHub-only workflow.") {
                 ArkEditorField("LOGO PATH / URL", brand.optString("logoUrl"), { setChild("brand", "logoUrl", it) })
                 ArkEditorField("BUSINESS NAME", brand.optString("name"), { setChild("brand", "name", it) })
                 ArkEditorField("TAGLINE", brand.optString("tagline"), { setChild("brand", "tagline", it) })
+                ArkEditorField("BANNER / SECTION IMAGE PATH", brand.optString("bannerUrl"), { setChild("brand", "bannerUrl", it) })
+                val footer = data.optJSONObject("footer") ?: JSONObject()
+                ArkEditorField("FOOTER HEADING", footer.optString("heading", "The Ark Spa & Salon"), { setChild("footer", "heading", it) })
+                ArkEditorField("FOOTER DESCRIPTION", footer.optString("about", "Reducing Stress · Increasing Relaxation"), { setChild("footer", "about", it) }, true)
+                ArkEditorField("FOOTER CONTACT INFORMATION", footer.optString("contactInfo"), { setChild("footer", "contactInfo", it) }, true)
+                ArkEditorField("FOOTER LINKS (ONE URL PER LINE)", footer.optString("linksText"), { setChild("footer", "linksText", it) }, true)
+                ArkEditorField("COPYRIGHT LINE", footer.optString("copyright", "© 2026 The Ark Spa & Salon. All Rights Reserved."), { setChild("footer", "copyright", it) })
             }
 
-            if (selectedSection == "contact") ArkEditorCard("6 · CONTACT, SOCIAL & FOOTER", "Updates the matching fields consumed by the existing public website.") {
+            if (selectedSection == "contact") ArkEditorCard("CONTACT & SOCIAL", "Updates the matching contact and social fields consumed by the public website.") {
                 ArkEditorField("PHONE (10 DIGITS)", data.optString("phone"), { setTop("phone", it.filter(Char::isDigit).take(10)) })
                 ArkEditorField("WHATSAPP (10 DIGITS)", data.optString("whatsapp"), { setTop("whatsapp", it.filter(Char::isDigit).take(10)) })
+                ArkEditorField("EMAIL", data.optString("email"), { setTop("email", it) })
                 ArkEditorField("ADDRESS", data.optString("address"), { setTop("address", it) }, true)
-                ArkEditorField("OPENING DAYS", businessHours.optString("days", "Daily"), { setChild("businessHours", "days", it) })
-                ArkEditorField("OPENING TIME", businessHours.optString("openingTime", "11:00 AM"), { setChild("businessHours", "openingTime", it) })
-                ArkEditorField("CLOSING TIME", businessHours.optString("closingTime", "9:00 PM"), { setChild("businessHours", "closingTime", it) })
+                ArkEditorField("GOOGLE MAPS LINK", data.optString("mapUrl"), { setTop("mapUrl", it) })
                 for (key in listOf("instagram", "facebook", "youtube", "x")) {
                     ArkEditorField(key.uppercase() + " URL", social.optString(key), { setChild("social", key, it) })
                 }
