@@ -112,7 +112,7 @@
     if(!['whatsapp','website','both','off','none'].includes(String(data.bookingMode||'')))throw new Error('Booking mode must be WhatsApp, Website, Both or Off.');
     ['bookingEnabled','whatsappBookingEnabled','websiteAppointmentsEnabled','appBookingEnabled'].forEach(key=>{if(data[key]!==undefined&&typeof data[key]!=='boolean')throw new Error('Booking setting '+key+' must be true or false.')});
     if(data.businessHours&&data.businessHours.isOpen!==undefined&&typeof data.businessHours.isOpen!=='boolean')throw new Error('Business open status must be true or false.');
-    if(data.email!==undefined&&String(data.email).trim()&&(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(data.email))||String(data.email).length>254))throw new Error('Contact email address is invalid.');
+    if(data.email!==undefined&&String(data.email).trim()&&(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(data.email))||String(data.email).length>254))throw new Error('Contact email address is invalid.');
     if(data.mapUrl!==undefined&&String(data.mapUrl).trim()&&!/^https?:\/\//i.test(String(data.mapUrl)))throw new Error('Google Maps link must be an HTTP or HTTPS URL.');
     if(data.websiteContent!==undefined){
       const pages=data.websiteContent;
