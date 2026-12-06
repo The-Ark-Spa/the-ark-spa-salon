@@ -451,7 +451,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                         Text(if (isOpen) "OPEN" else "CLOSED", color = IntegrationGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Text("Show the current public business status.", color = IntegrationMuted, fontSize = 10.sp)
                     }
-                    Switch(checked = isOpen, onCheckedChange = { value -> isOpen = value; setChild("businessHours", "isOpen", value.toString()) })
+                    Switch(checked = isOpen, onCheckedChange = { value -> isOpen = value; edit { root -> val hoursCopy = root.optJSONObject("businessHours") ?: JSONObject(); hoursCopy.put("isOpen", value); root.put("businessHours", hoursCopy) } })
                 }
                 ArkEditorField("OPENING DAYS", hours.optString("days", "Daily"), { setChild("businessHours", "days", it) })
                 ArkEditorField("OPENING TIME", hours.optString("openingTime", "11:00 AM"), { setChild("businessHours", "openingTime", it) })
