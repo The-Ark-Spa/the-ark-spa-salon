@@ -342,6 +342,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                         }
                     }
                     Text("APPLIES TO", color = IntegrationGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    // Match Web Admin offer scope semantics: all categories, every service in one category, or selected services within that category.
                     val scopeType = offer.optString("scopeType", "all")
                     val savedCategory = offer.optString("category")
                     val selectedCategory = if (scopeType == "all") "__all__" else savedCategory
