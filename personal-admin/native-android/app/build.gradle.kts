@@ -14,6 +14,7 @@ android {
         targetSdk = 35
         versionCode = 4
         versionName = "0.6.0"
+        manifestPlaceholders["appLabel"] = "The Ark Spa Owner"
     }
 
     signingConfigs {
@@ -41,7 +42,8 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         debug {
-            applicationIdSuffix = ".debug"
+            applicationIdSuffix = ".test"
+            manifestPlaceholders["appLabel"] = "The Ark Spa Owner Test"
             buildConfigField("String", "DATA_BRANCH", "\"owner-app/integrated-completion\"")
         }
     }
