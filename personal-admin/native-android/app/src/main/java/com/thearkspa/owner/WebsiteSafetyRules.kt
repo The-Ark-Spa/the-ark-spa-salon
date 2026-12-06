@@ -33,18 +33,7 @@ internal object WebsiteSafetyRules {
         require(data.optJSONObject("brand") != null) { "Website brand must be an object." }
         require(data.optJSONObject("hero") != null) { "Website hero must be an object." }
         require(data.optString("bookingMode").isNotBlank()) { "Website booking mode is missing." }
-        if (data.has("businessHours")) {
-            val hours = data.optJSONObject("businessHours")
-                ?: throw IllegalArgumentException("Business hours must be an object.")
-            require(hours.optString("days").isNotBlank() && hours.optString("days").length <= 60) { "Business opening days are invalid." }
-            val timePattern = Regex("^(0?[1-9]|1[0-2]):[0-5][0-9] ?([AaPp][Mm])$")
-            require(timePattern.matches(hours.optString("openingTime")) && timePattern.matches(hours.optString("closingTime"))) {
-                "Business opening and closing times must use a valid 12-hour time such as 11:00 AM."
-            }
-        }
-
-        if (data.has("businessHours")) {
-            val brand = data.optJSONObject("brand")
+        val brand = data.optJSONObject("brand")
         if (brand != null) {
             val logo = brand.optString("logoUrl").trim()
             require(logo.isEmpty() || logo.startsWith("https://") || logo.startsWith("assets/")) { "Logo must use an HTTPS URL or an assets path." }
@@ -54,7 +43,8 @@ internal object WebsiteSafetyRules {
             val image = hero.optString("imageUrl").trim()
             require(image.isEmpty() || image.startsWith("https://") || image.startsWith("assets/")) { "Hero image must use an HTTPS URL or an assets path." }
         }
-        val hours = data.getJSONObject("businessHours")
+        if (data.has("businessHours")) {
+            val hours = data.getJSONObject("businessHours")
             if (hours.has("isOpen")) require(hours.opt("isOpen") is Boolean) { "Business open status must be true or false." }
             require(hours.optString("specialHours").length <= 500) { "Special-hours notice is too long." }
         }
