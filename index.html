@@ -243,7 +243,7 @@ function applyHomeOffer(o){
   const appointmentUrl='appointment.html?offer='+encodeURIComponent('__offerindex__'+offerIndex);
   if(!whatsappEnabled&&!formEnabled){alert('Online booking is currently unavailable. Please call The Ark Spa & Salon.');return}
   if(whatsappEnabled&&!formEnabled){const n=(arkData.whatsapp||ARK_DEFAULT.whatsapp||'').replace(/\D/g,'');if(n)location.href='https://wa.me/91'+n+'?text='+encodeURIComponent(waMessage);return}
-  if(formEnabled&&!whatsappEnabled){location.href=appointmentUrl;return}
+  if(formEnabled&&!whatsappEnabled){if(window.__ARK_OWNER_APP__===true){window.dispatchEvent(new CustomEvent('ark:owner-open-appointment-popup',{detail:{url:appointmentUrl+'&ownerAppPopup=1'}}));return}location.href=appointmentUrl;return}
   const m=document.createElement('div');
   m.className='modal show';
   m.innerHTML='<div class="modal-box booking-choice"><button class="close">×</button><div class="choice-logo"><img src="'+escapeAttr(arkData.brand.logoUrl||ARK_DEFAULT.brand.logoUrl)+'" alt="The Ark logo"></div><h3>Apply Offer</h3><p>'+escapeHtml(offerName)+' · '+escapeHtml(offerLabel)+'</p><div class="choice-grid"><button class="choice-card" data-choice="website"><span>📅</span><b>Website Appointment</b></button><button class="choice-card" data-choice="wa"><span>💬</span><b>WhatsApp Appointment</b></button></div></div>';
