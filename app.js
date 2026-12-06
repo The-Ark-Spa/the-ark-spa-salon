@@ -113,8 +113,109 @@
   function ghEncode64(value){const bytes=new TextEncoder().encode(String(value));let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(binary)}
   async function ghRequest(url,token,options){let response;const method=String((options||{}).method||'GET').toUpperCase();let stage='GitHub request';if(url==='https://api.github.com/user')stage='GitHub account verification';else if(url===ghApiUrl)stage='Ark repository access check';else if(url.includes('/contents/'))stage=method==='GET'?'website content read':method==='PUT'?'temporary content write test':method==='DELETE'?'temporary test-file cleanup':'website content update';try{response=await fetch(url,{...(options||{}),headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,...((options||{}).headers||{})}})}catch(e){throw new Error('GitHub could not be reached. Check your internet connection and try again.')}let body={};try{body=await response.json()}catch(e){}if(!response.ok){if(response.status===401){try{sessionStorage.removeItem(GH_TOKEN_KEY)}catch(e){}try{window.dispatchEvent(new Event('ark:github-auth-lost'))}catch(e){}throw new Error('GitHub token is invalid, expired, or revoked. Reconnect with a valid token.')}if(response.status===403){const required=response.headers&&response.headers.get('X-Accepted-GitHub-Permissions');throw new Error(stage+' failed (403): '+(body.message||'Insufficient permission.')+(required?' Required permission: '+required+'.':'')+' Check that this fine-grained token includes the Ark repository and the required permission.')}if(response.status===409)throw new Error('GitHub content changed during this save. Reload the Admin Panel and try again.');throw new Error(stage+' failed ('+response.status+'): '+(body.message||'GitHub request failed.'))}return body}
   async function ghReadContent(token){return ghRequest(ghApiUrl+'/contents/'+GH_PATH+'?ref='+encodeURIComponent(GH_BRANCH),token)}
+  window.arkGetPublicSnapshot=async function(){
+    const token=ghToken();if(!token)throw new Error('Connect GitHub before creating a full backup.');
+    const file=await ghReadContent(token);
+    if(!file||!file.content||!file.sha)throw new Error('Could not read the current public website content for backup.');
+    const document=JSON.parse(ghDecode64(file.content));
+    if(!document||typeof document!=='object'||Array.isArray(document))throw new Error('Website content backup is not a JSON object.');
+    return {document,sha:file.sha};
+  };
+  const PRIVATE_GH_REPO='the-ark-spa-private-data',PRIVATE_APPOINTMENTS_PATH='data/appointments.json',PRIVATE_SETTINGS_PATH='data/owner-private-settings.json';
+  const privateApiUrl='https://api.github.com/repos/'+GH_OWNER+'/'+PRIVATE_GH_REPO;
+  const PRIVATE_APPOINTMENT_STATUSES=['new','confirmed','completed','cancelled','no_show'];
+  async function ghReadPrivate(path,token){return ghRequest(privateApiUrl+'/contents/'+path+'?ref='+encodeURIComponent(GH_BRANCH),token)}
+  function decodePrivateDocument(file){
+    if(!file||!file.content||!file.sha)throw new Error('Private GitHub file response is incomplete.');
+    return {document:JSON.parse(ghDecode64(file.content)),sha:file.sha};
+  }
+  function validatePrivateAppointments(document){
+    if(!window.arkPrivateDataContract)throw new Error('Private data validation module is unavailable. Reload the Web Admin.');
+    return window.arkPrivateDataContract.validateAppointments(document);
+  }
+  function validatePrivateSettings(document){
+    if(!window.arkPrivateDataContract)throw new Error('Private data validation module is unavailable. Reload the Web Admin.');
+    return window.arkPrivateDataContract.validateSettings(document);
+  }
+  async function ghWritePrivate(path,token,document,sha,message){
+    const body={message,content:ghEncode64(JSON.stringify(document,null,2)+'\n'),branch:GH_BRANCH};
+    if(sha)body.sha=sha;
+    const result=await ghRequest(privateApiUrl+'/contents/'+path,token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!result||!result.content||!result.content.sha||!result.commit||!result.commit.sha)throw new Error('GitHub did not confirm the private data update.');
+    return {sha:result.content.sha,commit:result.commit.sha};
+  }
+  async function ghVerifyPrivateWrite(token){
+    const checkBranch='ark-private-connection-check-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
+    const base=await ghRequest(privateApiUrl+'/git/ref/heads/'+encodeURIComponent(GH_BRANCH),token);
+    if(!base||!base.object||!base.object.sha)throw new Error('Could not read the private repository main branch before the write-permission check.');
+    await ghRequest(privateApiUrl+'/git/refs',token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:'refs/heads/'+checkBranch,sha:base.object.sha})});
+    let writeError=null;
+    try{
+      const path='backups/.ark-private-connection-check-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.txt';
+      const created=await ghRequest(privateApiUrl+'/contents/'+path,token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Verify Ark Admin private repository write access on temporary branch',content:ghEncode64('Temporary private connection check; branch will be deleted.'),branch:checkBranch})});
+      if(!created||!created.content||!created.content.sha)throw new Error('GitHub did not confirm private repository write access.');
+    }catch(error){writeError=error}
+    try{
+      await ghRequest(privateApiUrl+'/git/refs/heads/'+encodeURIComponent(checkBranch),token,{method:'DELETE'});
+    }catch(cleanupError){
+      throw new Error((writeError?writeError.message+' ':'')+'Temporary private permission-check branch could not be removed: '+cleanupError.message+'. Inspect the private repository branches before retrying.');
+    }
+    if(writeError)throw writeError;
+    return true;
+  }
+  window.arkPrivateLoadAppointments=async function(){
+    const token=ghToken();if(!token)throw new Error('Connect GitHub before opening private appointments.');
+    const file=await ghReadPrivate(PRIVATE_APPOINTMENTS_PATH,token),decoded=decodePrivateDocument(file);
+    validatePrivateAppointments(decoded.document);
+    return {document:decoded.document,sha:decoded.sha};
+  };
+  window.arkPrivateLoadSettings=async function(){
+    const token=ghToken();if(!token)throw new Error('Connect GitHub before loading private owner settings.');
+    const file=await ghReadPrivate(PRIVATE_SETTINGS_PATH,token),decoded=decodePrivateDocument(file);
+    validatePrivateSettings(decoded.document);
+    return {document:decoded.document,sha:decoded.sha};
+  };
+  window.arkPrivateMutateAppointments=async function(mutator,message,expectedSha){
+    const token=ghToken();if(!token)throw new Error('Connect GitHub before changing private appointments.');
+    for(let attempt=0;attempt<3;attempt++){
+      const current=await ghReadPrivate(PRIVATE_APPOINTMENTS_PATH,token),decoded=decodePrivateDocument(current);
+      if(expectedSha&&current.sha!==expectedSha)throw new Error('Private appointments changed in the other Admin interface. Refresh before saving to avoid overwriting newer records.');
+      validatePrivateAppointments(decoded.document);
+      const next=mutator(JSON.parse(JSON.stringify(decoded.document)));
+      validatePrivateAppointments(next);
+      try{return await ghWritePrivate(PRIVATE_APPOINTMENTS_PATH,token,next,current.sha,message||'Update private Ark appointments from Web Admin')}
+      catch(error){if(!String(error&&error.message||error).includes('GitHub content changed during this save')||attempt===2)throw error}
+    }
+    throw new Error('Private appointments changed repeatedly. Refresh and try again.');
+  };
+  window.arkPrivateMutateSettings=async function(mutator,message,expectedSha){
+    const token=ghToken();if(!token)throw new Error('Connect GitHub before changing private owner settings.');
+    const current=await ghReadPrivate(PRIVATE_SETTINGS_PATH,token);
+    if(expectedSha&&current.sha!==expectedSha)throw new Error('Private owner settings changed in the other Admin interface. Refresh before saving to avoid overwriting newer settings.');
+    const decoded=decodePrivateDocument(current);
+    validatePrivateSettings(decoded.document);
+    const next=mutator(JSON.parse(JSON.stringify(decoded.document)));
+    next.updatedAt=new Date().toISOString();
+    validatePrivateSettings(next);
+    return ghWritePrivate(PRIVATE_SETTINGS_PATH,token,next,current.sha,message||'Update private Ark owner settings from Web Admin');
+  };
+  window.arkPrivateCreateBackup=async function(){
+    const token=ghToken();if(!token)throw new Error('Connect GitHub before creating a private backup.');
+    const [appointmentsSnapshot,settingsSnapshot]=await Promise.all([
+      window.arkPrivateLoadAppointments(),window.arkPrivateLoadSettings()
+    ]);
+    const [appointmentsVerify,settingsVerify]=await Promise.all([
+      ghReadPrivate(PRIVATE_APPOINTMENTS_PATH,token),ghReadPrivate(PRIVATE_SETTINGS_PATH,token)
+    ]);
+    if(appointmentsVerify.sha!==appointmentsSnapshot.sha||settingsVerify.sha!==settingsSnapshot.sha)throw new Error('Private data changed while the backup was being prepared. Refresh and create the backup again.');
+    const createdAt=new Date().toISOString(),safeStamp=createdAt.replace(/[:.]/g,'-');
+    const backup={format:'the-ark-spa-private-owner-backup',version:1,createdAt,source:{appointmentsSha:appointmentsSnapshot.sha,settingsSha:settingsSnapshot.sha},appointments:appointmentsSnapshot.document,ownerPrivateSettings:settingsSnapshot.document};
+    const path='backups/private-owner-data-'+safeStamp+'.json';
+    const result=await ghWritePrivate(path,token,backup,null,'Create versioned private Ark owner-data backup');
+    return {path,commit:result.commit,backup};
+  };
   async function ghVerifyWrite(token){const path='data/.ark-connection-check-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.txt';const created=await ghRequest(ghApiUrl+'/contents/'+path,token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Verify Ark Admin GitHub write access',content:ghEncode64('Temporary connection check; safe to delete.'),branch:GH_BRANCH})});if(!created||!created.content||!created.content.sha)throw new Error('GitHub did not confirm the write-permission check. No connection was saved.');try{await ghRequest(ghApiUrl+'/contents/'+path,token,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Remove temporary Ark connection check',sha:created.content.sha,branch:GH_BRANCH})})}catch(e){throw new Error('GitHub write access works, but the temporary permission-check file could not be removed: '+e.message+'. Please tell support; do not retry repeatedly.')}return true}
-  window.arkGitHubConnect=async function(token){token=String(token||'').trim();if(!token)throw new Error('Paste a GitHub fine-grained token first.');const user=await ghRequest('https://api.github.com/user',token);const repoInfo=await ghRequest(ghApiUrl,token);if(repoInfo.permissions&&repoInfo.permissions.push===false)throw new Error('This GitHub account does not have write access to the Ark repository.');await ghReadContent(token);await ghVerifyWrite(token);try{sessionStorage.setItem(GH_TOKEN_KEY,token);sessionStorage.setItem(GH_WRITE_VERIFIED_KEY,'1')}catch(e){throw new Error('This browser could not keep the GitHub connection for this session.')}return {login:user.login||'GitHub owner',writeVerified:true}};
+  window.arkGitHubConnect=async function(token){token=String(token||'').trim();if(!token)throw new Error('Paste a GitHub fine-grained token first.');const user=await ghRequest('https://api.github.com/user',token);const repoInfo=await ghRequest(ghApiUrl,token);if(repoInfo.permissions&&repoInfo.permissions.push===false)throw new Error('This GitHub account does not have write access to the public Ark repository.');const privateRepoInfo=await ghRequest(privateApiUrl,token);if(privateRepoInfo.permissions&&privateRepoInfo.permissions.push===false)throw new Error('This token has no write access to the private owner-data repository. Add that repository with Contents read/write permission.');await ghReadContent(token);await ghReadPrivate(PRIVATE_APPOINTMENTS_PATH,token);await ghReadPrivate(PRIVATE_SETTINGS_PATH,token);await ghVerifyWrite(token);await ghVerifyPrivateWrite(token);try{sessionStorage.setItem(GH_TOKEN_KEY,token);sessionStorage.setItem(GH_WRITE_VERIFIED_KEY,'1')}catch(e){throw new Error('This browser could not keep the GitHub connection for this session.')}return {login:user.login||'GitHub owner',writeVerified:true}};
   window.arkGitHubDisconnect=function(){try{sessionStorage.removeItem(GH_TOKEN_KEY);sessionStorage.removeItem(GH_WRITE_VERIFIED_KEY)}catch(e){}return true};
   window.arkGitHubStatus=function(){let writeVerified=false;try{writeVerified=sessionStorage.getItem(GH_WRITE_VERIFIED_KEY)==='1'}catch(e){}return {connected:!!ghToken(),writeVerified,storage:'session-only'}};
   window.arkLoad=async function(){const token=ghToken();if(token){try{const file=await ghReadContent(token);const published=JSON.parse(ghDecode64(file.content));window.arkData=merge(published);window.arkStorageSource='github-api';return window.arkData}catch(e){console.warn('GitHub live content read failed; trying the published site copy.',e)}}try{const response=await fetch(new URL('data/site-content.json',document.baseURI),{cache:'no-store'});if(response.ok){const published=await response.json();window.arkData=merge(published);window.arkStorageSource='github-published';return window.arkData}}catch(e){console.warn('Published GitHub content unavailable; using built-in defaults.',e)}window.arkData=merge(window.arkData||{});window.arkStorageSource='built-in-defaults';return window.arkData};
