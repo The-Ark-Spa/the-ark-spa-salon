@@ -229,13 +229,13 @@ private fun FormsManagementEditor(data: JSONObject, onSave: (JSONObject) -> Unit
         ArkEditorField("SERVICE FIELD LABEL", serviceLabel, { serviceLabel = it })
         ArkEditorField("DURATION FIELD LABEL", durationLabel, { durationLabel = it })
         val requiredRows = listOf(
-            "Name" to (requiredName to { requiredName = it }),
-            "Phone" to (requiredPhone to { requiredPhone = it }),
-            "Guests" to (requiredGuests to { requiredGuests = it }),
-            "Date" to (requiredDate to { requiredDate = it }),
-            "Time" to (requiredTime to { requiredTime = it }),
-            "Service" to (requiredService to { requiredService = it }),
-            "Duration" to (requiredDuration to { requiredDuration = it })
+            "Name" to (requiredName to { value: Boolean -> requiredName = value }),
+            "Phone" to (requiredPhone to { value: Boolean -> requiredPhone = value }),
+            "Guests" to (requiredGuests to { value: Boolean -> requiredGuests = value }),
+            "Date" to (requiredDate to { value: Boolean -> requiredDate = value }),
+            "Time" to (requiredTime to { value: Boolean -> requiredTime = value }),
+            "Service" to (requiredService to { value: Boolean -> requiredService = value }),
+            "Duration" to (requiredDuration to { value: Boolean -> requiredDuration = value })
         )
         requiredRows.forEach { (label, pair) ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
