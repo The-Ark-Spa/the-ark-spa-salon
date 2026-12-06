@@ -3,6 +3,11 @@ name: Personal Admin Android Release
 on:
   workflow_dispatch:
   push:
+    branches:
+      - owner-app/final-release-updater
+    paths:
+      - personal-admin/native-android/**
+      - .github/workflows/personal-admin-android-release.yml
     tags:
       - "personal-admin-v*"
 
