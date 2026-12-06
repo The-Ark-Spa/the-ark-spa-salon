@@ -52,3 +52,11 @@ test("validates the private owner settings envelope", () => {
   assert.throws(() => contract.validateSettings({ schemaVersion: 2, settings: {} }), /invalid schema/);
   assert.throws(() => contract.validateSettings({ schemaVersion: 1, settings: [] }), /invalid schema/);
 });
+
+test("accepts Owner App and combined App + Website booking channels", () => {
+  for (const channel of ["app", "app+website"]) {
+    const document = validDocument();
+    document.appointments[0].booking.channel = channel;
+    assert.equal(contract.validateAppointments(document).appointments[0].booking.channel, channel);
+  }
+});
