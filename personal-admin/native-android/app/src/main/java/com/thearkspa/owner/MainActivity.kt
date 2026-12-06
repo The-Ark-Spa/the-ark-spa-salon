@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
 import androidx.activity.compose.setContent
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -70,6 +71,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
 import java.util.concurrent.Executor
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -178,7 +180,10 @@ class MainActivity : FragmentActivity() {
 
     override fun onStart() {
         super.onStart()
-        if (securityReady && !isUnlocked) authenticateOwner()
+        if (securityReady) {
+            lifecycleScope.launch { ArkAppUpdateState.check() }
+            if (!isUnlocked) authenticateOwner()
+        }
     }
 
     private fun authenticateOwner() {
@@ -342,6 +347,7 @@ private fun OwnerLockScreen(
 @Composable
 private fun ArkOwnerApp(onLogout: () -> Unit) {
     var selectedTab by remember { mutableIntStateOf(0) }
+    val updateVersion = ArkAppUpdateState.latestVersion
     val tabs = listOf("Home", "Manage", "Bookings", "Settings")
     val icons = listOf(
         Icons.Rounded.Language,
@@ -359,7 +365,13 @@ private fun ArkOwnerApp(onLogout: () -> Unit) {
                             selected = selectedTab == index,
                             onClick = { selectedTab = index },
                             icon = { Icon(icons[index], contentDescription = label) },
-                            label = { Text(label, fontSize = 10.sp) }
+                            label = {
+                                Text(
+                                    if (index == 3 && updateVersion != null) "Settings · UPDATE" else label,
+                                    fontSize = 10.sp,
+                                    color = if (index == 3 && updateVersion != null) ArkLightGold else ArkCream
+                                )
+                            }
                         )
                     }
                 }
@@ -370,6 +382,23 @@ private fun ArkOwnerApp(onLogout: () -> Unit) {
                 color = ArkCream
             ) {
                 Column(Modifier.fillMaxSize().background(ArkCream)) {
+                    if (updateVersion != null) {
+                        Surface(
+                            color = Color(0xFFFFE8B0),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("ARK update available · v$updateVersion", color = ArkDeep, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                TextButton(onClick = { selectedTab = 3 }) {
+                                    Text("VIEW", color = ArkGreen, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
                     if (selectedTab != 0) OwnerSectionHeader()
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         if (selectedTab == 0) HomeScreen()
