@@ -1,5 +1,8 @@
 package com.thearkspa.owner
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -277,6 +280,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     var connected by rememberSaveable { mutableStateOf(false) }
     var confirmPublish by remember { mutableStateOf(false) }
     var selectedSection by rememberSaveable { mutableStateOf(initialSection) }
+    var uploadTarget by rememberSaveable { mutableStateOf("gallery") }
 
     fun edit(block: (JSONObject) -> Unit) {
         val current = root ?: return
@@ -289,6 +293,69 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
         val child = it.optJSONObject(parent) ?: JSONObject()
         child.put(key, value)
         it.put(parent, child)
+    }
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) {
+            val credential = vault.read()
+            if (credential.isNullOrBlank()) {
+                status = "Save and verify the GitHub token before uploading images."
+            } else if (busy) {
+                status = "Wait for the current GitHub operation to finish."
+            } else if (uploadTarget == "gallery" && (root?.optJSONArray("gallery")?.length() ?: 0) >= 20) {
+                status = "Gallery limit reached. Remove an image or restore the original gallery before adding another."
+            } else {
+                busy = true
+                scope.launch {
+                    try {
+                        val mime = context.contentResolver.getType(uri)?.lowercase()
+                        val extension = when (mime) {
+                            "image/jpeg" -> "jpg"
+                            "image/png" -> "png"
+                            "image/webp" -> "webp"
+                            else -> throw IllegalArgumentException("Choose a JPG, PNG or WebP image.")
+                        }
+                        val bytes = withContext(Dispatchers.IO) {
+                            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                                ?: throw IOException("The selected image could not be opened.")
+                        }
+                        if (bytes.isEmpty() || bytes.size > 5 * 1024 * 1024) {
+                            throw IllegalArgumentException("Choose an image smaller than 5 MB.")
+                        }
+                        val folder = when (uploadTarget) {
+                            "logo" -> "assets/brand"
+                            "hero" -> "assets/hero"
+                            else -> "assets/gallery"
+                        }
+                        val fileName = "owner-" + uploadTarget + "-" + System.currentTimeMillis() + "." + extension
+                        val path = folder + "/" + fileName
+                        val uploadedPath = withContext(Dispatchers.IO) { repository.uploadAsset(credential, path, bytes) }
+                        when (uploadTarget) {
+                            "logo" -> setChild("brand", "logoUrl", uploadedPath)
+                            "hero" -> edit { data ->
+                                val heroData = data.optJSONObject("hero") ?: JSONObject()
+                                heroData.put("imageUrl", uploadedPath).put("customImage", true)
+                                data.put("hero", heroData)
+                            }
+                            else -> edit { data ->
+                                val galleryData = data.optJSONArray("gallery") ?: JSONArray()
+                                galleryData.put(uploadedPath)
+                                data.put("gallery", galleryData)
+                                val library = data.optJSONObject("galleryLibrary") ?: JSONObject()
+                                val images = library.optJSONArray("images") ?: JSONArray()
+                                if ((0 until images.length()).none { images.optString(it) == uploadedPath }) images.put(uploadedPath)
+                                library.put("version", 1).put("maxImages", 20).put("images", images)
+                                data.put("galleryLibrary", library)
+                            }
+                        }
+                        status = "Image uploaded to " + uploadedPath + " on " + BuildConfig.DATA_BRANCH + ". Review and save the content draft to activate it."
+                    } catch (e: Exception) {
+                        status = e.message ?: "Image upload failed."
+                    } finally {
+                        busy = false
+                    }
+                }
+            }
+        }
     }
     fun load() {
         val credential = vault.read()
@@ -359,6 +426,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     val menu = data?.optJSONArray("menu") ?: JSONArray()
     val offers = data?.optJSONArray("offers") ?: JSONArray()
     val gallery = data?.optJSONArray("gallery") ?: JSONArray()
+    val galleryLibraryImages = data?.optJSONObject("galleryLibrary")?.optJSONArray("images") ?: JSONArray()
     val brand = data?.optJSONObject("brand") ?: JSONObject()
     val hero = data?.optJSONObject("hero") ?: JSONObject()
     val social = data?.optJSONObject("social") ?: JSONObject()
@@ -580,23 +648,38 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 val lines = (0 until gallery.length()).joinToString("\n") { gallery.optString(it) }
                 var galleryDraft by remember(data.toString()) { mutableStateOf(lines) }
                 ArkEditorField("GALLERY IMAGE PATHS", galleryDraft, { galleryDraft = it }, true)
-                Button(onClick = {
-                    val a = JSONArray()
-                    galleryDraft.lines().map { it.trim() }.filter { it.isNotBlank() }.forEach { a.put(it) }
-                    edit {
-                        it.put("gallery", a)
-                        val lib = it.optJSONObject("galleryLibrary") ?: JSONObject()
-                        lib.put("version", 1).put("maxImages", 20)
-                        if (!lib.has("defaults")) lib.put("defaults", JSONArray((it.optJSONArray("galleryDefaults") ?: JSONArray()).toString()))
-                        if (!lib.has("images")) lib.put("images", JSONArray())
-                        it.put("galleryLibrary", lib)
-                    }
-                }) { Text("Apply gallery draft") }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { uploadTarget = "gallery"; imagePicker.launch("image/*") }, enabled = !busy) { Text("Upload image") }
+                    Button(onClick = {
+                        val a = JSONArray()
+                        galleryDraft.lines().map { it.trim() }.filter { it.isNotBlank() }.forEach { a.put(it) }
+                        if (a.length() > 20) {
+                            status = "Gallery supports up to 20 active images."
+                        } else {
+                            edit { it.put("gallery", a) }
+                        }
+                    }, enabled = !busy) { Text("Apply gallery draft") }
+                }
                 Button(onClick = {
                     val defaults = data.optJSONArray("galleryDefaults") ?: JSONArray()
                     edit { it.put("gallery", JSONArray(defaults.toString())) }
-                }) { Text("Restore original gallery") }
-                Text("Existing gallery images: " + gallery.length() + " / 20", color = IntegrationMuted, fontSize = 10.sp)
+                }, enabled = !busy) { Text("Restore original gallery") }
+                Text("Active gallery images: " + gallery.length() + " / 20", color = IntegrationMuted, fontSize = 10.sp)
+                Text("IMAGE LIBRARY", color = IntegrationGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                for (libraryIndex in 0 until galleryLibraryImages.length()) {
+                    val libraryPath = galleryLibraryImages.optString(libraryIndex)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(libraryPath.substringAfterLast('/'), color = IntegrationMuted, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                        TextButton(onClick = {
+                            val current = data.optJSONArray("gallery") ?: JSONArray()
+                            if (current.length() >= 20) status = "Gallery limit reached."
+                            else if ((0 until current.length()).none { current.optString(it) == libraryPath }) edit { root ->
+                                val updated = root.optJSONArray("gallery") ?: JSONArray()
+                                updated.put(libraryPath); root.put("gallery", updated)
+                            }
+                        }, enabled = !busy) { Text("Add") }
+                    }
+                }
             }
 
             if (selectedSection == "hero") ArkEditorCard("HERO IMAGE & LAYOUT", "Existing hosted controls: image reference, desktop/mobile crop, and positioning for each hero text/button element.") {
@@ -605,6 +688,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                     h.put("imageUrl", value.trim()).put("customImage", value.isNotBlank())
                     it.put("hero", h)
                 } })
+                Button(onClick = { uploadTarget = "hero"; imagePicker.launch("image/*") }, enabled = !busy) { Text("Upload Hero Image") }
                 val desk = hero.optJSONObject("desktop") ?: JSONObject()
                 val mob = hero.optJSONObject("mobile") ?: JSONObject()
                 ArkEditorField("DESKTOP X POSITION (0–100)", desk.optString("x", "50"), { value -> edit { val h=it.optJSONObject("hero")?:JSONObject(); val d=h.optJSONObject("desktop")?:JSONObject(); d.put("x",value.toIntOrNull()?.coerceIn(0,100)?:50); h.put("desktop",d); it.put("hero",h) } })
@@ -659,6 +743,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
 
             if (selectedSection == "brand") ArkEditorCard("BRANDING & FOOTER", "Edit the existing logo reference, brand identity, footer text and footer links. Binary image uploads remain unavailable in this GitHub-only workflow.") {
                 ArkEditorField("LOGO PATH / URL", brand.optString("logoUrl"), { setChild("brand", "logoUrl", it) })
+                Button(onClick = { uploadTarget = "logo"; imagePicker.launch("image/*") }, enabled = !busy) { Text("Upload Logo") }
                 ArkEditorField("BUSINESS NAME", brand.optString("name"), { setChild("brand", "name", it) })
                 ArkEditorField("TAGLINE", brand.optString("tagline"), { setChild("brand", "tagline", it) })
                 val footer = data.optJSONObject("footer") ?: JSONObject()
