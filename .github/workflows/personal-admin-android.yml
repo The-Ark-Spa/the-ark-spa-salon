@@ -6,6 +6,7 @@ on:
       - main
       - feature/phase-4-booking-preparation
       - owner-app/integrated-completion
+      - owner-app/final-release-updater
     paths:
       - personal-admin/native-android/**
       - app.js
