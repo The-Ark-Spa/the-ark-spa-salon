@@ -71,7 +71,7 @@ private fun SettingsLink(label: String, detail: String, url: String) {
 }
 
 @Composable
-internal fun SettingsOverviewScreen() {
+internal fun SettingsOverviewScreen(onLogout: () -> Unit = {}) {
     val context = LocalContext.current
     val vault = remember { GitHubTokenVault(context.applicationContext) }
     val repository = remember { GitHubWebsiteRepository() }
@@ -200,6 +200,12 @@ internal fun SettingsOverviewScreen() {
         Text("Settings & system centre", color = SettingsDeep, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
         Text("Business overview, system health, secure connection and app resources.", color = SettingsMuted, fontSize = 11.sp)
 
+        SettingsPanel("SECURITY & SESSION") {
+            Text("Owner-only access is protected by this device's biometric or device credential. The session stays active when the app is minimized or moved to the background.", color = SettingsMuted, fontSize = 11.sp, lineHeight = 16.sp)
+            Button(onClick = onLogout, modifier = Modifier.fillMaxWidth()) {
+                Text("Lock App / Log Out")
+            }
+        }
         SettingsPanel("MANAGEMENT SUMMARY") {
             Text(summaryState, color = if (summaryState == "Live website + private data loaded") SettingsDeep else SettingsMuted, fontSize = 11.sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

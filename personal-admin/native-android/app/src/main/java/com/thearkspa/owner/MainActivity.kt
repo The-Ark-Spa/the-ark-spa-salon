@@ -157,7 +157,10 @@ class MainActivity : FragmentActivity() {
         setContent {
             MaterialTheme(colorScheme = ArkColorScheme) {
                 if (isUnlocked) {
-                    ArkOwnerApp()
+                    ArkOwnerApp(onLogout = {
+                        isUnlocked = false
+                        securityMessage = "Owner session ended. Authenticate to unlock again."
+                    })
                 } else {
                     OwnerLockScreen(
                         isFirstEnrollment = firstEnrollment,
@@ -176,15 +179,6 @@ class MainActivity : FragmentActivity() {
     override fun onStart() {
         super.onStart()
         if (securityReady && !isUnlocked) authenticateOwner()
-    }
-
-    override fun onStop() {
-        if (isUnlocked) {
-            isUnlocked = false
-            securityMessage = "App locked because it moved to the background."
-        }
-        authenticationInProgress = false
-        super.onStop()
     }
 
     private fun authenticateOwner() {
@@ -355,7 +349,7 @@ private fun OwnerLockScreen(
 }
 
 @Composable
-private fun ArkOwnerApp() {
+private fun ArkOwnerApp(onLogout: () -> Unit) {
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf("Home", "Manage", "Bookings", "Settings")
     val icons = listOf(
@@ -388,7 +382,7 @@ private fun ArkOwnerApp() {
                     if (selectedTab == 0) HomeScreen()
                     if (selectedTab == 1) WebsiteIntegrationScreen()
                     if (selectedTab == 2) BookingManagementScreen()
-                    if (selectedTab == 3) SettingsOverviewScreen()
+                    if (selectedTab == 3) SettingsOverviewScreen(onLogout = onLogout)
                 }
             }
         }
