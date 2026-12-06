@@ -656,7 +656,6 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 ArkEditorField("LOGO PATH / URL", brand.optString("logoUrl"), { setChild("brand", "logoUrl", it) })
                 ArkEditorField("BUSINESS NAME", brand.optString("name"), { setChild("brand", "name", it) })
                 ArkEditorField("TAGLINE", brand.optString("tagline"), { setChild("brand", "tagline", it) })
-                ArkEditorField("BANNER / SECTION IMAGE PATH", brand.optString("bannerUrl"), { setChild("brand", "bannerUrl", it) })
                 val footer = data.optJSONObject("footer") ?: JSONObject()
                 ArkEditorField("FOOTER HEADING", footer.optString("heading", "The Ark Spa & Salon"), { setChild("footer", "heading", it) })
                 ArkEditorField("FOOTER DESCRIPTION", footer.optString("about", "Reducing Stress · Increasing Relaxation"), { setChild("footer", "about", it) }, true)

@@ -363,7 +363,7 @@
     const button=root.querySelector('[data-website-button]');
     if(button){
       if(String(cfg.buttonText||'').trim())button.textContent=cfg.buttonText;
-      if(String(cfg.buttonLink||'').trim()){
+      if(String(cfg.buttonLink||'').trim()&&/^(https?:\\/\\/|\\/|\\.\\/|#)/i.test(cfg.buttonLink)){
         button.removeAttribute('data-call');
         button.removeAttribute('data-wa');
         button.onclick=null;
@@ -397,7 +397,7 @@
     document.querySelectorAll('[data-opening-days]').forEach(e=>e.textContent=hours.days||DEFAULT.businessHours.days);
     document.querySelectorAll('[data-opening-label]').forEach(e=>e.textContent=hours.isOpen===false?'Closed':'Open '+(hours.days||DEFAULT.businessHours.days));
     document.querySelectorAll('[data-opening-hours]').forEach(e=>e.textContent=hours.isOpen===false?(hours.specialHours||'Currently closed'):(hours.openingTime||DEFAULT.businessHours.openingTime)+' – '+(hours.closingTime||DEFAULT.businessHours.closingTime));
-    document.querySelectorAll('[data-special-hours]').forEach(e=>e.textContent=hours.specialHours||'');
+    document.querySelectorAll('[data-special-hours]').forEach(e=>{e.textContent=hours.specialHours||'';e.hidden=!String(hours.specialHours||'').trim()});
     document.querySelectorAll('[data-footer-heading]').forEach(e=>e.textContent=arkData.footer.heading||'The Ark Spa & Salon');
     document.querySelectorAll('[data-footer-copyright]').forEach(e=>e.textContent=arkData.footer.copyright||'');
     document.querySelectorAll('[data-footer-contact]').forEach(e=>{e.textContent=arkData.footer.contactInfo||'';e.hidden=!String(arkData.footer.contactInfo||'').trim()});
@@ -405,7 +405,7 @@
       container.replaceChildren();
       String(arkData.footer.linksText||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).forEach(line=>{
         const parts=line.split('|');const label=(parts[0]||'').trim();const href=(parts[1]||parts[0]||'').trim();
-        if(!label||!href)return;
+        if(!label||!href||!/^(https?:\\/\\/|\\/|\\.\\/|#)/i.test(href))return;
         const a=document.createElement('a');a.textContent=label;a.href=href;
         if(/^https?:\/\//i.test(href)){a.target='_blank';a.rel='noopener noreferrer';}
         container.appendChild(a);
