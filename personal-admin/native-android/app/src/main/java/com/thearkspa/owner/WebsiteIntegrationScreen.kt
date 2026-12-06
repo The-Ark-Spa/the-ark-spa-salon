@@ -74,7 +74,7 @@ private fun ManageOverviewEditor(data: JSONObject, dirty: Boolean, sha: String?)
                 Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Color(0xFFF4EBD8))) {
                     Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(item.first, color = IntegrationMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        Text(item.second, color = IntegrationCream, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text(item.second, color = Color(0xFF073F2D), fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -99,7 +99,7 @@ private fun ServicesManagementEditor(data: JSONObject, onSave: (JSONArray) -> Un
         val item = menu.optJSONObject(index) ?: continue
         Card(colors = CardDefaults.cardColors(containerColor = IntegrationPanel), border = androidx.compose.foundation.BorderStroke(1.dp, IntegrationBorder)) {
             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text(item.optString("name", "Service " + (index + 1)), color = IntegrationCream, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(item.optString("name", "Service " + (index + 1)), color = Color(0xFF073F2D), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 ArkEditorField("SERVICE NAME", item.optString("name"), { value ->
                     val copy = JSONArray(menu.toString()); copy.optJSONObject(index)?.put("name", value); onSave(copy)
                 })
@@ -463,14 +463,47 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (data == null) {
-            ArkEditorCard("GITHUB CONNECTION REQUIRED", "Save the GitHub token once in Settings. This screen will load the latest website data automatically.") {
-                Text(if (busy) "Loading website data…" else status, color = IntegrationMuted, fontSize = 12.sp)
-                Button(onClick = { load() }, enabled = hasToken && !busy) { Text("Refresh website data") }
+            if (selectedSection == null) {
+                ArkEditorCard("GITHUB CONNECTION REQUIRED", "Your Manage sections are available below. Connect GitHub in Settings when you want to load or save live website data.") {
+                    Text(if (busy) "Loading website data…" else status, color = IntegrationMuted, fontSize = 12.sp)
+                    Button(onClick = { load() }, enabled = hasToken && !busy) { Text("Refresh website data") }
+                }
+                Text("WEBSITE MANAGEMENT", color = IntegrationGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Choose a section", color = Color(0xFF073F2D), fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                val modules = listOf(
+                    "services" to ("Services & Therapies" to "Edit service names, descriptions, benefits, durations and visibility"),
+                    "rates" to ("Rates & Pricing" to "Manage permanent default and temporary manual prices"),
+                    "offers" to ("Offers & Discounts" to "Create and manage promotions"),
+                    "gallery" to ("Gallery & Media" to "Manage website gallery images"),
+                    "website" to ("Website Content" to "Edit page headings, copy, buttons and section images"),
+                    "hours" to ("Business Hours" to "Opening/closing time, open status and special hours"),
+                    "contact" to ("Contact & Social" to "Phone, WhatsApp, email, address, Maps and social links"),
+                    "forms" to ("Forms Management" to "Edit existing website appointment form fields and messages")
+                )
+                modules.forEach { (key, details) ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth().clickable { selectedSection = key },
+                        colors = CardDefaults.cardColors(containerColor = IntegrationPanel),
+                        shape = MaterialTheme.shapes.large,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, IntegrationBorder)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(details.first, color = Color(0xFF073F2D), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(details.second, color = IntegrationMuted, fontSize = 11.sp)
+                        }
+                    }
+                }
+            } else {
+                TextButton(onClick = { selectedSection = null }) { Text("← All management sections", color = IntegrationGold) }
+                ArkEditorCard("GITHUB CONNECTION REQUIRED", "Connect GitHub in Settings to open " + selectedSection + " with the latest website data. Your selected section remains available and has not been removed.") {
+                    Text(if (busy) "Loading website data…" else status, color = IntegrationMuted, fontSize = 12.sp)
+                    Button(onClick = { load() }, enabled = hasToken && !busy) { Text("Load this section") }
+                }
             }
         } else {
             if (selectedSection == null) {
                 Text("WEBSITE MANAGEMENT", color = IntegrationGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text("Choose one section to edit", color = IntegrationCream, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                Text("Choose one section to edit", color = Color(0xFF073F2D), fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
                 val modules = listOf(
                     "services" to ("Services & Therapies" to "Edit service names, descriptions, benefits, durations and visibility"),
                     "rates" to ("Rates & Pricing" to "Manage permanent default and temporary manual prices"),
@@ -689,7 +722,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                         })
                     }
                     Row {
-                        Text("Active on website", color = IntegrationCream, fontSize = 11.sp)
+                        Text("Active on website", color = Color(0xFF073F2D), fontSize = 11.sp)
                         Spacer(Modifier.weight(1f))
                         Switch(checked = offer.optBoolean("active"), onCheckedChange = { v -> edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("active", v) } })
                     }
