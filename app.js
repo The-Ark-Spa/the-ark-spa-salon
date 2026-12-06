@@ -67,6 +67,29 @@
       };
     });
   }
+  const GALLERY_LIBRARY_MAX=20;
+  function galleryDefaultsFrom(saved){
+    if(Array.isArray(saved.galleryDefaults)&&saved.galleryDefaults.length) return saved.galleryDefaults.filter(x=>typeof x==='string'&&x.trim()).slice(0,GALLERY_LIBRARY_MAX);
+    if(Array.isArray(saved.gallery)&&saved.gallery.length) return saved.gallery.filter(x=>typeof x==='string'&&x.trim()).slice(0,GALLERY_LIBRARY_MAX);
+    return JSON.parse(JSON.stringify(DEFAULT.gallery));
+  }
+  function normalizeGalleryLibrary(saved){
+    const defaults=galleryDefaultsFrom(saved);
+    const raw=saved.galleryLibrary&&Array.isArray(saved.galleryLibrary.images)?saved.galleryLibrary.images:[];
+    const images=[];
+    const seen=new Set();
+    raw.forEach(item=>{
+      const url=typeof item==='string'?item:(item&&typeof item.url==='string'?item.url:'');
+      if(!url.trim()||seen.has(url)) return;
+      seen.add(url); images.push(url);
+    });
+    return {version:1,maxImages:GALLERY_LIBRARY_MAX,images:images.slice(0,100),defaults};
+  }
+  function galleryUrls(lib){
+    const defaults=Array.isArray(lib.defaults)?lib.defaults.filter(Boolean):JSON.parse(JSON.stringify(DEFAULT.gallery));
+    const custom=(lib.images||[]).filter(url=>typeof url==='string'&&url.trim()&&!defaults.includes(url));
+    return [...defaults,...custom].filter((url,index,all)=>all.indexOf(url)===index).slice(0,GALLERY_LIBRARY_MAX);
+  }
   function merge(saved){
     saved=saved||{};
     const customLogo=saved.brand&&saved.brand.logoUrl?saved.brand.logoUrl:'';
@@ -85,7 +108,7 @@
       hero:(()=>{const h=saved.hero&&typeof saved.hero==='object'?saved.hero:{};const d=h.desktop&&typeof h.desktop==='object'?h.desktop:{};const m=h.mobile&&typeof h.mobile==='object'?h.mobile:{};const e=h.elements&&typeof h.elements==='object'?h.elements:{};const base=JSON.parse(JSON.stringify(DEFAULT.hero));const pick=(src,key,fallback)=>Number.isFinite(Number(src&&src[key]))?Number(src[key]):fallback;const el={};Object.keys(base.elements).forEach(k=>{el[k]={desktop:{x:pick(e[k]&&e[k].desktop,'x',base.elements[k].desktop.x),y:pick(e[k]&&e[k].desktop,'y',base.elements[k].desktop.y),scale:Math.max(.55,Math.min(1.8,pick(e[k]&&e[k].desktop,'scale',1)))},mobile:{x:pick(e[k]&&e[k].mobile,'x',base.elements[k].mobile.x),y:pick(e[k]&&e[k].mobile,'y',base.elements[k].mobile.y),scale:Math.max(.55,Math.min(1.8,pick(e[k]&&e[k].mobile,'scale',1)))}}});return {imageUrl:String(h.imageUrl||''),customImage:!!h.customImage,desktop:{x:pick(d,'x',base.desktop.x),y:pick(d,'y',base.desktop.y),zoom:Math.max(100,Math.min(180,pick(d,'zoom',base.desktop.zoom))),fit:h.customImage?'cover':'default'},mobile:{x:pick(m,'x',base.mobile.x),y:pick(m,'y',base.mobile.y),zoom:Math.max(100,Math.min(180,pick(m,'zoom',base.mobile.zoom))),fit:h.customImage?'cover':'default'},elements:el};})(),
       social:{...DEFAULT.social,...(saved.social||{})},
       footer:{...DEFAULT.footer,...(saved.footer||{})},
-      menu:(/admin\\.html$/i.test(location.pathname)?mergeMenu(saved.menu):mergeMenu(saved.menu).filter(x=>x.active!==false)),
+      menu:(/admin\.html$/i.test(location.pathname)?mergeMenu(saved.menu):mergeMenu(saved.menu).filter(x=>x.active!==false)),
       galleryDefaults:galleryLibrary.defaults,
       galleryLibrary:{version:1,maxImages:GALLERY_LIBRARY_MAX,images:galleryLibrary.images,defaults:galleryLibrary.defaults},
       gallery:galleryUrls(galleryLibrary,'gallery'),
