@@ -160,7 +160,7 @@ private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
     if (result.status === 'received') {
       message.textContent = formCfg.successMessage || 'Appointment saved securely to the Owner Private Repository.';
     } else if (result.status === 'failed') {
-      message.textContent = (formCfg.errorMessage || 'Appointment was NOT saved.') + ' ' + (result.reason || 'Private receiver failed.') + ' Please use WhatsApp or contact the spa.';
+      message.textContent = (formCfg.errorMessage || 'Appointment was NOT saved.') + ' ' + (result.reason || 'Private receiver failed.') + ' Please contact the spa directly.';
     }
   });
 })();
