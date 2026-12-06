@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -14,6 +15,8 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -22,6 +25,7 @@ import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import coil.compose.AsyncImage
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -428,6 +432,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     val offers = data?.optJSONArray("offers") ?: JSONArray()
     val gallery = data?.optJSONArray("gallery") ?: JSONArray()
     val galleryLibraryImages = data?.optJSONObject("galleryLibrary")?.optJSONArray("images") ?: JSONArray()
+    fun assetPreviewUrl(path: String): String = if (path.startsWith("http://") || path.startsWith("https://")) path else "https://raw.githubusercontent.com/The-Ark-Spa/the-ark-spa-salon/" + BuildConfig.DATA_BRANCH + "/" + path.trimStart('/')
     val brand = data?.optJSONObject("brand") ?: JSONObject()
     val hero = data?.optJSONObject("hero") ?: JSONObject()
     val social = data?.optJSONObject("social") ?: JSONObject()
@@ -669,21 +674,38 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 Text("IMAGE LIBRARY", color = IntegrationGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 for (libraryIndex in 0 until galleryLibraryImages.length()) {
                     val libraryPath = galleryLibraryImages.optString(libraryIndex)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        AsyncImage(
+                            model = assetPreviewUrl(libraryPath),
+                            contentDescription = libraryPath,
+                            modifier = Modifier.size(54.dp).clip(RoundedCornerShape(8.dp)),
+                            contentScale = ContentScale.Crop
+                        )
                         Text(libraryPath.substringAfterLast('/'), color = IntegrationMuted, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                        val isActive = (0 until gallery.length()).any { gallery.optString(it) == libraryPath }
                         TextButton(onClick = {
                             val current = data.optJSONArray("gallery") ?: JSONArray()
-                            if (current.length() >= 20) status = "Gallery limit reached."
-                            else if ((0 until current.length()).none { current.optString(it) == libraryPath }) edit { root ->
+                            if (isActive) {
+                                val updated = JSONArray()
+                                for (n in 0 until current.length()) if (current.optString(n) != libraryPath) updated.put(current.optString(n))
+                                edit { it.put("gallery", updated) }
+                            } else if (current.length() >= 20) status = "Gallery limit reached."
+                            else edit { root ->
                                 val updated = root.optJSONArray("gallery") ?: JSONArray()
                                 updated.put(libraryPath); root.put("gallery", updated)
                             }
-                        }, enabled = !busy) { Text("Add") }
+                        }, enabled = !busy) { Text(if (isActive) "Remove" else "Add") }
                     }
                 }
             }
 
             if (selectedSection == "hero") ArkEditorCard("HERO IMAGE & LAYOUT", "Existing hosted controls: image reference, desktop/mobile crop, and positioning for each hero text/button element.") {
+                if (hero.optString("imageUrl").isNotBlank()) AsyncImage(
+                    model = assetPreviewUrl(hero.optString("imageUrl")),
+                    contentDescription = "Current Buddha hero image",
+                    modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(10.dp)),
+                    contentScale = ContentScale.Crop
+                )
                 ArkEditorField("HERO IMAGE PATH / URL", hero.optString("imageUrl"), { value -> edit {
                     val h = it.optJSONObject("hero") ?: JSONObject()
                     h.put("imageUrl", value.trim()).put("customImage", value.isNotBlank())
@@ -743,6 +765,12 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
             }
 
             if (selectedSection == "brand") ArkEditorCard("BRANDING & FOOTER", "Edit the existing logo reference, brand identity, footer text and footer links. Binary image uploads remain unavailable in this GitHub-only workflow.") {
+                if (brand.optString("logoUrl").isNotBlank()) AsyncImage(
+                    model = assetPreviewUrl(brand.optString("logoUrl")),
+                    contentDescription = "Current Ark Spa logo",
+                    modifier = Modifier.size(82.dp).clip(RoundedCornerShape(10.dp)),
+                    contentScale = ContentScale.Fit
+                )
                 ArkEditorField("LOGO PATH / URL", brand.optString("logoUrl"), { setChild("brand", "logoUrl", it) })
                 Button(onClick = { uploadTarget = "logo"; imagePicker.launch("image/*") }, enabled = !busy) { Text("Upload Logo") }
                 ArkEditorField("BUSINESS NAME", brand.optString("name"), { setChild("brand", "name", it) })
