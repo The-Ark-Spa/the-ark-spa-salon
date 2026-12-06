@@ -62,11 +62,6 @@ private fun ArkEditorCard(title: String, subtitle: String = "", content: @Compos
     }
 }
 
-private val WebsiteJsonSaver = Saver<JSONObject?, String>(
-    save = { value -> value?.toString() ?: "" },
-    restore = { value -> value.takeIf { it.isNotBlank() }?.let { JSONObject(it) } }
-)
-
 @Composable
 private fun ManageOverviewEditor(data: JSONObject, dirty: Boolean, sha: String?) {
     val menu = data.optJSONArray("menu") ?: JSONArray()
@@ -282,7 +277,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     val scope = rememberCoroutineScope()
     var token by remember { mutableStateOf("") }
     var hasToken by remember { mutableStateOf(vault.hasToken()) }
-    var root by rememberSaveable(stateSaver = WebsiteJsonSaver) { mutableStateOf<JSONObject?>(null) }
+    var root by remember { mutableStateOf<JSONObject?>(null) }
     var original by rememberSaveable { mutableStateOf("") }
     var sha by rememberSaveable { mutableStateOf<String?>(null) }
     var status by rememberSaveable { mutableStateOf("Connect to GitHub and load the real website data to begin.") }
