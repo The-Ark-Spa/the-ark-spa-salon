@@ -59,11 +59,11 @@ private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
     var ownerLayoutStyle = document.createElement('style');
     ownerLayoutStyle.id = ownerLayoutStyleId;
     ownerLayoutStyle.textContent = [
-      'body:has(footer){background-color:#053b2a!important}',
-      '.ark-location-card,.ark-location-map{display:block!important;visibility:visible!important}',
+      '.ark-location-section,.ark-location-card,.ark-location-map{display:block!important;visibility:visible!important;opacity:1!important}',
+      '.ark-location-section{height:auto!important;min-height:0!important;overflow:visible!important}',
       '.ark-location-map{min-height:280px!important;height:clamp(280px,42vw,420px)!important}',
-      '.ark-location-map iframe{display:block!important;visibility:visible!important;width:100%!important;height:100%!important;min-height:280px!important;border:0!important}',
-      '.offers-strip.ark-owner-empty-offers{display:none!important;visibility:hidden!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important}'
+      '.ark-location-map iframe{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;height:100%!important;min-height:280px!important;border:0!important}',
+      'body:not(.admin-body) .offers-strip.ark-owner-empty-offers{display:none!important;visibility:hidden!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important}'
     ].join('');
     document.head.appendChild(ownerLayoutStyle);
   }
@@ -329,6 +329,9 @@ fun WebsitePreviewScreen(onBack: (() -> Unit)? = null, modifier: Modifier = Modi
                             request: WebResourceRequest
                         ): Boolean {
                             val uri = request.url
+                            // Keep third-party iframe resources (notably the Google Maps embed)
+                            // inside the WebView. Only top-level external navigation leaves the app.
+                            if (!request.isForMainFrame) return false
                             if (uri.scheme.equals("https", ignoreCase = true) &&
                                 uri.host.equals("the-ark-spa.github.io", ignoreCase = true) &&
                                 ((uri.path ?: "") == "/the-ark-spa" || (uri.path ?: "").startsWith("/the-ark-spa/"))) return false
