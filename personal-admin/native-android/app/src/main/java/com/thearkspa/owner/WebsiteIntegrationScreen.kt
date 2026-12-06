@@ -381,40 +381,20 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                             val serviceName = service.optString("name")
                             val checked = allInCategory || serviceName in savedSet
                             Row(
-                                Modifier.fillMaxWidth().clickable {
-                                    edit {
-                                        val target = it.optJSONArray("offers")?.optJSONObject(i) ?: return@edit
-                                        val currentNames = if (target.optString("scopeType") == "category") {
-                                            categoryServices.map { item -> item.optString("name") }.toMutableSet()
-                                        } else {
-                                            val arr = target.optJSONArray("serviceNames") ?: JSONArray()
-                                            (0 until arr.length()).map { arr.optString(it) }.toMutableSet()
-                                        }
-                                        if (checked) currentNames.remove(serviceName) else currentNames.add(serviceName)
-                                        if (currentNames.isEmpty() || currentNames.size == categoryServices.size) {
-                                            target.put("scopeType", "category").put("serviceNames", JSONArray())
-                                        } else {
-                                            val arr = JSONArray()
-                                            currentNames.forEach { name -> arr.put(name) }
-                                            target.put("scopeType", "services").put("serviceNames", arr)
-                                        }
-                                        target.put("category", selectedCategory)
-                                    }.also { }
-                                }.padding(vertical = 3.dp),
+                                Modifier.fillMaxWidth().padding(vertical = 3.dp),
                                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                             ) {
-                                Checkbox(checked = checked, onCheckedChange = {
-                                    edit {
-                                        val target = it.optJSONArray("offers")?.optJSONObject(i) ?: return@edit
+                                Checkbox(checked = checked, onCheckedChange = { checkedNow ->
+                                    edit { data ->
+                                        val target = data.optJSONArray("offers")?.optJSONObject(i) ?: return@edit
                                         val currentNames = if (target.optString("scopeType") == "category") {
                                             categoryServices.map { item -> item.optString("name") }.toMutableSet()
                                         } else {
                                             val arr = target.optJSONArray("serviceNames") ?: JSONArray()
                                             (0 until arr.length()).map { arr.optString(it) }.toMutableSet()
                                         }
-                                        if (it == null) return@edit
-                                        if (checked) currentNames.remove(serviceName) else currentNames.add(serviceName)
-                                        if (currentNames.isEmpty() || currentNames.size == categoryServices.size) {
+                                        if (checkedNow) currentNames.add(serviceName) else currentNames.remove(serviceName)
+                                        if (currentNames.size == categoryServices.size) {
                                             target.put("scopeType", "category").put("serviceNames", JSONArray())
                                         } else {
                                             val arr = JSONArray()
