@@ -427,7 +427,7 @@
     document.querySelectorAll('[data-special-hours]').forEach(e=>e.textContent=hours.specialHours||'');
     document.querySelectorAll('[data-footer-heading]').forEach(e=>e.textContent=arkData.footer.heading||'The Ark Spa & Salon');
     document.querySelectorAll('[data-footer-copyright]').forEach(e=>e.textContent=arkData.footer.copyright||'');
-    document.querySelectorAll('[data-footer-contact]').forEach(e=>e.textContent=arkData.footer.contactInfo||'');
+    document.querySelectorAll('[data-footer-contact]').forEach(e=>{e.textContent=arkData.footer.contactInfo||'';e.hidden=!String(arkData.footer.contactInfo||'').trim()});
     document.querySelectorAll('[data-footer-links]').forEach(container=>{
       container.replaceChildren();
       String(arkData.footer.linksText||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).forEach(line=>{

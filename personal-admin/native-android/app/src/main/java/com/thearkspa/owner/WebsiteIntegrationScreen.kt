@@ -639,7 +639,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 ArkEditorField("FOOTER HEADING", footer.optString("heading", "The Ark Spa & Salon"), { setChild("footer", "heading", it) })
                 ArkEditorField("FOOTER DESCRIPTION", footer.optString("about", "Reducing Stress · Increasing Relaxation"), { setChild("footer", "about", it) }, true)
                 ArkEditorField("FOOTER CONTACT INFORMATION", footer.optString("contactInfo"), { setChild("footer", "contactInfo", it) }, true)
-                ArkEditorField("FOOTER LINKS (ONE URL PER LINE)", footer.optString("linksText"), { setChild("footer", "linksText", it) }, true)
+                ArkEditorField("FOOTER LINKS (LABEL | URL, ONE PER LINE)", footer.optString("linksText"), { setChild("footer", "linksText", it) }, true)
                 ArkEditorField("COPYRIGHT LINE", footer.optString("copyright", "© 2026 The Ark Spa & Salon. All Rights Reserved."), { setChild("footer", "copyright", it) })
             }
 
