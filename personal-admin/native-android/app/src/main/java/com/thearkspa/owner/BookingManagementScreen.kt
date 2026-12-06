@@ -141,7 +141,7 @@ internal fun BookingManagementScreen() {
                     .put("whatsappBookingEnabled", whatsapp)
                     .put("websiteBookingEnabled", website)
                     .put("websiteAppointmentsEnabled", website)
-                    .put("appBookingEnabled", false)
+                    .put("appBookingEnabled", website)
                 withContext(Dispatchers.IO) {
                     websiteRepository.publish(token, data.toString(2), latest.sha)
                 }
@@ -250,7 +250,7 @@ internal fun BookingManagementScreen() {
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Website Appointment", color = BookingMuted, fontSize = 11.sp)
-                    Text("Owner receiver required · customer website delivery OFF until enabled", color = BookingGold, fontSize = 10.sp)
+                    Text("Owner App receiver enabled · external browser submissions are not saved", color = BookingGold, fontSize = 10.sp)
                 }
                 Text("The selected mode is saved to the same public website settings used by the Web Admin. The private appointment inbox confirms a booking only after the trusted Owner App receiver commits it to the private GitHub repository.", color = BookingMuted, fontSize = 11.sp)
             }
