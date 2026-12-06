@@ -113,7 +113,7 @@
     ['bookingEnabled','whatsappBookingEnabled','websiteAppointmentsEnabled','appBookingEnabled'].forEach(key=>{if(data[key]!==undefined&&typeof data[key]!=='boolean')throw new Error('Booking setting '+key+' must be true or false.')});
     if(data.businessHours&&data.businessHours.isOpen!==undefined&&typeof data.businessHours.isOpen!=='boolean')throw new Error('Business open status must be true or false.');
     if(data.email!==undefined&&String(data.email).trim()&&(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(data.email))||String(data.email).length>254))throw new Error('Contact email address is invalid.');
-    if(data.mapUrl!==undefined&&String(data.mapUrl).trim()&&!/^https?:\\/\\//i.test(String(data.mapUrl)))throw new Error('Google Maps link must be an HTTP or HTTPS URL.');
+    if(data.mapUrl!==undefined&&String(data.mapUrl).trim()&&!/^https?:\/\//i.test(String(data.mapUrl)))throw new Error('Google Maps link must be an HTTP or HTTPS URL.');
     if(data.websiteContent!==undefined){
       const pages=data.websiteContent;
       if(!pages||typeof pages!=='object'||Array.isArray(pages))throw new Error('Website Content must be an object of page sections.');
@@ -121,8 +121,8 @@
       Object.entries(pages).forEach(([key,section])=>{
         if(!allowedPages.includes(key)||!section||typeof section!=='object'||Array.isArray(section))throw new Error('Unsupported website content section: '+key);
         ['heading','subheading','description','paragraphs','buttonText','buttonLink','imageUrl'].forEach(field=>{if(section[field]!==undefined&&String(section[field]).length>5000)throw new Error('Website content '+field+' is too long.')});
-        if(section.buttonLink&&!/^(https?:\\/\\/|\\/|\\.\\/|#)/i.test(String(section.buttonLink)))throw new Error('Website content button link is not a safe URL.');
-        if(section.imageUrl&&!/^(https?:\\/\\/|assets\\/)/i.test(String(section.imageUrl)))throw new Error('Website content image must be an HTTPS URL or an assets path.');
+        if(section.buttonLink&&!/^(https?:\/\/|\/|\.\/|#)/i.test(String(section.buttonLink)))throw new Error('Website content button link is not a safe URL.');
+        if(section.imageUrl&&!/^(https?:\/\/|assets\/)/i.test(String(section.imageUrl)))throw new Error('Website content image must be an HTTPS URL or an assets path.');
       });
     }
     if(data.forms!==undefined){
@@ -141,7 +141,7 @@
       const footer=data.footer;
       if(!footer||typeof footer!=='object'||Array.isArray(footer))throw new Error('Footer settings must be an object.');
       ['heading','about','contactInfo','linksText','copyright'].forEach(field=>{if(footer[field]!==undefined&&String(footer[field]).length>2000)throw new Error('Footer '+field+' is too long.')});
-      String(footer.linksText||'').split(/\\r?\\n/).filter(Boolean).forEach(line=>{const parts=line.split('|');const href=String(parts[1]||parts[0]||'').trim();if(!/^(https?:\\/\\/|\\/|\\.\\/|#)/i.test(href))throw new Error('Footer links must use HTTPS or a relative URL.')});
+      String(footer.linksText||'').split(/\r?\n/).filter(Boolean).forEach(line=>{const parts=line.split('|');const href=String(parts[1]||parts[0]||'').trim();if(!/^(https?:\/\/|\/|\.\/|#)/i.test(href))throw new Error('Footer links must use HTTPS or a relative URL.')});
     }
     data.menu.forEach((service,index)=>{if(!service||typeof service!=='object'||Array.isArray(service))throw new Error('Menu entry '+(index+1)+' must be a service object.');if(!String(service.name||'').trim())throw new Error('Menu service name is missing.');if(!String(service.category||'').trim())throw new Error('Menu service category is missing.')});
     data.gallery.forEach((image,index)=>{if(typeof image!=='string'||!image.trim())throw new Error('Gallery entry '+(index+1)+' must be a non-empty image path or URL.')});
@@ -397,7 +397,7 @@
     const button=root.querySelector('[data-website-button]');
     if(button){
       if(String(cfg.buttonText||'').trim())button.textContent=cfg.buttonText;
-      if(String(cfg.buttonLink||'').trim()&&/^(https?:\\/\\/|\\/|\\.\\/|#)/i.test(cfg.buttonLink)){
+      if(String(cfg.buttonLink||'').trim()&&/^(https?:\/\/|\/|\.\/|#)/i.test(cfg.buttonLink)){
         button.removeAttribute('data-call');
         button.removeAttribute('data-wa');
         button.onclick=null;
@@ -439,7 +439,7 @@
       container.replaceChildren();
       String(arkData.footer.linksText||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).forEach(line=>{
         const parts=line.split('|');const label=(parts[0]||'').trim();const href=(parts[1]||parts[0]||'').trim();
-        if(!label||!href||!/^(https?:\\/\\/|\\/|\\.\\/|#)/i.test(href))return;
+        if(!label||!href||!/^(https?:\/\/|\/|\.\/|#)/i.test(href))return;
         const a=document.createElement('a');a.textContent=label;a.href=href;
         if(/^https?:\/\//i.test(href)){a.target='_blank';a.rel='noopener noreferrer';}
         container.appendChild(a);
