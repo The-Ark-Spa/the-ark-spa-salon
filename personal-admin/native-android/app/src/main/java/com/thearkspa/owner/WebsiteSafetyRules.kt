@@ -45,6 +45,10 @@ internal object WebsiteSafetyRules {
         }
         if (data.has("businessHours")) {
             val hours = data.getJSONObject("businessHours")
+            require(hours.optString("days").isNotBlank()) { "Business opening days are required." }
+            require(isValidBusinessTime(hours.optString("openingTime")) && isValidBusinessTime(hours.optString("closingTime"))) {
+                "Business opening and closing times must be valid."
+            }
             if (hours.has("isOpen")) require(hours.opt("isOpen") is Boolean) { "Business open status must be true or false." }
             require(hours.optString("specialHours").length <= 500) { "Special-hours notice is too long." }
         }
@@ -166,6 +170,9 @@ internal object WebsiteSafetyRules {
             }
         }
     }
+
+    private fun isValidBusinessTime(value: String): Boolean =
+        Regex("^(0?[1-9]|1[0-2]):[0-5][0-9]\\\\s?(AM|PM)$", RegexOption.IGNORE_CASE).matches(value.trim())
 
     private fun isSafeLink(value: String): Boolean =
         value.startsWith("https://") || value.startsWith("http://") || value.startsWith("/") || value.startsWith("./") || value.startsWith("#")
