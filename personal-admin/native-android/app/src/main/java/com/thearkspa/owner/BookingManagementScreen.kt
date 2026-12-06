@@ -11,6 +11,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -59,8 +60,8 @@ internal fun BookingManagementScreen() {
         if (uri != null) scope.launch {
             try {
                 val rows = buildList {
-                    add(listOf("ID", "Customer Name", "Mobile", "Date", "Time", "Therapy", "Status", "Created At"))
-                    appointments.forEach { add(listOf(it.id, it.name, it.phone, it.date, it.time, it.service, it.status, it.createdAt)) }
+                    add(listOf("ID", "Customer Name", "Mobile", "Date", "Time", "People", "Therapy", "Duration", "Offer", "Price", "Channel", "Status", "Created At"))
+                    appointments.forEach { add(listOf(it.id, it.name, it.phone, it.date, it.time, it.peopleCount.toString(), it.service, it.duration, it.offer, it.price, it.channel, it.status, it.createdAt)) }
                 }
                 val xml = buildString {
                     append("<?xml version=\"1.0\"?><?mso-application progid=\"Excel.Sheet\"?>")
@@ -84,8 +85,8 @@ internal fun BookingManagementScreen() {
                     val document = PdfDocument()
                     val paint = Paint().apply { textSize = 10f; isAntiAlias = true }
                     val rows = buildList {
-                        add("ID | Customer | Mobile | Date | Time | Therapy | Status")
-                        appointments.forEach { add(listOf(it.id,it.name,it.phone,it.date,it.time,it.service,it.status).joinToString(" | ")) }
+                        add("ID | Customer | Mobile | Date | Time | People | Therapy | Duration | Offer | Price | Channel | Status")
+                        appointments.forEach { add(listOf(it.id,it.name,it.phone,it.date,it.time,it.peopleCount.toString(),it.service,it.duration,it.offer,it.price,it.channel,it.status).joinToString(" | ")) }
                     }
                     var pageNumber = 1
                     var page = document.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNumber).create())
@@ -240,7 +241,7 @@ internal fun BookingManagementScreen() {
                 Text("BOOKING INBOX", color = BookingGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Text(inboxStatus, color = BookingMuted, fontSize = 11.sp)
                 if (appointments.isEmpty()) Text("No appointments are stored in the private repository.", color = BookingMuted, fontSize = 12.sp)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf("All", "New", "Pending", "Confirmed", "Cancelled").forEach { filter ->
                         FilterChip(selected = bookingFilter == filter, onClick = { bookingFilter = filter }, label = { Text(filter, fontSize = 9.sp) })
                     }
