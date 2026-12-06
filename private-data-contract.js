@@ -6,7 +6,7 @@
   "use strict";
 
   const STATUSES = ["new", "confirmed", "completed", "cancelled", "no_show"];
-  const CHANNELS = ["whatsapp", "website", "phone", "walk_in"];
+  const CHANNELS = ["whatsapp", "website", "app", "app+website", "phone", "walk_in"];
   const PHONE = /^[0-9+() -]{7,20}$/;
   const TIME = /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
 
