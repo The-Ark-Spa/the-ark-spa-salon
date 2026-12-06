@@ -109,7 +109,7 @@
     if(!data.hero||typeof data.hero!=='object'||Array.isArray(data.hero))throw new Error('Website hero must be an object.');
     if(!String(data.bookingMode||'').trim())throw new Error('Website booking mode is missing.');
     if(data.businessHours!==undefined){const h=data.businessHours,time=/^(0?[1-9]|1[0-2]):[0-5][0-9] ?([AaPp][Mm])$/;if(!h||typeof h!=='object'||Array.isArray(h)||!String(h.days||'').trim()||String(h.days).length>60||!time.test(String(h.openingTime||''))||!time.test(String(h.closingTime||'')))throw new Error('Business opening and closing times must use a valid 12-hour time such as 11:00 AM.');}
-    if(!['whatsapp','website','both','off','none'].includes(String(data.bookingMode||'')))throw new Error('Booking mode must be WhatsApp, Website, Both or Off.');
+    if(!['whatsapp','website','both','off','none','appointment'].includes(String(data.bookingMode||'')))throw new Error('Booking mode must be WhatsApp, Website, Both or Off.');
     ['bookingEnabled','whatsappBookingEnabled','websiteAppointmentsEnabled','appBookingEnabled'].forEach(key=>{if(data[key]!==undefined&&typeof data[key]!=='boolean')throw new Error('Booking setting '+key+' must be true or false.')});
     if(data.businessHours&&data.businessHours.isOpen!==undefined&&typeof data.businessHours.isOpen!=='boolean')throw new Error('Business open status must be true or false.');
     if(data.email!==undefined&&String(data.email).trim()&&(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(data.email))||String(data.email).length>254))throw new Error('Contact email address is invalid.');
