@@ -1,5 +1,7 @@
 package com.thearkspa.owner
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
@@ -7,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -49,6 +52,8 @@ internal fun BookingManagementScreen() {
     var status by rememberSaveable { mutableStateOf("Connect both repositories using the GitHub token in Settings.") }
     var inboxStatus by rememberSaveable { mutableStateOf("Private appointment inbox not checked yet.") }
     var pendingDelete by remember { mutableStateOf<PrivateAppointment?>(null) }
+    var expandedBookingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var bookingFilter by rememberSaveable { mutableStateOf("All") }
 
     val xlsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.ms-excel")) { uri ->
         if (uri != null) scope.launch {
@@ -235,22 +240,71 @@ internal fun BookingManagementScreen() {
                 Text("BOOKING INBOX", color = BookingGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Text(inboxStatus, color = BookingMuted, fontSize = 11.sp)
                 if (appointments.isEmpty()) Text("No appointments are stored in the private repository.", color = BookingMuted, fontSize = 12.sp)
-                appointments.forEach { item ->
-                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFF7F0E2)), shape = MaterialTheme.shapes.medium) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf("All", "New", "Pending", "Confirmed", "Cancelled").forEach { filter ->
+                        FilterChip(selected = bookingFilter == filter, onClick = { bookingFilter = filter }, label = { Text(filter, fontSize = 9.sp) })
+                    }
+                }
+                val visibleAppointments = appointments.filter { item ->
+                    when (bookingFilter) {
+                        "New" -> item.status.equals("new", true)
+                        "Pending" -> item.status.equals("pending", true)
+                        "Confirmed" -> item.status.equals("confirmed", true)
+                        "Cancelled" -> item.status.equals("cancelled", true)
+                        else -> true
+                    }
+                }
+                if (visibleAppointments.isEmpty()) Text("No bookings in this filter.", color = BookingMuted, fontSize = 12.sp)
+                visibleAppointments.forEach { item ->
+                    val expanded = expandedBookingId == item.id
+                    Card(
+                        modifier = Modifier.fillMaxWidth().clickable { expandedBookingId = if (expanded) null else item.id },
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFFF7F0E2)),
+                        shape = MaterialTheme.shapes.medium
+                    ) {
                         Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(item.name.ifBlank { "Appointment" }, color = BookingGreen, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            Text(listOf(item.date, item.time).filter { it.isNotBlank() }.joinToString(" · "), color = BookingMuted, fontSize = 11.sp)
-                            Text(item.service, color = BookingMuted, fontSize = 11.sp)
-                            Text(item.phone, color = BookingMuted, fontSize = 11.sp)
-                            Text("STATUS · " + item.status.uppercase(), color = BookingGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                OutlinedButton(onClick = { updateStatus(item, "confirmed") }, enabled = !busy && item.status != "confirmed") { Text("Confirm") }
-                                OutlinedButton(onClick = { updateStatus(item, "completed") }, enabled = !busy && item.status != "completed") { Text("Complete") }
-                                OutlinedButton(onClick = { updateStatus(item, "no_show") }, enabled = !busy && item.status != "no_show") { Text("No Show") }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(item.name.ifBlank { "Appointment" }, color = BookingGreen, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                                Text(item.status.uppercase(), color = BookingGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                OutlinedButton(onClick = { updateStatus(item, "cancelled") }, enabled = !busy && item.status != "cancelled") { Text("Cancel") }
-                                OutlinedButton(onClick = { pendingDelete = item }, enabled = !busy) { Text("Delete") }
+                            Text(item.phone + "  ·  " + item.date + "  ·  " + item.time, color = BookingMuted, fontSize = 10.sp)
+                            Text(item.service + "  ·  " + item.peopleCount + " people", color = BookingMuted, fontSize = 11.sp)
+                            if (expanded) {
+                                Divider(color = Color(0x33C99A3A))
+                                Text("CUSTOMER & APPOINTMENT DETAILS", color = BookingGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text("Customer: " + item.name, color = BookingGreen, fontSize = 11.sp)
+                                Text("Mobile: " + item.phone, color = BookingGreen, fontSize = 11.sp)
+                                Text("Date / Time: " + item.date + " · " + item.time, color = BookingGreen, fontSize = 11.sp)
+                                Text("Therapy: " + item.service, color = BookingGreen, fontSize = 11.sp)
+                                Text("People: " + item.peopleCount, color = BookingGreen, fontSize = 11.sp)
+                                if (item.duration.isNotBlank()) Text("Duration: " + item.duration, color = BookingGreen, fontSize = 11.sp)
+                                if (item.offer.isNotBlank()) Text("Offer / Discount: " + item.offer, color = BookingGreen, fontSize = 11.sp)
+                                if (item.price.isNotBlank()) Text("Quoted Price: ₹" + item.price, color = BookingGreen, fontSize = 11.sp)
+                                if (item.channel.isNotBlank()) Text("Channel: " + item.channel, color = BookingGreen, fontSize = 11.sp)
+                                if (item.fullDetails.isNotBlank()) Text(item.fullDetails, color = BookingMuted, fontSize = 10.sp)
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    TextButton(onClick = {
+                                        val clipboard = context.getSystemService(ClipboardManager::class.java)
+                                        clipboard?.setPrimaryClip(ClipData.newPlainText("Customer details", listOf(item.name, item.phone, item.date, item.time, item.service).joinToString("\n")))
+                                        inboxStatus = "Customer details copied."
+                                    }) { Text("Copy Details") }
+                                    TextButton(onClick = {
+                                        val clipboard = context.getSystemService(ClipboardManager::class.java)
+                                        clipboard?.setPrimaryClip(ClipData.newPlainText("Customer phone", item.phone))
+                                        inboxStatus = "Phone number copied."
+                                    }) { Text("Copy Phone") }
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    OutlinedButton(onClick = { updateStatus(item, "confirmed") }, enabled = !busy && item.status != "confirmed") { Text("Confirm") }
+                                    OutlinedButton(onClick = { updateStatus(item, "completed") }, enabled = !busy && item.status != "completed") { Text("Complete") }
+                                    OutlinedButton(onClick = { updateStatus(item, "no_show") }, enabled = !busy && item.status != "no_show") { Text("No Show") }
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    OutlinedButton(onClick = { updateStatus(item, "cancelled") }, enabled = !busy && item.status != "cancelled") { Text("Cancel") }
+                                    OutlinedButton(onClick = { pendingDelete = item }, enabled = !busy) { Text("Delete") }
+                                }
+                            } else {
+                                Text("Tap to view details and actions", color = BookingMuted, fontSize = 9.sp)
                             }
                         }
                     }
