@@ -390,7 +390,12 @@
     const button=root.querySelector('[data-website-button]');
     if(button){
       if(String(cfg.buttonText||'').trim())button.textContent=cfg.buttonText;
-      if(String(cfg.buttonLink||'').trim())button.href=cfg.buttonLink;
+      if(String(cfg.buttonLink||'').trim()){
+        button.removeAttribute('data-call');
+        button.removeAttribute('data-wa');
+        button.onclick=null;
+        button.href=cfg.buttonLink;
+      }
     }
     const image=root.querySelector('[data-website-image]');
     const imageUrl=String(cfg.imageUrl||'').trim();
@@ -423,6 +428,17 @@
     document.querySelectorAll('[data-footer-heading]').forEach(e=>e.textContent=arkData.footer.heading||'The Ark Spa & Salon');
     document.querySelectorAll('[data-footer-copyright]').forEach(e=>e.textContent=arkData.footer.copyright||'');
     document.querySelectorAll('[data-footer-contact]').forEach(e=>e.textContent=arkData.footer.contactInfo||'');
+    document.querySelectorAll('[data-footer-links]').forEach(container=>{
+      container.replaceChildren();
+      String(arkData.footer.linksText||'').split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean).forEach(line=>{
+        const parts=line.split('|');const label=(parts[0]||'').trim();const href=(parts[1]||parts[0]||'').trim();
+        if(!label||!href)return;
+        const a=document.createElement('a');a.textContent=label;a.href=href;
+        if(/^https?:\\/\\//i.test(href)){a.target='_blank';a.rel='noopener noreferrer';}
+        container.appendChild(a);
+      });
+    });
+    document.querySelectorAll('[data-email]').forEach(e=>{e.hidden=!String(arkData.email||'').trim()});
     const mapUrl=String(arkData.mapUrl||'https://maps.app.goo.gl/U3sPNq8YrgPUK1789');
     document.querySelectorAll('[data-map]').forEach(a=>{a.href=mapUrl;a.removeAttribute('onclick')});
     document.querySelectorAll('[data-footer-about]').forEach(e=>e.textContent=arkData.footer.about);

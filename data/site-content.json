@@ -2,7 +2,13 @@
   "phone": "9584885121",
   "whatsapp": "9584885121",
   "address": "Shop no. 30, 2nd Floor, Malhar Mall, Vijay Nagar, Indore",
-  "businessHours": { "days": "Daily", "openingTime": "11:00 AM", "closingTime": "9:00 PM" },
+  "businessHours": {
+    "days": "Daily",
+    "openingTime": "11:00 AM",
+    "closingTime": "9:00 PM",
+    "isOpen": true,
+    "specialHours": ""
+  },
   "bookingMode": "whatsapp",
   "bookingEnabled": true,
   "websiteAppointmentsEnabled": false,
@@ -10,7 +16,8 @@
     "name": "The Ark Spa & Salon",
     "tagline": "Reducing Stress · Increasing Relaxation",
     "logoUrl": "assets/ark-logo-reference.png",
-    "heroImage": "assets/file_00000000ea10820ebfc1debc0d55e022.png?v=hero-exact-20260924-3"
+    "heroImage": "assets/file_00000000ea10820ebfc1debc0d55e022.png?v=hero-exact-20260924-3",
+    "bannerUrl": ""
   },
   "hero": {
     "imageUrl": "assets/file_00000000ea10820ebfc1debc0d55e022.png?v=hero-exact-20260924-3",
@@ -89,7 +96,10 @@
   },
   "footer": {
     "about": "Reducing Stress · Increasing Relaxation",
-    "copyright": "© 2026 The Ark Spa & Salon. All Rights Reserved."
+    "copyright": "© 2026 The Ark Spa & Salon. All Rights Reserved.",
+    "heading": "The Ark Spa & Salon",
+    "contactInfo": "",
+    "linksText": ""
   },
   "menu": [
     {
@@ -265,5 +275,47 @@
   ],
   "websiteBookingEnabled": false,
   "whatsappBookingEnabled": true,
-  "appBookingEnabled": false
+  "appBookingEnabled": false,
+  "email": "",
+  "mapUrl": "https://maps.app.goo.gl/U3sPNq8YrgPUK1789",
+  "websiteContent": {},
+  "forms": {
+    "appointment": {
+      "title": "Book Your Appointment",
+      "instructions": "Choose a therapy, an active offer if applicable, and your preferred date and time.",
+      "labels": {
+        "name": "Full Name",
+        "phone": "Mobile Number",
+        "guestCount": "Number of People",
+        "date": "Preferred Date",
+        "time": "Preferred Time",
+        "service": "Therapy",
+        "duration": "Duration"
+      },
+      "placeholders": {
+        "name": "Enter your full name",
+        "phone": "10-digit mobile number"
+      },
+      "options": {
+        "guestCount": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ]
+      },
+      "required": {
+        "name": false,
+        "phone": true,
+        "guestCount": true,
+        "date": true,
+        "time": true,
+        "service": true,
+        "duration": true
+      },
+      "submitText": "Submit Appointment",
+      "successMessage": "Appointment saved securely to the Owner Private Repository.",
+      "errorMessage": "Appointment was not saved. Please use WhatsApp or contact the spa."
+    }
+  }
 }

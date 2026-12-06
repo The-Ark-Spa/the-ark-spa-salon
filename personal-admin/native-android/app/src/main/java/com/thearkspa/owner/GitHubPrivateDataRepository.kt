@@ -52,7 +52,7 @@ internal class GitHubPrivateDataRepository {
             if (id.isBlank() || !ids.add(id)) throw IOException("Appointment record ${index + 1} has a missing or duplicate ID.")
             try { Instant.parse(item.optString("createdAt")) } catch (_: Exception) { throw IOException("Appointment record ${index + 1} has an invalid creation timestamp.") }
             if (!item.has("status") || item.optString("status") !in VALID_STATUSES) throw IOException("Appointment record ${index + 1} has an invalid or missing status.")
-            if (customer.optString("name").isBlank() || !customer.optString("phone").matches(Regex("^[0-9+() -]{7,20}$"))) throw IOException("Appointment record ${index + 1} has invalid customer details.")
+            if (customer.optString("name").length > 120 || !customer.optString("phone").matches(Regex("^[0-9+() -]{7,20}$"))) throw IOException("Appointment record ${index + 1} has invalid customer details.")
             if (service.optString("name").isBlank()) throw IOException("Appointment record ${index + 1} has no service name.")
             try { java.time.LocalDate.parse(booking.optString("date")) } catch (_: Exception) { throw IOException("Appointment record ${index + 1} has an invalid booking date.") }
             if (!booking.optString("time").matches(Regex("^([01]\\d|2[0-3]):[0-5]\\d$"))) throw IOException("Appointment record ${index + 1} has an invalid booking time.")
@@ -101,7 +101,7 @@ internal class GitHubPrivateDataRepository {
         val customer = payload.optJSONObject("customer") ?: throw IOException("Customer details are missing.")
         val name = customer.optString("name").trim()
         val phone = customer.optString("phone").trim()
-        if (name.isBlank() || name.length > 120) throw IOException("Customer name is invalid.")
+        if (name.length > 120) throw IOException("Customer name is invalid.")
         if (!phone.matches(Regex("^[6-9][0-9]{9}$"))) throw IOException("Customer mobile number is invalid.")
         val slot = payload.optJSONObject("requestedSlot") ?: throw IOException("Appointment slot is missing.")
         try { java.time.LocalDate.parse(slot.optString("date")) } catch (_: Exception) { throw IOException("Appointment date is invalid.") }
@@ -181,7 +181,7 @@ internal class GitHubPrivateDataRepository {
                 val date = booking.optString("date").trim()
                 val time = booking.optString("time").trim()
                 require(id.isNotEmpty()) { "Appointment record ${index + 1} has no ID." }
-                require(name.isNotEmpty()) { "Appointment record ${index + 1} has no customer name." }
+                require(name.length <= 120) { "Appointment record ${index + 1} has an invalid customer name." }
                 require(phone.matches(Regex("^[0-9+() -]{7,20}$"))) { "Appointment record ${index + 1} has an invalid phone number." }
                 require(item.optString("status", "new") in VALID_STATUSES) { "Appointment record ${index + 1} has an invalid status." }
                 require(date.matches(Regex("^\\d{4}-\\d{2}-\\d{2}$"))) { "Appointment record ${index + 1} has an invalid booking date." }
