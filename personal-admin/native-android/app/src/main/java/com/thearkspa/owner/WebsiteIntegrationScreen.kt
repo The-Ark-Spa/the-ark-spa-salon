@@ -301,7 +301,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 original = JSONObject(snapshot.content).toString()
                 sha = snapshot.sha
                 connected = true
-                status = "Loaded latest website data from main. Edits are drafts until published."
+                status = "Loaded latest website data from " + BuildConfig.DATA_BRANCH + ". Edits remain drafts until saved to this branch."
             } catch (e: Exception) {
                 connected = false
                 status = e.message ?: "Could not load website data."
@@ -324,8 +324,8 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
 
     if (confirmPublish) AlertDialog(
         onDismissRequest = { confirmPublish = false },
-        title = { Text("Publish website changes?") },
-        text = { Text("This publishes only data/site-content.json to main. Website HTML, CSS, JavaScript and the existing Web Admin are not changed.") },
+        title = { Text(if (BuildConfig.DATA_BRANCH == "main") "Publish website changes?" else "Save website changes to test branch?") },
+        text = { Text(if (BuildConfig.DATA_BRANCH == "main") "This publishes only data/site-content.json to the live main branch." else "This saves only data/site-content.json to the isolated test branch " + BuildConfig.DATA_BRANCH + ". The live website and Web Admin data remain unchanged.") },
         confirmButton = {
             TextButton(onClick = {
                 confirmPublish = false
@@ -343,12 +343,12 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                         root = JSONObject(result.content)
                         original = JSONObject(result.content).toString()
                         sha = result.sha
-                        status = "GitHub confirmed commit " + (result.commit?.take(7) ?: "created") + "."
+                        status = "GitHub confirmed commit " + (result.commit?.take(7) ?: "created") + " on " + BuildConfig.DATA_BRANCH + "."
                     } catch (e: Exception) {
                         status = e.message ?: "Publish failed; no success was reported."
                     } finally { busy = false }
                 }
-            }) { Text("Confirm publish") }
+            }) { Text(if (BuildConfig.DATA_BRANCH == "main") "Confirm publish" else "Save to test branch") }
         },
         dismissButton = { TextButton(onClick = { confirmPublish = false }) { Text("Cancel") } }
     )
@@ -676,11 +676,11 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 }
             }
 
-            ArkEditorCard("PUBLISH CHANGES", "Only the single content JSON file is in scope for this app.") {
+            ArkEditorCard(if (BuildConfig.DATA_BRANCH == "main") "PUBLISH CHANGES" else "TEST BRANCH CHANGES", "Only data/site-content.json is written. Source files and the live website are not changed by this screen.") {
                 Text(if (dirty) "UNPUBLISHED DRAFT CHANGES" else "NO UNSAVED CHANGES", color = if (dirty) IntegrationGold else IntegrationMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Button(onClick = { confirmPublish = true }, enabled = connected && dirty && !busy && sha != null,
                     colors = ButtonDefaults.buttonColors(containerColor = IntegrationGold, contentColor = Color(0xFF17251D))) {
-                    Text("Review & publish website")
+                    Text(if (BuildConfig.DATA_BRANCH == "main") "Review & publish website" else "Review & save test draft")
                 }
                 Text("Website HTML, CSS, JavaScript, Web Admin, appointment settings and other files are not written by this app.", color = IntegrationMuted, fontSize = 10.sp)
             }
