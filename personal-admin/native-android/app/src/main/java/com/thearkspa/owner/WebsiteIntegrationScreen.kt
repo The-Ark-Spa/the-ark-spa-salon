@@ -138,7 +138,7 @@ private fun ServicesManagementEditor(data: JSONObject, onSave: (JSONArray) -> Un
 }
 
 @Composable
-private fun WebsiteContentManagementEditor(data: JSONObject, onSave: (JSONObject) -> Unit) {
+private fun WebsiteContentManagementEditor(data: JSONObject, onUploadImage: (String) -> Unit, onSave: (JSONObject) -> Unit) {
     val pageOptions = listOf("Home", "About Us", "Therapies", "Services", "Offers", "Contact", "Other")
     var selectedPage by rememberSaveable { mutableStateOf("Home") }
     var pageMenuOpen by remember { mutableStateOf(false) }
@@ -169,6 +169,11 @@ private fun WebsiteContentManagementEditor(data: JSONObject, onSave: (JSONObject
         ArkEditorField("BUTTON TEXT", buttonText, { buttonText = it })
         ArkEditorField("BUTTON LINK", buttonLink, { buttonLink = it })
         ArkEditorField("SECTION IMAGE PATH / URL", imageUrl, { imageUrl = it })
+        if (imageUrl.isNotBlank()) {
+            val previewUrl = if (imageUrl.startsWith("http://") || imageUrl.startsWith("https://")) imageUrl else "https://raw.githubusercontent.com/The-Ark-Spa/the-ark-spa-salon/" + BuildConfig.DATA_BRANCH + "/" + imageUrl.trimStart('/')
+            AsyncImage(model = previewUrl, contentDescription = selectedPage + " section image", modifier = Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
+        }
+        OutlinedButton(onClick = { onUploadImage(pageKey) }) { Text("Upload Section Image") }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { preview = true }) { Text("Preview") }
             OutlinedButton(onClick = {
@@ -286,6 +291,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     var confirmPublish by remember { mutableStateOf(false) }
     var selectedSection by rememberSaveable { mutableStateOf(initialSection) }
     var uploadTarget by rememberSaveable { mutableStateOf("gallery") }
+    var uploadPageKey by rememberSaveable { mutableStateOf("home") }
     var pendingDeletePath by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun edit(block: (JSONObject) -> Unit) {
@@ -330,6 +336,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                         val folder = when (uploadTarget) {
                             "logo" -> "assets/brand"
                             "hero" -> "assets/hero"
+                            "section" -> "assets/sections"
                             else -> "assets/gallery"
                         }
                         val fileName = "owner-" + uploadTarget + "-" + System.currentTimeMillis() + "." + extension
@@ -341,6 +348,13 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                                 val heroData = data.optJSONObject("hero") ?: JSONObject()
                                 heroData.put("imageUrl", uploadedPath).put("customImage", true)
                                 data.put("hero", heroData)
+                            }
+                            "section" -> edit { data ->
+                                val pages = data.optJSONObject("websiteContent") ?: JSONObject()
+                                val page = pages.optJSONObject(uploadPageKey) ?: JSONObject()
+                                page.put("imageUrl", uploadedPath)
+                                pages.put(uploadPageKey, page)
+                                data.put("websiteContent", pages)
                             }
                             else -> edit { data ->
                                 val galleryData = data.optJSONArray("gallery") ?: JSONArray()
@@ -522,7 +536,11 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                     root.put("menu", updatedMenu)
                 }
             }
-            if (selectedSection == "website") WebsiteContentManagementEditor(data) { updatedPages ->
+            if (selectedSection == "website") WebsiteContentManagementEditor(data, onUploadImage = { pageKey ->
+                uploadTarget = "section"
+                uploadPageKey = pageKey
+                imagePicker.launch("image/*")
+            }) { updatedPages ->
                 edit { it.put("websiteContent", updatedPages) }
             }
             if (selectedSection == "forms") FormsManagementEditor(data) { updatedForms ->
