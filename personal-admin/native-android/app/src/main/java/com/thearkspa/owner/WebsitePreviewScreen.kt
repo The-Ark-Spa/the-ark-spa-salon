@@ -84,7 +84,16 @@ private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
     frame.style.cssText = 'display:block;flex:1;min-height:0;width:100%;border:0;background:#fbf6e9';
     frame.addEventListener('load',function(){
       var frameWindow = frame.contentWindow;
-      if (!frameWindow || frameWindow.__arkOwnerBookingBridgeAttached) return;
+      if (!frameWindow) return;
+      try {
+        if (!frameWindow.document.getElementById('ark-owner-appointment-form-style')) {
+          var formStyle = frameWindow.document.createElement('style');
+          formStyle.id = 'ark-owner-appointment-form-style';
+          formStyle.textContent = 'header,.mobile-nav-drawer,footer{display:none!important}.page-hero{padding:14px 16px!important}.page-hero h1{font-size:22px!important;margin:0 0 4px!important}.page-hero p{font-size:12px!important}.section{padding:10px!important}.booking-box{max-width:none!important;width:100%!important;max-height:none!important;padding:15px!important}.booking-box .form{gap:10px!important}.booking-box .form input,.booking-box .form select,.booking-box .form textarea{padding:11px!important;font-size:14px!important}.booking-box .two{gap:9px!important}@media(max-width:520px){.booking-box .two{grid-template-columns:1fr!important}}';
+          frameWindow.document.head.appendChild(formStyle);
+        }
+      } catch (_) {}
+      if (frameWindow.__arkOwnerBookingBridgeAttached) return;
       frameWindow.__arkOwnerBookingBridgeAttached = true;
       frameWindow.addEventListener('ark:booking-intake-ready',function(event){
         var payload = event && event.detail && event.detail.payload;
