@@ -441,6 +441,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     )
 
     LaunchedEffect(hasToken) { if (hasToken && root == null && !busy) load() }
+    LaunchedEffect(selectedSection) { if (selectedSection in setOf("overview", "hero", "brand")) selectedSection = null }
 
     val data = root
     val menu = data?.optJSONArray("menu") ?: JSONArray()
