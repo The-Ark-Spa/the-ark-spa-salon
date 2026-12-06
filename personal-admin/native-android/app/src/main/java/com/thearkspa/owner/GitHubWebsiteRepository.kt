@@ -43,6 +43,19 @@ internal class GitHubWebsiteRepository {
             ?: throw IOException("GitHub confirmed no image path.")
     }
 
+    fun deleteGalleryAsset(token: String, path: String) {
+        require(path.startsWith("assets/gallery/") && !path.contains("..")) { "Only uploaded gallery images can be deleted from the library." }
+        val endpoint = "https://api.github.com/repos/The-Ark-Spa/the-ark-spa-salon/contents/" + path
+        val current = JSONObject(request("GET", token, null, endpoint + "?ref=" + BuildConfig.DATA_BRANCH))
+        val sha = current.optString("sha").takeIf { it.isNotBlank() }
+            ?: throw IOException("GitHub did not return the image revision needed for deletion.")
+        val body = JSONObject()
+            .put("message", "Delete uploaded gallery image from The Ark Spa Owner App")
+            .put("sha", sha)
+            .put("branch", BuildConfig.DATA_BRANCH)
+        request("DELETE", token, body.toString(), endpoint)
+    }
+
     fun publish(token: String, content: String, currentSha: String): WebsiteSnapshot {
         val parsed = JSONObject(content)
         WebsiteSafetyRules.validateWebsiteContent(parsed)
