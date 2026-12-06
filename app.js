@@ -109,6 +109,40 @@
     if(!data.hero||typeof data.hero!=='object'||Array.isArray(data.hero))throw new Error('Website hero must be an object.');
     if(!String(data.bookingMode||'').trim())throw new Error('Website booking mode is missing.');
     if(data.businessHours!==undefined){const h=data.businessHours,time=/^(0?[1-9]|1[0-2]):[0-5][0-9] ?([AaPp][Mm])$/;if(!h||typeof h!=='object'||Array.isArray(h)||!String(h.days||'').trim()||String(h.days).length>60||!time.test(String(h.openingTime||''))||!time.test(String(h.closingTime||'')))throw new Error('Business opening and closing times must use a valid 12-hour time such as 11:00 AM.');}
+    if(!['whatsapp','website','both','off','none'].includes(String(data.bookingMode||'')))throw new Error('Booking mode must be WhatsApp, Website, Both or Off.');
+    ['bookingEnabled','whatsappBookingEnabled','websiteAppointmentsEnabled','appBookingEnabled'].forEach(key=>{if(data[key]!==undefined&&typeof data[key]!=='boolean')throw new Error('Booking setting '+key+' must be true or false.')});
+    if(data.businessHours&&data.businessHours.isOpen!==undefined&&typeof data.businessHours.isOpen!=='boolean')throw new Error('Business open status must be true or false.');
+    if(data.email!==undefined&&String(data.email).trim()&&(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(data.email))||String(data.email).length>254))throw new Error('Contact email address is invalid.');
+    if(data.mapUrl!==undefined&&String(data.mapUrl).trim()&&!/^https?:\\/\\//i.test(String(data.mapUrl)))throw new Error('Google Maps link must be an HTTP or HTTPS URL.');
+    if(data.websiteContent!==undefined){
+      const pages=data.websiteContent;
+      if(!pages||typeof pages!=='object'||Array.isArray(pages))throw new Error('Website Content must be an object of page sections.');
+      const allowedPages=['home','aboutus','therapies','services','offers','contact','other'];
+      Object.entries(pages).forEach(([key,section])=>{
+        if(!allowedPages.includes(key)||!section||typeof section!=='object'||Array.isArray(section))throw new Error('Unsupported website content section: '+key);
+        ['heading','subheading','description','paragraphs','buttonText','buttonLink','imageUrl'].forEach(field=>{if(section[field]!==undefined&&String(section[field]).length>5000)throw new Error('Website content '+field+' is too long.')});
+        if(section.buttonLink&&!/^(https?:\\/\\/|\\/|\\.\\/|#)/i.test(String(section.buttonLink)))throw new Error('Website content button link is not a safe URL.');
+        if(section.imageUrl&&!/^(https?:\\/\\/|assets\\/)/i.test(String(section.imageUrl)))throw new Error('Website content image must be an HTTPS URL or an assets path.');
+      });
+    }
+    if(data.forms!==undefined){
+      const forms=data.forms;
+      if(!forms||typeof forms!=='object'||Array.isArray(forms))throw new Error('Forms settings must be an object.');
+      const form=forms.appointment;
+      if(form!==undefined){
+        if(!form||typeof form!=='object'||Array.isArray(form))throw new Error('Appointment form settings are invalid.');
+        ['title','instructions','submitText','successMessage','errorMessage'].forEach(field=>{if(form[field]!==undefined&&String(form[field]).length>1000)throw new Error('Appointment form '+field+' is too long.')});
+        ['labels','placeholders','required','options'].forEach(field=>{if(form[field]!==undefined&&(!form[field]||typeof form[field]!=='object'||Array.isArray(form[field])))throw new Error('Appointment form '+field+' settings are invalid.')});
+        if(form.required&&form.required.name!==undefined&&typeof form.required.name!=='boolean')throw new Error('Name required setting must be true or false.');
+        if(form.options&&form.options.guestCount!==undefined&&(!Array.isArray(form.options.guestCount)||!form.options.guestCount.length||form.options.guestCount.length>4||form.options.guestCount.some(x=>!['1','2','3','4'].includes(String(x)))))throw new Error('Guest count options must be selected from 1 to 4.');
+      }
+    }
+    if(data.footer!==undefined){
+      const footer=data.footer;
+      if(!footer||typeof footer!=='object'||Array.isArray(footer))throw new Error('Footer settings must be an object.');
+      ['heading','about','contactInfo','linksText','copyright'].forEach(field=>{if(footer[field]!==undefined&&String(footer[field]).length>2000)throw new Error('Footer '+field+' is too long.')});
+      String(footer.linksText||'').split(/\\r?\\n/).filter(Boolean).forEach(line=>{const parts=line.split('|');const href=String(parts[1]||parts[0]||'').trim();if(!/^(https?:\\/\\/|\\/|\\.\\/|#)/i.test(href))throw new Error('Footer links must use HTTPS or a relative URL.')});
+    }
     data.menu.forEach((service,index)=>{if(!service||typeof service!=='object'||Array.isArray(service))throw new Error('Menu entry '+(index+1)+' must be a service object.');if(!String(service.name||'').trim())throw new Error('Menu service name is missing.');if(!String(service.category||'').trim())throw new Error('Menu service category is missing.')});
     data.gallery.forEach((image,index)=>{if(typeof image!=='string'||!image.trim())throw new Error('Gallery entry '+(index+1)+' must be a non-empty image path or URL.')});
     ['phone','whatsapp'].forEach(key=>{if(!/^[0-9]{10}$/.test(String(data[key]||'')))throw new Error('Website '+key+' number must contain exactly 10 digits.')});
