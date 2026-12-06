@@ -262,10 +262,8 @@ private fun OwnerLockScreen(
             verticalArrangement = Arrangement.Center
         ) {
             AsyncImage(
-                model = ArkLogoUrl,
-                contentDescription = "The Ark Spa logo",
                 modifier = Modifier.size(100.dp),
-                contentScale = ContentScale.Fit
+                contentDescription = "The Ark Spa logo"
             )
             Spacer(Modifier.height(22.dp))
             Text(
@@ -374,11 +372,14 @@ private fun ArkOwnerApp(onLogout: () -> Unit) {
                 modifier = Modifier.fillMaxSize().padding(insets),
                 color = ArkCream
             ) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    if (selectedTab == 0) HomeScreen()
-                    if (selectedTab == 1) WebsiteIntegrationScreen()
-                    if (selectedTab == 2) BookingManagementScreen()
-                    if (selectedTab == 3) SettingsOverviewScreen(onLogout = onLogout)
+                Column(Modifier.fillMaxSize().background(ArkCream)) {
+                    if (selectedTab != 0) OwnerSectionHeader()
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        if (selectedTab == 0) HomeScreen()
+                        if (selectedTab == 1) WebsiteIntegrationScreen()
+                        if (selectedTab == 2) BookingManagementScreen()
+                        if (selectedTab == 3) SettingsOverviewScreen(onLogout = onLogout)
+                    }
                 }
             }
         }
@@ -400,50 +401,85 @@ private fun SummaryMetricCard(label: String, value: String, modifier: Modifier =
 }
 
 @Composable
-private fun HomeScreen() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(ArkDeep)
+private fun ArkLogoImage(modifier: Modifier = Modifier, contentDescription: String? = "The Ark Spa logo") {
+    val context = LocalContext.current
+    val request = remember(context) {
+        coil.request.ImageRequest.Builder(context)
+            .data(ArkLogoUrl)
+            .transformations(ArkLogoBackgroundRemoval())
+            .build()
+    }
+    AsyncImage(
+        model = request,
+        contentDescription = contentDescription,
+        modifier = modifier,
+        contentScale = ContentScale.Fit
+    )
+}
+
+@Composable
+private fun OwnerSectionHeader() {
+    Box(
+        Modifier.fillMaxWidth().height(94.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF05291E))
-                .padding(horizontal = 16.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(11.dp)
-        ) {
-            Surface(
-                shape = RoundedCornerShape(11.dp),
-                color = ArkCream,
-                modifier = Modifier.size(39.dp)
-            ) {
-                AsyncImage(
-                    model = ArkLogoUrl,
-                    contentDescription = "The Ark Spa logo",
-                    modifier = Modifier.padding(3.dp).fillMaxSize(),
-                    contentScale = ContentScale.Fit
+        AsyncImage(
+            model = ArkBuddhaHeroUrl,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.horizontalGradient(
+                    listOf(Color(0xE805291E), Color(0xD9073F2D), Color(0xE805291E))
                 )
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            )
+        )
+        Row(
+            Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(13.dp)
+        ) {
+            ArkLogoImage(Modifier.size(66.dp), "The Ark Spa & Salon transparent logo")
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
                     "THE ARK SPA & SALON",
                     color = ArkLightGold,
-                    fontSize = 10.sp,
+                    fontSize = 9.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.4.sp
+                    letterSpacing = 1.5.sp
                 )
                 Text(
-                    "OWNER APP",
+                    "Owner Control Centre",
                     color = ArkCream,
+                    fontSize = 19.sp,
+                    fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Surface(
+                color = Color(0xD9C99A3A),
+                shape = RoundedCornerShape(20.dp)
+            ) {
+                Text(
+                    "OWNER",
+                    Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                    color = Color(0xFF17251D),
                     fontSize = 9.sp,
-                    fontWeight = FontWeight.Medium,
-                    letterSpacing = 1.1.sp
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 1.sp
                 )
             }
         }
-        WebsitePreviewScreen(modifier = Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun HomeScreen() {
+    Box(
+        modifier = Modifier.fillMaxSize().background(ArkDeep)
+    ) {
+        WebsitePreviewScreen(modifier = Modifier.fillMaxSize())
     }
 }
 
