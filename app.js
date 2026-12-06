@@ -93,7 +93,7 @@
     saved=saved||{};
     const customLogo=saved.brand&&saved.brand.logoUrl?saved.brand.logoUrl:'';
     const galleryLibrary=normalizeGalleryLibrary(saved);
-    const bookingMode=['both','whatsapp','website','whatsapp_app','none'].includes(saved.bookingMode)?saved.bookingMode:DEFAULT.bookingMode;
+    const bookingMode=['both','whatsapp','website','whatsapp_app','none','off'].includes(saved.bookingMode)?saved.bookingMode:DEFAULT.bookingMode;
     const whatsappBookingEnabled=typeof saved.whatsappBookingEnabled==='boolean'?saved.whatsappBookingEnabled:['both','whatsapp','whatsapp_app'].includes(bookingMode);
     const websiteAppointmentsEnabled=typeof saved.websiteAppointmentsEnabled==='boolean'?saved.websiteAppointmentsEnabled:(typeof saved.websiteBookingEnabled==='boolean'?saved.websiteBookingEnabled:['both','website','whatsapp_app'].includes(bookingMode));
     const appBookingEnabled=typeof saved.appBookingEnabled==='boolean'?saved.appBookingEnabled:bookingMode==='whatsapp_app';
