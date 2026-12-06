@@ -421,7 +421,29 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
 
             if (selectedSection == "overview") ManageOverviewEditor(data, dirty, sha)
             if (selectedSection == "services") ServicesManagementEditor(data) { updatedMenu ->
-                edit { it.put("menu", updatedMenu) }
+                edit { root ->
+                    val oldMenu = root.optJSONArray("menu") ?: JSONArray()
+                    val offers = root.optJSONArray("offers") ?: JSONArray()
+                    for (index in 0 until minOf(oldMenu.length(), updatedMenu.length())) {
+                        val oldItem = oldMenu.optJSONObject(index) ?: continue
+                        val newItem = updatedMenu.optJSONObject(index) ?: continue
+                        val oldName = oldItem.optString("name")
+                        val newName = newItem.optString("name")
+                        val oldCategory = oldItem.optString("category")
+                        val newCategory = newItem.optString("category")
+                        for (offerIndex in 0 until offers.length()) {
+                            val offer = offers.optJSONObject(offerIndex) ?: continue
+                            val names = offer.optJSONArray("serviceNames") ?: continue
+                            for (nameIndex in 0 until names.length()) {
+                                if (names.optString(nameIndex) == oldName && oldName != newName) names.put(nameIndex, newName)
+                            }
+                            if (offer.optString("category") == oldCategory && oldCategory != newCategory && offer.optString("scopeType") == "category") {
+                                offer.put("category", newCategory)
+                            }
+                        }
+                    }
+                    root.put("menu", updatedMenu)
+                }
             }
             if (selectedSection == "website") WebsiteContentManagementEditor(data) { updatedPages ->
                 edit { it.put("websiteContent", updatedPages) }
