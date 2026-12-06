@@ -112,6 +112,11 @@ internal fun SettingsOverviewScreen(onLogout: () -> Unit = {}) {
                     adminHealth = withContext(Dispatchers.IO) { SystemHealthProbe.check(ADMIN_PANEL, adminHealth) }
                     val now = java.time.Instant.now().toString()
                     appHealth = SystemHealthSnapshot("RUNNING", now, now, "Owner app process is active on this device.")
+                } catch (e: Exception) {
+                    val failedAt = java.time.Instant.now().toString()
+                    websiteHealth = if (websiteHealth.status == "UNKNOWN") SystemHealthSnapshot("WARNING", failedAt, detail = e.message ?: "Website health check unavailable.") else websiteHealth
+                    adminHealth = if (adminHealth.status == "UNKNOWN") SystemHealthSnapshot("WARNING", failedAt, detail = e.message ?: "Admin health check unavailable.") else adminHealth
+                    summaryState = "GitHub token required · public health check unavailable"
                 } finally { checking = false }
             }
             return
