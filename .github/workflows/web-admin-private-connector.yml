@@ -1,0 +1,56 @@
+name: Web Admin Private Connector Checks
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - app.js
+      - admin.html
+      - private-data-contract.js
+      - private-data-contract.test.js
+      - .github/workflows/web-admin-private-connector.yml
+  push:
+    branches:
+      - integration/live-admin-private-connector
+    paths:
+      - app.js
+      - admin.html
+      - private-data-contract.js
+      - private-data-contract.test.js
+      - .github/workflows/web-admin-private-connector.yml
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate Web Admin private connector
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check private-data-contract.js
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("admin.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script([^>]*)>(.*?)</script>", html, re.IGNORECASE | re.DOTALL)
+          count = 0
+          for attrs, source in scripts:
+              lowered = attrs.lower()
+              if "src=" in lowered or "application/ld+json" in lowered or "application/json" in lowered:
+                  continue
+              target = Path(f"/tmp/ark-admin-inline-{count}.js")
+              target.write_text(source, encoding="utf-8")
+              count += 1
+          if count == 0:
+              raise SystemExit("No inline Admin scripts were extracted.")
+          print(f"Extracted {count} inline Admin script(s).")
+          PY
+          for script in /tmp/ark-admin-inline-*.js; do node --check "$script"; done
+      - name: Test private data contract
+        run: node --test private-data-contract.test.js
