@@ -55,6 +55,7 @@ internal fun BookingManagementScreen() {
     var pendingDelete by remember { mutableStateOf<PrivateAppointment?>(null) }
     var expandedBookingId by rememberSaveable { mutableStateOf<String?>(null) }
     var bookingFilter by rememberSaveable { mutableStateOf("All") }
+    var showBookingControl by rememberSaveable { mutableStateOf(false) }
 
     val xlsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.ms-excel")) { uri ->
         if (uri != null) scope.launch {
@@ -219,20 +220,40 @@ internal fun BookingManagementScreen() {
         Text("BOOKINGS", color = BookingGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         Text("Booking management", color = BookingGreen, fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
 
-        Card(colors = CardDefaults.cardColors(containerColor = BookingCard), shape = MaterialTheme.shapes.large, border = BorderStroke(1.dp, Color(0x59C99A3A))) {
-            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("BOOKING CONTROL", color = BookingGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Text("Manage each booking channel independently.", color = BookingMuted, fontSize = 11.sp)
-                BookingChannelSwitch("WhatsApp Booking", whatsappEnabled, { whatsappEnabled = it }, busy)
-                Divider(color = Color(0x33C99A3A))
-                BookingChannelSwitch("Website Appointment", websiteEnabled, { websiteEnabled = it }, busy)
-                Divider(color = Color(0x33C99A3A))
-                BookingChannelSwitch("App Booking", appEnabled, { appEnabled = it }, busy)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Text(if (changed) "UNSAVED CHANGES" else "SAVED", color = if (changed) BookingGold else BookingMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    Button(onClick = { saveBookingSettings() }, enabled = changed && !busy && whatsappEnabled != null && websiteEnabled != null && appEnabled != null) { Text("Save") }
+        if (showBookingControl) {
+            Card(colors = CardDefaults.cardColors(containerColor = BookingCard), shape = MaterialTheme.shapes.large, border = BorderStroke(1.dp, Color(0x59C99A3A))) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text("BOOKING CONTROL", color = BookingGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        TextButton(onClick = { showBookingControl = false }) { Text("Back") }
+                    }
+                    Text("Manage each booking channel independently.", color = BookingMuted, fontSize = 11.sp)
+                    BookingChannelSwitch("WhatsApp Booking", whatsappEnabled, { whatsappEnabled = it }, busy)
+                    Divider(color = Color(0x33C99A3A))
+                    BookingChannelSwitch("Website Appointment", websiteEnabled, { websiteEnabled = it }, busy)
+                    Divider(color = Color(0x33C99A3A))
+                    BookingChannelSwitch("App Booking", appEnabled, { appEnabled = it }, busy)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(if (changed) "UNSAVED CHANGES" else "SAVED", color = if (changed) BookingGold else BookingMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Button(onClick = { saveBookingSettings() }, enabled = changed && !busy && whatsappEnabled != null && websiteEnabled != null && appEnabled != null) { Text("Save") }
+                    }
+                    Text(status, color = BookingMuted, fontSize = 10.sp)
                 }
-                Text(status, color = BookingMuted, fontSize = 10.sp)
+            }
+        } else {
+            Card(
+                modifier = Modifier.fillMaxWidth().clickable { showBookingControl = true },
+                colors = CardDefaults.cardColors(containerColor = BookingCard),
+                shape = MaterialTheme.shapes.large,
+                border = BorderStroke(1.dp, Color(0x59C99A3A))
+            ) {
+                Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("Booking Control", color = BookingGreen, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text("WhatsApp · Website · App", color = BookingMuted, fontSize = 10.sp)
+                    }
+                    Text("OPEN  ›", color = BookingGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
 
