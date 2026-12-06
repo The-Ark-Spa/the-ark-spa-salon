@@ -51,6 +51,43 @@ private fun isTrustedArkOrigin(url: String?): Boolean {
 private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
 (function () {
   window.__ARK_OWNER_APP__ = true;
+
+  // Owner-app-only layout corrections: hide an empty offers block and keep the
+  // public Google Maps embed visible without changing the published website.
+  var ownerLayoutStyleId = 'ark-owner-preview-layout';
+  if (!document.getElementById(ownerLayoutStyleId) && document.head) {
+    var ownerLayoutStyle = document.createElement('style');
+    ownerLayoutStyle.id = ownerLayoutStyleId;
+    ownerLayoutStyle.textContent = [
+      'body:has(footer){background-color:#053b2a!important}',
+      '.ark-location-card,.ark-location-map{display:block!important;visibility:visible!important}',
+      '.ark-location-map{min-height:280px!important;height:clamp(280px,42vw,420px)!important}',
+      '.ark-location-map iframe{display:block!important;visibility:visible!important;width:100%!important;height:100%!important;min-height:280px!important;border:0!important}',
+      '.offers-strip.ark-owner-empty-offers{display:none!important;visibility:hidden!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important}'
+    ].join('');
+    document.head.appendChild(ownerLayoutStyle);
+  }
+  function syncOwnerOffersVisibility() {
+    var strip = document.querySelector('.offers-strip');
+    if (!strip) return;
+    var cards = strip.querySelector('.offer-cards');
+    var items = cards ? Array.prototype.slice.call(cards.querySelectorAll('.offer-mini')) : [];
+    var hasVisibleOffer = items.some(function(item) {
+      return !item.hidden && item.getAttribute('aria-hidden') !== 'true' && item.textContent.trim().length > 0;
+    });
+    strip.classList.toggle('ark-owner-empty-offers', !hasVisibleOffer);
+  }
+  syncOwnerOffersVisibility();
+  if (document.body && !window.__arkOwnerOffersObserver) {
+    window.__arkOwnerOffersObserver = new MutationObserver(function() {
+      syncOwnerOffersVisibility();
+    });
+    window.__arkOwnerOffersObserver.observe(document.body, {
+      childList: true, subtree: true, attributes: true,
+      attributeFilter: ['class', 'style', 'hidden', 'aria-hidden']
+    });
+  }
+
   var popupStyleId = 'ark-owner-popup-appearance';
   if (!document.getElementById(popupStyleId) && document.head) {
     var popupStyle = document.createElement('style');
@@ -245,6 +282,7 @@ fun WebsitePreviewScreen(onBack: (() -> Unit)? = null, modifier: Modifier = Modi
                 WebView(context).apply {
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
+                    android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                     settings.loadsImagesAutomatically = true
                     settings.javaScriptCanOpenWindowsAutomatically = false
                     settings.setSupportMultipleWindows(false)
