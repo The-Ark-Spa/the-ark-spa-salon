@@ -54,7 +54,7 @@ internal object WebsiteSafetyRules {
         }
         if (data.has("email")) {
             val email = data.optString("email").trim()
-            require(email.isEmpty() || (email.length <= 254 && Regex("^[^\\\\s@]+@[^\\\\s@]+\\\\.[^\\\\s@]+$").matches(email))) { "Contact email address is invalid." }
+            require(email.isEmpty() || (email.length <= 254 && Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$").matches(email))) { "Contact email address is invalid." }
         }
         if (data.has("mapUrl")) {
             val mapUrl = data.optString("mapUrl").trim()
