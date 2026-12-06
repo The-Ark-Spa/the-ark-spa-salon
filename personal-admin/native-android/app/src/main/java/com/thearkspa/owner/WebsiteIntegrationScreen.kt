@@ -670,7 +670,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 }
             }
 
-            if (selectedSection == "gallery") ArkEditorCard("3 · GALLERY", "One valid existing repository asset path or hosted image URL per line.") {
+            if (selectedSection == "gallery") ArkEditorCard("3 · GALLERY & MEDIA", "Upload JPG, PNG or WebP images, preview the library, add/remove active images, delete uploaded files and restore the original five-image gallery.") {
                 val lines = (0 until gallery.length()).joinToString("\n") { gallery.optString(it) }
                 var galleryDraft by remember(data.toString()) { mutableStateOf(lines) }
                 ArkEditorField("GALLERY IMAGE PATHS", galleryDraft, { galleryDraft = it }, true)
@@ -818,7 +818,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 }
             }
 
-            ArkEditorCard(if (BuildConfig.DATA_BRANCH == "main") "PUBLISH CHANGES" else "TEST BRANCH CHANGES", "Only data/site-content.json is written. Source files and the live website are not changed by this screen.") {
+            ArkEditorCard(if (BuildConfig.DATA_BRANCH == "main") "PUBLISH CHANGES" else "TEST BRANCH CHANGES", "Writes data/site-content.json and explicitly selected image assets to the configured branch. Debug saves do not touch production main.") {
                 Text(if (dirty) "UNPUBLISHED DRAFT CHANGES" else "NO UNSAVED CHANGES", color = if (dirty) IntegrationGold else IntegrationMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Button(onClick = { confirmPublish = true }, enabled = connected && dirty && !busy && sha != null,
                     colors = ButtonDefaults.buttonColors(containerColor = IntegrationGold, contentColor = Color(0xFF17251D))) {
