@@ -43,6 +43,39 @@ class WebsiteSafetyRulesTest {
     }
 
     @Test
+    fun acceptsEditableWebsiteSectionsFormsAndFooter() {
+        val data = validWebsite()
+            .put("email", "owner@example.com")
+            .put("mapUrl", "https://maps.app.goo.gl/U3sPNq8YrgPUK1789")
+            .put("websiteContent", JSONObject().put("home", JSONObject()
+                .put("heading", "The Ark Spa").put("buttonLink", "./appointment.html")
+                .put("imageUrl", "assets/sections/home.png")))
+            .put("forms", JSONObject().put("appointment", JSONObject()
+                .put("title", "Book your visit")
+                .put("labels", JSONObject().put("name", "Full Name"))
+                .put("required", JSONObject().put("name", false))
+                .put("options", JSONObject().put("guestCount", JSONArray().put("1").put("2")))))
+            .put("footer", JSONObject().put("linksText", "Maps | https://maps.app.goo.gl/U3sPNq8YrgPUK1789"))
+            .put("galleryDefaults", JSONArray().put("assets/spa-gallery-01.jpg"))
+            .put("galleryLibrary", JSONObject().put("images", JSONArray().put("assets/spa-gallery-01.jpg")))
+        WebsiteSafetyRules.validateWebsiteContent(data)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsUnsafeWebsiteContentButtonLink() {
+        val data = validWebsite().put("websiteContent", JSONObject().put("home", JSONObject()
+            .put("buttonLink", "javascript:alert(1)")))
+        WebsiteSafetyRules.validateWebsiteContent(data)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsGalleryOverTwentyImages() {
+        val gallery = JSONArray()
+        repeat(21) { gallery.put("assets/gallery/image-$it.jpg") }
+        WebsiteSafetyRules.validateWebsiteContent(validWebsite().put("gallery", gallery))
+    }
+
+    @Test
     fun acceptsExistingServiceAndGalleryEntryShapes() {
         val data = validWebsite()
             .put("menu", JSONArray().put(JSONObject()
