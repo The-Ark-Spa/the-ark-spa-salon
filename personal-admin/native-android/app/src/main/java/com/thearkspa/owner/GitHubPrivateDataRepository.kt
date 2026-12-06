@@ -328,7 +328,7 @@ internal class GitHubPrivateDataRepository {
         val body = JSONObject()
             .put("message", "Create versioned private Ark owner-data backup")
             .put("content", Base64.encodeToString((backup.toString(2) + "\n").toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
-            .put("branch", "main")
+            .put("branch", BuildConfig.DATA_BRANCH)
         val result = JSONObject(request("PUT", path, token, body.toString()))
         if (!result.optJSONObject("content").orEmptyHasSha() || !result.optJSONObject("commit").orEmptyHasSha()) {
             throw IOException("GitHub did not confirm the private backup commit.")
@@ -367,7 +367,7 @@ internal class GitHubPrivateDataRepository {
     }
 
     private fun readFile(path: String, token: String): JSONObject =
-        JSONObject(request("GET", "$path?ref=main", token, null))
+        JSONObject(request("GET", "$path?ref=${BuildConfig.DATA_BRANCH}", token, null))
 
     private fun decodeDocument(file: JSONObject): JSONObject {
         val encoded = file.getString("content").replace("\n", "")
@@ -379,7 +379,7 @@ internal class GitHubPrivateDataRepository {
             .put("message", message)
             .put("content", Base64.encodeToString((document.toString(2) + "\n").toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
             .put("sha", sha)
-            .put("branch", "main")
+            .put("branch", BuildConfig.DATA_BRANCH)
         val result = JSONObject(request("PUT", path, token, body.toString()))
         val commit = result.optJSONObject("commit")?.optString("sha").orEmpty()
         if (commit.isBlank()) throw IOException("GitHub did not confirm the private data update.")

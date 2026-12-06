@@ -78,6 +78,7 @@ private fun ManageOverviewEditor(data: JSONObject, dirty: Boolean, sha: String?)
         }
     }
     ArkEditorCard("RECENT CHANGES", "The most recently loaded public content revision.") {
+        Text("DATA BRANCH · " + BuildConfig.DATA_BRANCH, color = IntegrationGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         Text(if (sha.isNullOrBlank()) "No GitHub revision loaded." else "Loaded revision · " + sha.take(12), color = IntegrationMuted, fontSize = 11.sp)
     }
     ArkEditorCard("PENDING CHANGES", "Drafts are not published until you explicitly review and publish them.") {

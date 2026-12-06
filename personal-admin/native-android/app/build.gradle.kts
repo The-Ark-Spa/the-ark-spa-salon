@@ -35,11 +35,15 @@ android {
 
     buildTypes {
         release {
+            buildConfigField("String", "DATA_BRANCH", "\"main\"")
             isMinifyEnabled = true
             signingConfig = signingConfigs.getByName("release")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
-        debug { applicationIdSuffix = ".debug" }
+        debug {
+            applicationIdSuffix = ".debug"
+            buildConfigField("String", "DATA_BRANCH", "\"owner-app/integrated-completion\"")
+        }
     }
 
     compileOptions {
@@ -47,7 +51,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
 
     // Use legacy JNI packaging so native libraries are extracted by Android.
     // This avoids INSTALL_FAILED_INVALID_APK on devices that reject unaligned
