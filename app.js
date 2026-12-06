@@ -143,6 +143,7 @@
       ['heading','about','contactInfo','linksText','copyright'].forEach(field=>{if(footer[field]!==undefined&&String(footer[field]).length>2000)throw new Error('Footer '+field+' is too long.')});
       String(footer.linksText||'').split(/\r?\n/).filter(Boolean).forEach(line=>{const parts=line.split('|');const href=String(parts[1]||parts[0]||'').trim();if(!/^(https?:\/\/|\/|\.\/|#)/i.test(href))throw new Error('Footer links must use HTTPS or a relative URL.')});
     }
+    if(data.gallery.length>20)throw new Error('Gallery supports up to 20 active images.');
     data.menu.forEach((service,index)=>{if(!service||typeof service!=='object'||Array.isArray(service))throw new Error('Menu entry '+(index+1)+' must be a service object.');if(!String(service.name||'').trim())throw new Error('Menu service name is missing.');if(!String(service.category||'').trim())throw new Error('Menu service category is missing.')});
     data.gallery.forEach((image,index)=>{if(typeof image!=='string'||!image.trim())throw new Error('Gallery entry '+(index+1)+' must be a non-empty image path or URL.')});
     ['phone','whatsapp'].forEach(key=>{if(!/^[0-9]{10}$/.test(String(data[key]||'')))throw new Error('Website '+key+' number must contain exactly 10 digits.')});

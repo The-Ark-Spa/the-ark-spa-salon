@@ -658,7 +658,7 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                     Button(onClick = { uploadTarget = "gallery"; imagePicker.launch("image/*") }, enabled = !busy) { Text("Upload image") }
                     Button(onClick = {
                         val a = JSONArray()
-                        galleryDraft.lines().map { it.trim() }.filter { it.isNotBlank() }.forEach { a.put(it) }
+                        galleryDraft.lines().map { it.trim() }.filter { it.isNotBlank() }.distinct().forEach { a.put(it) }
                         if (a.length() > 20) {
                             status = "Gallery supports up to 20 active images."
                         } else {

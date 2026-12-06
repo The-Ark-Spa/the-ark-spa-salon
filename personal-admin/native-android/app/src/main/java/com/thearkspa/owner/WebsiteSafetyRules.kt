@@ -44,7 +44,17 @@ internal object WebsiteSafetyRules {
         }
 
         if (data.has("businessHours")) {
-            val hours = data.getJSONObject("businessHours")
+            val brand = data.optJSONObject("brand")
+        if (brand != null) {
+            val logo = brand.optString("logoUrl").trim()
+            require(logo.isEmpty() || logo.startsWith("https://") || logo.startsWith("assets/")) { "Logo must use an HTTPS URL or an assets path." }
+        }
+        val hero = data.optJSONObject("hero")
+        if (hero != null) {
+            val image = hero.optString("imageUrl").trim()
+            require(image.isEmpty() || image.startsWith("https://") || image.startsWith("assets/")) { "Hero image must use an HTTPS URL or an assets path." }
+        }
+        val hours = data.getJSONObject("businessHours")
             if (hours.has("isOpen")) require(hours.opt("isOpen") is Boolean) { "Business open status must be true or false." }
             require(hours.optString("specialHours").length <= 500) { "Special-hours notice is too long." }
         }
