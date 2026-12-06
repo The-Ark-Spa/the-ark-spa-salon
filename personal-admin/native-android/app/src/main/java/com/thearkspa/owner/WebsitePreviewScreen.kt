@@ -116,7 +116,9 @@ private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
     event.stopImmediatePropagation();
     var modal = choice.closest('.modal.show');
     if (modal) modal.remove();
-    openOwnerAppointmentPopup('appointment.html?ownerAppPopup=1');
+    var popupUrl = choice.getAttribute('data-appointment-url') || 'appointment.html';
+    popupUrl += (popupUrl.indexOf('?') >= 0 ? '&' : '?') + 'ownerAppPopup=1';
+    openOwnerAppointmentPopup(popupUrl);
   },true);
 
   if (window.__arkOwnerBookingBridgeAttached) return;
