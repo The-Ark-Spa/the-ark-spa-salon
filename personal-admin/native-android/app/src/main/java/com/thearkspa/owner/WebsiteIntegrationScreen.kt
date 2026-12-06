@@ -484,8 +484,6 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                     "website" to ("Website Content" to "Edit page headings, copy, buttons and section images"),
                     "hours" to ("Business Hours" to "Opening/closing time, open status and special hours"),
                     "contact" to ("Contact & Social" to "Phone, WhatsApp, email, address, Maps and social links"),
-                    "hero" to ("Hero Image & Layout" to "Adjust the Buddha hero image and responsive positioning"),
-                    "brand" to ("Branding & Footer" to "Logo, brand identity, footer copy and links"),
                     "forms" to ("Forms Management" to "Edit existing website appointment form fields and messages")
                 )
                 modules.forEach { (key, details) ->
