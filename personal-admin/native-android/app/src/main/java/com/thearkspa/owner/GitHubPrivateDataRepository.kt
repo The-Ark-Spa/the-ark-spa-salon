@@ -16,7 +16,13 @@ internal data class PrivateAppointment(
     val time: String,
     val service: String,
     val status: String,
-    val createdAt: String
+    val createdAt: String,
+    val peopleCount: Int = 1,
+    val duration: String = "",
+    val offer: String = "",
+    val price: String = "",
+    val channel: String = "",
+    val fullDetails: String = ""
 )
 
 internal data class PrivateAppointmentsSnapshot(
@@ -196,6 +202,18 @@ internal class GitHubPrivateDataRepository {
                 require(date.matches(Regex("^\\d{4}-\\d{2}-\\d{2}$"))) { "Appointment record ${index + 1} has an invalid booking date." }
                 require(time.matches(Regex("^([01]\\d|2[0-3]):[0-5]\\d$"))) { "Appointment record ${index + 1} has an invalid booking time." }
                 require(service.optString("name").isNotBlank()) { "Appointment record ${index + 1} has no service name." }
+                val message = booking.optString("message").trim()
+                val detailText = message.substringAfter("Website booking selections:", "").trim()
+                val detailRows = try { if (detailText.startsWith("[")) org.json.JSONArray(detailText) else org.json.JSONArray() } catch (_: Exception) { org.json.JSONArray() }
+                val people = linkedSetOf<Int>()
+                val durations = linkedSetOf<String>()
+                val offers = linkedSetOf<String>()
+                for (detailIndex in 0 until detailRows.length()) {
+                    val detail = detailRows.optJSONObject(detailIndex) ?: continue
+                    detail.optInt("person", detailIndex + 1).takeIf { it > 0 }?.let { people.add(it) }
+                    detail.optString("duration").takeIf { it.isNotBlank() }?.let { durations.add(it) }
+                    detail.optString("offer").takeIf { it.isNotBlank() }?.let { offers.add(it) }
+                }
                 add(PrivateAppointment(
                     id = id,
                     name = name,
@@ -204,7 +222,13 @@ internal class GitHubPrivateDataRepository {
                     time = time,
                     service = service.optString("name"),
                     status = item.optString("status", "new"),
-                    createdAt = item.optString("createdAt")
+                    createdAt = item.optString("createdAt"),
+                    peopleCount = people.size.coerceAtLeast(1),
+                    duration = durations.joinToString(" + ").ifBlank { service.optString("durationMinutes").takeIf { it.isNotBlank() }?.plus(" min") ?: "" },
+                    offer = offers.joinToString(", "),
+                    price = service.opt("quotedPrice")?.toString()?.takeUnless { it == "null" || it.isBlank() } ?: "",
+                    channel = booking.optString("channel"),
+                    fullDetails = message
                 ))
             }
         }
