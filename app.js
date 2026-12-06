@@ -85,10 +85,9 @@
     });
     return {version:1,maxImages:GALLERY_LIBRARY_MAX,images:images.slice(0,100),defaults};
   }
-  function galleryUrls(lib){
-    const defaults=Array.isArray(lib.defaults)?lib.defaults.filter(Boolean):JSON.parse(JSON.stringify(DEFAULT.gallery));
-    const custom=(lib.images||[]).filter(url=>typeof url==='string'&&url.trim()&&!defaults.includes(url));
-    return [...defaults,...custom].filter((url,index,all)=>all.indexOf(url)===index).slice(0,GALLERY_LIBRARY_MAX);
+  function galleryUrls(lib,active){
+    const selected=Array.isArray(active)?active:lib.defaults;
+    return selected.filter(url=>typeof url==='string'&&url.trim()).filter((url,index,all)=>all.indexOf(url)===index).slice(0,GALLERY_LIBRARY_MAX);
   }
   function merge(saved){
     saved=saved||{};
@@ -111,8 +110,8 @@
       menu:(/admin\.html$/i.test(location.pathname)?mergeMenu(saved.menu):mergeMenu(saved.menu).filter(x=>x.active!==false)),
       galleryDefaults:galleryLibrary.defaults,
       galleryLibrary:{version:1,maxImages:GALLERY_LIBRARY_MAX,images:galleryLibrary.images,defaults:galleryLibrary.defaults},
-      gallery:galleryUrls(galleryLibrary,'gallery'),
-      galleryHomePreview:galleryUrls(galleryLibrary,'homeGalleryPreview'),
+      gallery:galleryUrls(galleryLibrary,saved.gallery),
+      galleryHomePreview:galleryUrls(galleryLibrary,saved.galleryHomePreview||saved.gallery),
       offers:(Array.isArray(saved.offers)?saved.offers:(saved.offers&&typeof saved.offers==='object'?Object.values(saved.offers).filter(Boolean):[]))
     };
   }
