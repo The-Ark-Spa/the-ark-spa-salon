@@ -446,7 +446,7 @@
         container.appendChild(a);
       });
     });
-    document.querySelectorAll('[data-email]').forEach(e=>{e.hidden=!String(arkData.email||'').trim()});
+    document.querySelectorAll('[data-email]').forEach(e=>{const empty=!String(arkData.email||'').trim();if(e.parentElement&&e.parentElement.tagName==='P')e.parentElement.hidden=empty;else e.hidden=empty});
     const mapUrl=String(arkData.mapUrl||'https://maps.app.goo.gl/U3sPNq8YrgPUK1789');
     document.querySelectorAll('[data-map]').forEach(a=>{a.href=mapUrl;a.removeAttribute('onclick')});
     document.querySelectorAll('[data-footer-about]').forEach(e=>e.textContent=arkData.footer.about);
