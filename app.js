@@ -468,7 +468,7 @@
   window.closeMobileNav=function(){document.getElementById('mobileDrawer')?.classList.remove('show')};
   window.openBookingChooser=function(){
     const whatsappEnabled=arkData.whatsappBookingEnabled!==false;
-    const formEnabled=arkData.websiteAppointmentsEnabled===true||arkData.appBookingEnabled===true;
+    const formEnabled=arkData.websiteAppointmentsEnabled===true||(window.__ARK_OWNER_APP__===true&&arkData.appBookingEnabled===true);
     if(!whatsappEnabled&&!formEnabled){alert('Online booking is currently unavailable. Please call The Ark Spa & Salon.');return;}
     if(whatsappEnabled&&!formEnabled){wa(window.WA_BOOKING_MESSAGE);return;}
     if(formEnabled&&!whatsappEnabled){location.href='appointment.html';return;}
