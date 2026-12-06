@@ -57,6 +57,68 @@ private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
     popupStyle.textContent = '.modal.show{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)} .modal.show .modal-box{filter:none;max-width:min(620px,calc(100vw - 32px));max-height:calc(100dvh - 40px);overflow:auto}';
     document.head.appendChild(popupStyle);
   }
+
+  function openOwnerAppointmentPopup(url) {
+    if (document.getElementById('ark-owner-appointment-overlay')) return;
+    var overlay = document.createElement('div');
+    overlay.id = 'ark-owner-appointment-overlay';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:8px;background:rgba(0,0,0,.38);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)';
+    var card = document.createElement('section');
+    card.style.cssText = 'width:min(760px,100%);height:min(94dvh,920px);max-height:calc(100dvh - 16px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #c99a3a;border-radius:20px;background:#fbf6e9;box-shadow:0 24px 70px rgba(0,0,0,.35)';
+    var header = document.createElement('div');
+    header.style.cssText = 'height:52px;min-height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#073f2d;color:#f7edda;font:600 15px Georgia,serif';
+    var heading = document.createElement('span');
+    heading.textContent = 'Book Appointment';
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = '×';
+    close.setAttribute('aria-label','Close appointment form');
+    close.style.cssText = 'width:38px;height:38px;border:0;background:transparent;color:#f3d88b;font-size:30px;cursor:pointer';
+    close.addEventListener('click',function(){overlay.remove()});
+    header.appendChild(heading);
+    header.appendChild(close);
+    var frame = document.createElement('iframe');
+    frame.id = 'ark-owner-appointment-frame';
+    frame.title = 'The Ark Spa appointment form';
+    frame.src = url || 'appointment.html?ownerAppPopup=1';
+    frame.style.cssText = 'display:block;flex:1;min-height:0;width:100%;border:0;background:#fbf6e9';
+    frame.addEventListener('load',function(){
+      var frameWindow = frame.contentWindow;
+      if (!frameWindow || frameWindow.__arkOwnerBookingBridgeAttached) return;
+      frameWindow.__arkOwnerBookingBridgeAttached = true;
+      frameWindow.addEventListener('ark:booking-intake-ready',function(event){
+        var payload = event && event.detail && event.detail.payload;
+        if (!payload) return;
+        var destinations = payload.destinations || {};
+        if (!destinations.website && !destinations.app) return;
+        if (frameWindow.ArkOwnerBookingBridge && typeof frameWindow.ArkOwnerBookingBridge.submitBooking === 'function') {
+          frameWindow.ArkOwnerBookingBridge.submitBooking(JSON.stringify(payload));
+        } else {
+          window.dispatchEvent(new CustomEvent('ark:booking-intake-result',{detail:{status:'failed',bookingId:payload.id||'',reason:'Secure owner bridge is unavailable.'}}));
+        }
+      });
+    });
+    card.appendChild(header);
+    card.appendChild(frame);
+    overlay.appendChild(card);
+    overlay.addEventListener('click',function(event){if(event.target===overlay)overlay.remove()});
+    document.body.appendChild(overlay);
+  }
+
+  window.addEventListener('ark:owner-open-appointment-popup',function(event){
+    var url = event && event.detail && event.detail.url;
+    openOwnerAppointmentPopup(url);
+  });
+  document.addEventListener('click',function(event){
+    var choice = event.target && event.target.closest ? event.target.closest('[data-choice="website"]') : null;
+    if (!choice || !choice.closest('.modal.show')) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    var modal = choice.closest('.modal.show');
+    if (modal) modal.remove();
+    openOwnerAppointmentPopup('appointment.html?ownerAppPopup=1');
+  },true);
+
   if (window.__arkOwnerBookingBridgeAttached) return;
   window.__arkOwnerBookingBridgeAttached = true;
   window.addEventListener('ark:booking-intake-ready', function (event) {
@@ -74,13 +136,19 @@ private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
   });
   window.addEventListener('ark:booking-intake-result', function (event) {
     var result = event && event.detail ? event.detail : {};
-    var message = document.getElementById('msg');
+    var frame = document.getElementById('ark-owner-appointment-frame');
+    var frameWindow = frame && frame.contentWindow;
+    var message = null;
+    var formCfg = {};
+    try {
+      message = frameWindow && frameWindow.document ? frameWindow.document.getElementById('msg') : null;
+      formCfg = frameWindow && frameWindow.arkData && frameWindow.arkData.forms && frameWindow.arkData.forms.appointment || window.arkData && window.arkData.forms && window.arkData.forms.appointment || {};
+    } catch (_) {}
+    if (!message) message = document.getElementById('msg');
     if (!message) return;
     if (result.status === 'received') {
-      var formCfg = window.arkData && window.arkData.forms && window.arkData.forms.appointment || {};
       message.textContent = formCfg.successMessage || 'Appointment saved securely to the Owner Private Repository.';
     } else if (result.status === 'failed') {
-      var formCfg = window.arkData && window.arkData.forms && window.arkData.forms.appointment || {};
       message.textContent = (formCfg.errorMessage || 'Appointment was NOT saved.') + ' ' + (result.reason || 'Private receiver failed.') + ' Please use WhatsApp or contact the spa.';
     }
   });
