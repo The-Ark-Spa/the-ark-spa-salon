@@ -60,6 +60,221 @@ private val WebsiteJsonSaver = Saver<JSONObject?, String>(
 )
 
 @Composable
+private fun ManageOverviewEditor(data: JSONObject, dirty: Boolean, sha: String?) {
+    val menu = data.optJSONArray("menu") ?: JSONArray()
+    val offers = data.optJSONArray("offers") ?: JSONArray()
+    val gallery = data.optJSONArray("gallery") ?: JSONArray()
+    val activeOffers = (0 until offers.length()).count { offers.optJSONObject(it)?.optBoolean("active", false) == true }
+    ArkEditorCard("MANAGEMENT SUMMARY", "Live counts from the public website content document. Connectivity and System Health remain in Settings.") {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("SERVICES" to menu.length().toString(), "OFFERS" to activeOffers.toString(), "GALLERY" to gallery.length().toString()).forEach { item ->
+                Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Color(0xFFF4EBD8))) {
+                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(item.first, color = IntegrationMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text(item.second, color = IntegrationCream, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+    ArkEditorCard("RECENT CHANGES", "The most recently loaded public content revision.") {
+        Text(if (sha.isNullOrBlank()) "No GitHub revision loaded." else "Loaded revision · " + sha.take(12), color = IntegrationMuted, fontSize = 11.sp)
+    }
+    ArkEditorCard("PENDING CHANGES", "Drafts are not published until you explicitly review and publish them.") {
+        Text(if (dirty) "Changes are waiting to be published." else "No pending content changes.", color = if (dirty) IntegrationGold else IntegrationMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun ServicesManagementEditor(data: JSONObject, onSave: (JSONArray) -> Unit) {
+    val menu = data.optJSONArray("menu") ?: JSONArray()
+    ArkEditorCard("THERAPIES & SERVICES", "Edit the original service details. The Rates & Pricing page is separate; this page contains no price controls.") {
+        Text(menu.length().toString() + " services in the website menu", color = IntegrationMuted, fontSize = 11.sp)
+    }
+    for (index in 0 until menu.length()) {
+        val item = menu.optJSONObject(index) ?: continue
+        Card(colors = CardDefaults.cardColors(containerColor = IntegrationPanel), border = androidx.compose.foundation.BorderStroke(1.dp, IntegrationBorder)) {
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text(item.optString("name", "Service " + (index + 1)), color = IntegrationCream, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                ArkEditorField("SERVICE NAME", item.optString("name"), { value ->
+                    val copy = JSONArray(menu.toString()); copy.optJSONObject(index)?.put("name", value); onSave(copy)
+                })
+                ArkEditorField("CATEGORY", item.optString("category"), { value ->
+                    val copy = JSONArray(menu.toString()); copy.optJSONObject(index)?.put("category", value); onSave(copy)
+                })
+                ArkEditorField("DESCRIPTION", item.optString("description"), { value ->
+                    val copy = JSONArray(menu.toString()); copy.optJSONObject(index)?.put("description", value); onSave(copy)
+                }, true)
+                ArkEditorField("BENEFITS", item.optString("benefits"), { value ->
+                    val copy = JSONArray(menu.toString()); copy.optJSONObject(index)?.put("benefits", value); onSave(copy)
+                }, true)
+                ArkEditorField("DURATION", item.optString("duration"), { value ->
+                    val copy = JSONArray(menu.toString()); copy.optJSONObject(index)?.put("duration", value); onSave(copy)
+                })
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("ACTIVE ON WEBSITE", color = IntegrationGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("Turn off to hide this service from public service and appointment lists.", color = IntegrationMuted, fontSize = 10.sp)
+                    }
+                    Switch(
+                        checked = item.optBoolean("active", true),
+                        onCheckedChange = { enabled ->
+                            val copy = JSONArray(menu.toString()); copy.optJSONObject(index)?.put("active", enabled); onSave(copy)
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WebsiteContentManagementEditor(data: JSONObject, onSave: (JSONObject) -> Unit) {
+    val pageOptions = listOf("Home", "About Us", "Therapies", "Services", "Offers", "Contact", "Other")
+    var selectedPage by rememberSaveable { mutableStateOf("Home") }
+    var pageMenuOpen by remember { mutableStateOf(false) }
+    val pageKey = selectedPage.lowercase().replace(" ", "")
+    val allPages = data.optJSONObject("websiteContent") ?: JSONObject()
+    val saved = allPages.optJSONObject(pageKey) ?: JSONObject()
+    var heading by remember(selectedPage, saved.toString()) { mutableStateOf(saved.optString("heading")) }
+    var subheading by remember(selectedPage, saved.toString()) { mutableStateOf(saved.optString("subheading")) }
+    var description by remember(selectedPage, saved.toString()) { mutableStateOf(saved.optString("description")) }
+    var paragraphs by remember(selectedPage, saved.toString()) { mutableStateOf(saved.optString("paragraphs")) }
+    var buttonText by remember(selectedPage, saved.toString()) { mutableStateOf(saved.optString("buttonText")) }
+    var buttonLink by remember(selectedPage, saved.toString()) { mutableStateOf(saved.optString("buttonLink")) }
+    var imageUrl by remember(selectedPage, saved.toString()) { mutableStateOf(saved.optString("imageUrl")) }
+    var preview by remember { mutableStateOf(false) }
+    ArkEditorCard("WEBSITE CONTENT", "Select an existing website section, edit its copy and media reference, preview the draft, then save it to the content draft.") {
+        Box {
+            OutlinedButton(onClick = { pageMenuOpen = true }) { Text("SECTION · " + selectedPage) }
+            DropdownMenu(expanded = pageMenuOpen, onDismissRequest = { pageMenuOpen = false }) {
+                pageOptions.forEach { page ->
+                    DropdownMenuItem(text = { Text(page) }, onClick = { selectedPage = page; pageMenuOpen = false })
+                }
+            }
+        }
+        ArkEditorField("HEADING", heading, { heading = it })
+        ArkEditorField("SUBHEADING", subheading, { subheading = it })
+        ArkEditorField("DESCRIPTION", description, { description = it }, true)
+        ArkEditorField("PARAGRAPHS (ONE PER LINE)", paragraphs, { paragraphs = it }, true)
+        ArkEditorField("BUTTON TEXT", buttonText, { buttonText = it })
+        ArkEditorField("BUTTON LINK", buttonLink, { buttonLink = it })
+        ArkEditorField("SECTION IMAGE PATH / URL", imageUrl, { imageUrl = it })
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { preview = true }) { Text("Preview") }
+            OutlinedButton(onClick = {
+                heading = ""; subheading = ""; description = ""; paragraphs = ""; buttonText = ""; buttonLink = ""; imageUrl = ""
+                val next = JSONObject(allPages.toString()); next.remove(pageKey); onSave(next)
+            }) { Text("Reset") }
+            Button(onClick = {
+                val nextPage = JSONObject()
+                    .put("heading", heading).put("subheading", subheading).put("description", description)
+                    .put("paragraphs", paragraphs).put("buttonText", buttonText).put("buttonLink", buttonLink).put("imageUrl", imageUrl)
+                val next = JSONObject(allPages.toString()).put(pageKey, nextPage)
+                onSave(next)
+            }) { Text("Save Content") }
+        }
+    }
+    if (preview) AlertDialog(
+        onDismissRequest = { preview = false },
+        title = { Text(selectedPage + " · Preview") },
+        text = { Text(listOf(heading, subheading, description, paragraphs, buttonText, buttonLink, imageUrl).filter { it.isNotBlank() }.joinToString("\n\n")) },
+        confirmButton = { TextButton(onClick = { preview = false }) { Text("Close") } }
+    )
+}
+
+@Composable
+private fun FormsManagementEditor(data: JSONObject, onSave: (JSONObject) -> Unit) {
+    val forms = data.optJSONObject("forms") ?: JSONObject()
+    val appointment = forms.optJSONObject("appointment") ?: JSONObject()
+    val labels = appointment.optJSONObject("labels") ?: JSONObject()
+    val placeholders = appointment.optJSONObject("placeholders") ?: JSONObject()
+    val required = appointment.optJSONObject("required") ?: JSONObject()
+    val options = appointment.optJSONObject("options") ?: JSONObject()
+    var title by remember(appointment.toString()) { mutableStateOf(appointment.optString("title", "Book Your Appointment")) }
+    var instructions by remember(appointment.toString()) { mutableStateOf(appointment.optString("instructions", "Choose your service and preferred appointment slot.")) }
+    var nameLabel by remember(appointment.toString()) { mutableStateOf(labels.optString("name", "Full Name")) }
+    var phoneLabel by remember(appointment.toString()) { mutableStateOf(labels.optString("phone", "Mobile Number")) }
+    var guestLabel by remember(appointment.toString()) { mutableStateOf(labels.optString("guestCount", "Number of Guests")) }
+    var dateLabel by remember(appointment.toString()) { mutableStateOf(labels.optString("date", "Preferred Date")) }
+    var timeLabel by remember(appointment.toString()) { mutableStateOf(labels.optString("time", "Preferred Time")) }
+    var serviceLabel by remember(appointment.toString()) { mutableStateOf(labels.optString("service", "Therapy")) }
+    var durationLabel by remember(appointment.toString()) { mutableStateOf(labels.optString("duration", "Duration")) }
+    var namePlaceholder by remember(appointment.toString()) { mutableStateOf(placeholders.optString("name", "Enter your full name")) }
+    var phonePlaceholder by remember(appointment.toString()) { mutableStateOf(placeholders.optString("phone", "10-digit mobile number")) }
+    var guestOptions by remember(appointment.toString()) { mutableStateOf((0 until (options.optJSONArray("guestCount")?.length() ?: 0)).joinToString("\n") { options.getJSONArray("guestCount").optString(it) }.ifBlank { "1\n2\n3\n4" }) }
+    var submitText by remember(appointment.toString()) { mutableStateOf(appointment.optString("submitText", "Submit Appointment")) }
+    var successMessage by remember(appointment.toString()) { mutableStateOf(appointment.optString("successMessage", "Your appointment request has been received.")) }
+    var errorMessage by remember(appointment.toString()) { mutableStateOf(appointment.optString("errorMessage", "We could not submit your appointment. Please try again.")) }
+    var requiredName by remember(appointment.toString()) { mutableStateOf(required.optBoolean("name", true)) }
+    var requiredPhone by remember(appointment.toString()) { mutableStateOf(required.optBoolean("phone", true)) }
+    var requiredGuests by remember(appointment.toString()) { mutableStateOf(required.optBoolean("guestCount", true)) }
+    var requiredDate by remember(appointment.toString()) { mutableStateOf(required.optBoolean("date", true)) }
+    var requiredTime by remember(appointment.toString()) { mutableStateOf(required.optBoolean("time", true)) }
+    var requiredService by remember(appointment.toString()) { mutableStateOf(required.optBoolean("service", true)) }
+    var requiredDuration by remember(appointment.toString()) { mutableStateOf(required.optBoolean("duration", true)) }
+    var preview by remember { mutableStateOf(false) }
+    ArkEditorCard("FORMS MANAGEMENT", "Only the Website Appointment Form exists in the current website source. No Contact Form is present to edit.") {
+        Text("FORM · WEBSITE APPOINTMENT", color = IntegrationGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        ArkEditorField("FORM TITLE", title, { title = it })
+        ArkEditorField("INSTRUCTIONS", instructions, { instructions = it }, true)
+        ArkEditorField("NAME FIELD LABEL", nameLabel, { nameLabel = it })
+        ArkEditorField("NAME PLACEHOLDER", namePlaceholder, { namePlaceholder = it })
+        ArkEditorField("PHONE FIELD LABEL", phoneLabel, { phoneLabel = it })
+        ArkEditorField("PHONE PLACEHOLDER", phonePlaceholder, { phonePlaceholder = it })
+        ArkEditorField("GUEST COUNT LABEL", guestLabel, { guestLabel = it })
+        ArkEditorField("GUEST COUNT OPTIONS (1–4, ONE PER LINE)", guestOptions, { guestOptions = it })
+        ArkEditorField("DATE FIELD LABEL", dateLabel, { dateLabel = it })
+        ArkEditorField("TIME FIELD LABEL", timeLabel, { timeLabel = it })
+        ArkEditorField("SERVICE FIELD LABEL", serviceLabel, { serviceLabel = it })
+        ArkEditorField("DURATION FIELD LABEL", durationLabel, { durationLabel = it })
+        val requiredRows = listOf(
+            "Name" to (requiredName to { requiredName = it }),
+            "Phone" to (requiredPhone to { requiredPhone = it }),
+            "Guests" to (requiredGuests to { requiredGuests = it }),
+            "Date" to (requiredDate to { requiredDate = it }),
+            "Time" to (requiredTime to { requiredTime = it }),
+            "Service" to (requiredService to { requiredService = it }),
+            "Duration" to (requiredDuration to { requiredDuration = it })
+        )
+        requiredRows.forEach { (label, pair) ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text(label + " required", color = IntegrationMuted, fontSize = 11.sp)
+                Switch(checked = pair.first, onCheckedChange = pair.second)
+            }
+        }
+        ArkEditorField("SUBMIT BUTTON TEXT", submitText, { submitText = it })
+        ArkEditorField("SUCCESS MESSAGE", successMessage, { successMessage = it }, true)
+        ArkEditorField("ERROR MESSAGE", errorMessage, { errorMessage = it }, true)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { preview = true }) { Text("Preview") }
+            OutlinedButton(onClick = {
+                val reset = JSONObject().put("appointment", JSONObject())
+                onSave(reset)
+            }) { Text("Reset") }
+            Button(onClick = {
+                val safeOptions = JSONArray()
+                guestOptions.lines().map { it.trim() }.filter { it in listOf("1", "2", "3", "4") }.distinct().forEach { safeOptions.put(it) }
+                val config = JSONObject()
+                    .put("title", title).put("instructions", instructions)
+                    .put("labels", JSONObject().put("name", nameLabel).put("phone", phoneLabel).put("guestCount", guestLabel).put("date", dateLabel).put("time", timeLabel).put("service", serviceLabel).put("duration", durationLabel))
+                    .put("placeholders", JSONObject().put("name", namePlaceholder).put("phone", phonePlaceholder))
+                    .put("options", JSONObject().put("guestCount", safeOptions))
+                    .put("required", JSONObject().put("name", requiredName).put("phone", requiredPhone).put("guestCount", requiredGuests).put("date", requiredDate).put("time", requiredTime).put("service", requiredService).put("duration", requiredDuration))
+                    .put("submitText", submitText).put("successMessage", successMessage).put("errorMessage", errorMessage)
+                onSave(JSONObject(forms.toString()).put("appointment", config))
+            }) { Text("Save Form") }
+        }
+    }
+    if (preview) AlertDialog(
+        onDismissRequest = { preview = false },
+        title = { Text(title) },
+        text = { Text(listOf(instructions, nameLabel, phoneLabel, guestLabel, dateLabel, timeLabel, serviceLabel, durationLabel, submitText, successMessage).joinToString("\n")) },
+        confirmButton = { TextButton(onClick = { preview = false }) { Text("Close") } }
+    )
+}
+
+@Composable
 internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val vault = remember { GitHubTokenVault(context.applicationContext) }
