@@ -476,7 +476,6 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 Text("WEBSITE MANAGEMENT", color = IntegrationGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Text("Choose one section to edit", color = IntegrationCream, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
                 val modules = listOf(
-                    "overview" to ("Management Overview" to "Summary, recent changes and pending drafts"),
                     "services" to ("Services & Therapies" to "Edit service names, descriptions, benefits, durations and visibility"),
                     "rates" to ("Rates & Pricing" to "Manage permanent default and temporary manual prices"),
                     "offers" to ("Offers & Discounts" to "Create and manage promotions"),
