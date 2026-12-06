@@ -316,5 +316,24 @@
       "successMessage": "Appointment saved securely to the Owner Private Repository.",
       "errorMessage": "Appointment was not saved. Please use WhatsApp or contact the spa."
     }
+  },
+  "galleryDefaults": [
+    "assets/spa-gallery-01.jpg",
+    "assets/spa-gallery-04.jpg",
+    "assets/spa-gallery-05.jpg",
+    "assets/spa-gallery-06.jpg",
+    "assets/spa-gallery-03.jpg"
+  ],
+  "galleryLibrary": {
+    "version": 1,
+    "maxImages": 20,
+    "defaults": [
+      "assets/spa-gallery-01.jpg",
+      "assets/spa-gallery-04.jpg",
+      "assets/spa-gallery-05.jpg",
+      "assets/spa-gallery-06.jpg",
+      "assets/spa-gallery-03.jpg"
+    ],
+    "images": []
   }
 }

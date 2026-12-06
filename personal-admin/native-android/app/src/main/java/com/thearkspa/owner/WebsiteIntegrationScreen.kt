@@ -585,14 +585,18 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                     galleryDraft.lines().map { it.trim() }.filter { it.isNotBlank() }.forEach { a.put(it) }
                     edit {
                         it.put("gallery", a)
-                        it.put("galleryDefaults", JSONArray(a.toString()))
                         val lib = it.optJSONObject("galleryLibrary") ?: JSONObject()
-                        lib.put("version", 1).put("maxImages", 20).put("defaults", JSONArray(a.toString()))
+                        lib.put("version", 1).put("maxImages", 20)
+                        if (!lib.has("defaults")) lib.put("defaults", JSONArray((it.optJSONArray("galleryDefaults") ?: JSONArray()).toString()))
                         if (!lib.has("images")) lib.put("images", JSONArray())
                         it.put("galleryLibrary", lib)
                     }
                 }) { Text("Apply gallery draft") }
-                Text("Existing gallery images: " + gallery.length(), color = IntegrationMuted, fontSize = 10.sp)
+                Button(onClick = {
+                    val defaults = data.optJSONArray("galleryDefaults") ?: JSONArray()
+                    edit { it.put("gallery", JSONArray(defaults.toString())) }
+                }) { Text("Restore original gallery") }
+                Text("Existing gallery images: " + gallery.length() + " / 20", color = IntegrationMuted, fontSize = 10.sp)
             }
 
             if (selectedSection == "hero") ArkEditorCard("HERO IMAGE & LAYOUT", "Existing hosted controls: image reference, desktop/mobile crop, and positioning for each hero text/button element.") {
