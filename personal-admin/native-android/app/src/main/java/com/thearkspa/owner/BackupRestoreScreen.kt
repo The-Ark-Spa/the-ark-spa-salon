@@ -278,8 +278,8 @@ internal fun BackupRestoreScreen() {
                         scope.launch {
                             try {
                                 withContext(Dispatchers.IO) {
-                                    repository.read(candidate)
-                                    privateRepository.readAll(candidate)
+                                    repository.verifyAccess(candidate)
+                                    privateRepository.verifyAccess(candidate)
                                 }
                                 vault.save(candidate)
                                 check(vault.read() == candidate) {

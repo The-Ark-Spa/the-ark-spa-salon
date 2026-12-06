@@ -38,6 +38,15 @@ internal data class PrivateDataSnapshot(
 
 /** Owner-authorized access to the private operational-data repository. */
 internal class GitHubPrivateDataRepository {
+    fun verifyAccess(token: String) {
+        val metadata = JSONObject(request("GET", "", token, null, repositoryRoot = true))
+        val permissions = metadata.optJSONObject("permissions")
+            ?: throw IOException("GitHub did not report permissions for the private owner-data repository.")
+        if (!permissions.optBoolean("pull")) throw IOException("Token does not have read access to the private owner-data repository.")
+        if (!permissions.optBoolean("push")) throw IOException("Token needs Contents write permission on the private owner-data repository.")
+        readAll(token)
+    }
+
     private fun validateAppointmentsDocument(document: JSONObject) {
         if (document.optInt("schemaVersion", 0) != 1) throw IOException("Unsupported private appointments schema version.")
         val rows = document.optJSONArray("appointments")
@@ -386,8 +395,8 @@ internal class GitHubPrivateDataRepository {
         return commit
     }
 
-    private fun request(method: String, path: String, token: String, body: String?): String {
-        val url = URL("$API_ROOT/contents/$path")
+    private fun request(method: String, path: String, token: String, body: String?, repositoryRoot: Boolean = false): String {
+        val url = URL(if (repositoryRoot) API_ROOT else "$API_ROOT/contents/$path")
         val connection = (url.openConnection() as HttpURLConnection).apply {
             requestMethod = method
             connectTimeout = 15000

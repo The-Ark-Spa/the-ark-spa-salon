@@ -11,6 +11,15 @@ internal data class WebsiteSnapshot(val content: String, val sha: String, val co
 
 /** Reads and writes exactly data/site-content.json in the new Ark Spa repository. */
 internal class GitHubWebsiteRepository {
+    fun verifyAccess(token: String) {
+        val metadata = JSONObject(request("GET", token, null, "https://api.github.com/repos/The-Ark-Spa/the-ark-spa-salon"))
+        val permissions = metadata.optJSONObject("permissions")
+            ?: throw IOException("GitHub did not report repository permissions for this token.")
+        if (!permissions.optBoolean("pull")) throw IOException("Token does not have read access to the public website repository.")
+        if (!permissions.optBoolean("push")) throw IOException("Token needs Contents write permission on the public website repository.")
+        read(token)
+    }
+
     fun read(token: String): WebsiteSnapshot {
         val response = JSONObject(request("GET", token, null))
         val encoded = response.getString("content").replace("\n", "")
@@ -34,9 +43,9 @@ internal class GitHubWebsiteRepository {
             response.optJSONObject("commit")?.optString("sha"))
     }
 
-    private fun request(method: String, token: String, body: String?): String {
-        val query = if (method == "GET") "?ref=" + BuildConfig.DATA_BRANCH else ""
-        val url = URL("https://api.github.com/repos/The-Ark-Spa/the-ark-spa-salon/contents/data/site-content.json" + query)
+    private fun request(method: String, token: String, body: String?, endpoint: String? = null): String {
+        val query = if (method == "GET" && endpoint == null) "?ref=" + BuildConfig.DATA_BRANCH else ""
+        val url = URL(endpoint ?: "https://api.github.com/repos/The-Ark-Spa/the-ark-spa-salon/contents/data/site-content.json" + query)
         val connection = (url.openConnection() as HttpURLConnection).apply {
             requestMethod = method
             connectTimeout = 15000
