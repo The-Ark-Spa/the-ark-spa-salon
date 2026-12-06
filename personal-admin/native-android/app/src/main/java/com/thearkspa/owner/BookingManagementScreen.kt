@@ -1,39 +1,21 @@
 package com.thearkspa.owner
 
+import android.graphics.Paint
+import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Divider
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,39 +32,82 @@ private val BookingCard = Color(0xFFFFFDF7)
 
 @Composable
 internal fun BookingManagementScreen() {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val vault = remember { GitHubTokenVault(context.applicationContext) }
     val websiteRepository = remember { GitHubWebsiteRepository() }
     val privateRepository = remember { GitHubPrivateDataRepository() }
     val scope = rememberCoroutineScope()
-    var bookingMode by rememberSaveable { mutableStateOf("whatsapp") }
-    var savedBookingMode by rememberSaveable { mutableStateOf("") }
+
+    var whatsappEnabled by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var websiteEnabled by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var appEnabled by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var savedWhatsApp by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var savedWebsite by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var savedApp by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var appointments by remember { mutableStateOf(emptyList<PrivateAppointment>()) }
     var busy by remember { mutableStateOf(false) }
     var status by rememberSaveable { mutableStateOf("Connect both repositories using the GitHub token in Settings.") }
     var inboxStatus by rememberSaveable { mutableStateOf("Private appointment inbox not checked yet.") }
     var pendingDelete by remember { mutableStateOf<PrivateAppointment?>(null) }
 
-    val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("text/csv")
-    ) { uri: Uri? ->
-        if (uri != null) {
+    val xlsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.ms-excel")) { uri ->
+        if (uri != null) scope.launch {
             try {
-                val columns = listOf("ID", "Name", "Phone", "Date", "Time", "Service", "Status", "Created At")
-                fun csv(value: String) = "\"" + value.replace("\"", "\"\"") + "\""
                 val rows = buildList {
-                    add(columns.joinToString(","))
-                    appointments.forEach { item ->
-                        add(listOf(item.id, item.name, item.phone, item.date, item.time, item.service, item.status, item.createdAt).joinToString(",") { csv(it) })
-                    }
+                    add(listOf("ID", "Customer Name", "Mobile", "Date", "Time", "Therapy", "Status", "Created At"))
+                    appointments.forEach { add(listOf(it.id, it.name, it.phone, it.date, it.time, it.service, it.status, it.createdAt)) }
                 }
-                context.contentResolver.openOutputStream(uri)?.use {
-                    it.write((rows.joinToString("\n") + "\n").toByteArray(Charsets.UTF_8))
-                } ?: error("Could not open the selected export destination.")
-                inboxStatus = "Exported " + appointments.size + " private appointment(s) to CSV."
-            } catch (e: Exception) {
-                inboxStatus = e.message ?: "Appointment export failed."
-            }
+                val xml = buildString {
+                    append("<?xml version=\"1.0\"?><?mso-application progid=\"Excel.Sheet\"?>")
+                    append("<Workbook xmlns=\"urn:schemas-microsoft-com:office:spreadsheet\" xmlns:ss=\"urn:schemas-microsoft-com:office:spreadsheet\"><Worksheet ss:Name=\"Bookings\"><Table>")
+                    rows.forEach { row ->
+                        append("<Row>")
+                        row.forEach { value -> append("<Cell><Data ss:Type=\"String\">").append(value.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;")).append("</Data></Cell>") }
+                        append("</Row>")
+                    }
+                    append("</Table></Worksheet></Workbook>")
+                }
+                withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri)?.use { it.write(xml.toByteArray(Charsets.UTF_8)) } ?: error("Could not open export destination.") }
+                inboxStatus = "Excel-compatible workbook exported."
+            } catch (e: Exception) { inboxStatus = e.message ?: "Excel export failed." }
+        }
+    }
+    val pdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        if (uri != null) scope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val document = PdfDocument()
+                    val paint = Paint().apply { textSize = 10f; isAntiAlias = true }
+                    val rows = buildList {
+                        add("ID | Customer | Mobile | Date | Time | Therapy | Status")
+                        appointments.forEach { add(listOf(it.id,it.name,it.phone,it.date,it.time,it.service,it.status).joinToString(" | ")) }
+                    }
+                    var pageNumber = 1
+                    var page = document.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNumber).create())
+                    var y = 42f
+                    paint.textSize = 16f; paint.isFakeBoldText = true
+                    page.canvas.drawText("The Ark Spa — Booking Export", 32f, y, paint)
+                    paint.textSize = 9f; paint.isFakeBoldText = false
+                    y += 24f
+                    rows.forEach { line ->
+                        val wrapped = line.chunked(92)
+                        wrapped.forEach { part ->
+                            if (y > 810f) {
+                                document.finishPage(page)
+                                pageNumber++
+                                page = document.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNumber).create())
+                                y = 40f
+                            }
+                            page.canvas.drawText(part, 32f, y, paint)
+                            y += 15f
+                        }
+                    }
+                    document.finishPage(page)
+                    context.contentResolver.openOutputStream(uri)?.use { document.writeTo(it) } ?: error("Could not open export destination.")
+                    document.close()
+                }
+                inboxStatus = "PDF exported."
+            } catch (e: Exception) { inboxStatus = e.message ?: "PDF export failed." }
         }
     }
 
@@ -98,232 +123,164 @@ internal fun BookingManagementScreen() {
             try {
                 val website = withContext(Dispatchers.IO) { websiteRepository.read(token) }
                 val data = JSONObject(website.content)
-                val whatsapp = data.optBoolean("whatsappBookingEnabled", data.optBoolean("bookingEnabled", true))
-                val websiteEnabled = data.optBoolean("websiteAppointmentsEnabled", data.optBoolean("websiteBookingEnabled", false)) || data.optBoolean("appBookingEnabled", false)
-                bookingMode = when {
-                    whatsapp && websiteEnabled -> "both"
-                    whatsapp -> "whatsapp"
-                    websiteEnabled -> "website"
-                    else -> "off"
-                }
-                savedBookingMode = bookingMode
-                status = "Booking mode loaded from the shared website data."
+                whatsappEnabled = if (data.has("whatsappBookingEnabled")) data.optBoolean("whatsappBookingEnabled") else null
+                websiteEnabled = if (data.has("websiteAppointmentsEnabled")) data.optBoolean("websiteAppointmentsEnabled") else null
+                appEnabled = if (data.has("appBookingEnabled")) data.optBoolean("appBookingEnabled") else null
+                savedWhatsApp = whatsappEnabled
+                savedWebsite = websiteEnabled
+                savedApp = appEnabled
+                status = "Booking Control settings loaded from GitHub."
             } catch (e: Exception) {
-                status = e.message ?: "Could not load website booking settings."
+                status = e.message ?: "Could not load booking settings."
             }
             try {
-                val privateSnapshot = withContext(Dispatchers.IO) { privateRepository.readAppointments(token) }
-                appointments = privateSnapshot.appointments
-                inboxStatus = "Connected · " + appointments.size + " private appointment(s) · " + privateSnapshot.sha.take(10)
+                val snapshot = withContext(Dispatchers.IO) { privateRepository.readAppointments(token) }
+                appointments = snapshot.appointments
+                inboxStatus = "Connected · ${appointments.size} appointment(s) · ${snapshot.sha.take(10)}"
             } catch (e: Exception) {
                 appointments = emptyList()
                 inboxStatus = e.message ?: "Private appointment inbox could not be loaded."
-            } finally {
-                busy = false
-            }
+            } finally { busy = false }
         }
     }
 
     fun saveBookingSettings() {
-        val token = vault.read() ?: run {
-            status = "GitHub token is not configured."
+        val wa = whatsappEnabled
+        val web = websiteEnabled
+        val app = appEnabled
+        if (wa == null || web == null || app == null) {
+            status = "Choose all three Booking Control switches before saving."
             return
         }
+        val token = vault.read() ?: run { status = "GitHub token is not configured."; return }
         busy = true
         scope.launch {
             try {
                 val latest = withContext(Dispatchers.IO) { websiteRepository.read(token) }
                 val data = JSONObject(latest.content)
-                val whatsapp = bookingMode == "whatsapp" || bookingMode == "both"
-                val website = bookingMode == "website" || bookingMode == "both"
-                data.put("bookingMode", bookingMode)
-                    .put("bookingEnabled", whatsapp || website)
-                    .put("whatsappBookingEnabled", whatsapp)
-                    .put("websiteBookingEnabled", website)
-                    .put("websiteAppointmentsEnabled", website)
-                    .put("appBookingEnabled", website)
-                withContext(Dispatchers.IO) {
-                    websiteRepository.publish(token, data.toString(2), latest.sha)
+                val legacyMode = when {
+                    wa && web -> "both"
+                    wa -> "whatsapp"
+                    web -> "website"
+                    else -> "off"
                 }
-                savedBookingMode = bookingMode
-                status = "Booking settings saved to the public website data in GitHub."
-            } catch (e: Exception) {
-                status = e.message ?: "Booking settings could not be saved."
-            } finally {
-                busy = false
-            }
+                data.put("bookingMode", legacyMode)
+                    .put("bookingEnabled", wa || web || app)
+                    .put("whatsappBookingEnabled", wa)
+                    .put("websiteBookingEnabled", web)
+                    .put("websiteAppointmentsEnabled", web)
+                    .put("appBookingEnabled", app)
+                withContext(Dispatchers.IO) { websiteRepository.publish(token, data.toString(2), latest.sha) }
+                savedWhatsApp = wa; savedWebsite = web; savedApp = app
+                status = "All three Booking Control settings saved to GitHub."
+            } catch (e: Exception) { status = e.message ?: "Booking settings could not be saved." }
+            finally { busy = false }
         }
     }
 
-    fun deleteAppointment(appointment: PrivateAppointment) {
-        val token = vault.read() ?: run {
-            inboxStatus = "GitHub token is not configured."
-            return
-        }
+    fun deleteAppointment(item: PrivateAppointment) {
+        val token = vault.read() ?: run { inboxStatus = "GitHub token is not configured."; return }
         busy = true
         scope.launch {
             try {
-                withContext(Dispatchers.IO) { privateRepository.deleteAppointment(token, appointment.id) }
+                withContext(Dispatchers.IO) { privateRepository.deleteAppointment(token, item.id) }
                 val latest = withContext(Dispatchers.IO) { privateRepository.readAppointments(token) }
                 appointments = latest.appointments
-                inboxStatus = "Appointment deleted from private repository · " + latest.sha.take(10)
-            } catch (e: Exception) {
-                inboxStatus = e.message ?: "Appointment could not be deleted."
-            } finally {
-                busy = false
-            }
+                inboxStatus = "Appointment deleted · ${latest.sha.take(10)}"
+            } catch (e: Exception) { inboxStatus = e.message ?: "Appointment could not be deleted." }
+            finally { busy = false }
         }
     }
 
-    fun updateStatus(appointment: PrivateAppointment, nextStatus: String) {
-        val token = vault.read() ?: run {
-            inboxStatus = "GitHub token is not configured."
-            return
-        }
+    fun updateStatus(item: PrivateAppointment, next: String) {
+        val token = vault.read() ?: run { inboxStatus = "GitHub token is not configured."; return }
         busy = true
         scope.launch {
             try {
-                withContext(Dispatchers.IO) { privateRepository.updateStatus(token, appointment.id, nextStatus) }
+                withContext(Dispatchers.IO) { privateRepository.updateStatus(token, item.id, next) }
                 val latest = withContext(Dispatchers.IO) { privateRepository.readAppointments(token) }
                 appointments = latest.appointments
-                inboxStatus = "Status saved to private repository · " + latest.sha.take(10)
-            } catch (e: Exception) {
-                inboxStatus = e.message ?: "Appointment status update failed."
-            } finally {
-                busy = false
-            }
+                inboxStatus = "Booking status saved · ${latest.sha.take(10)}"
+            } catch (e: Exception) { inboxStatus = e.message ?: "Appointment status update failed." }
+            finally { busy = false }
         }
     }
 
+    val changed = whatsappEnabled != savedWhatsApp || websiteEnabled != savedWebsite || appEnabled != savedApp
     LaunchedEffect(Unit) { refresh() }
 
-    Column(
-        Modifier.fillMaxSize().background(BookingBg).verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text("APPOINTMENTS", color = BookingGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+    Column(Modifier.fillMaxSize().background(BookingBg).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("BOOKINGS", color = BookingGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         Text("Booking management", color = BookingGreen, fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
-        Text("The Owner App and Browser Admin read the same private appointment file in GitHub.", color = BookingMuted, fontSize = 12.sp)
 
-        Card(
-            colors = CardDefaults.cardColors(containerColor = BookingCard),
-            shape = MaterialTheme.shapes.large,
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x59C99A3A)),
-            elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
-        ) {
-            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("BOOKING MODE", color = BookingGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Text("Choose exactly how customers can book. WhatsApp remains the default; Website stays OFF until you enable it.", color = BookingMuted, fontSize = 11.sp)
-                val choices = listOf(
-                    "whatsapp" to "WhatsApp",
-                    "website" to "Website",
-                    "both" to "Both",
-                    "off" to "Off"
-                )
-                choices.chunked(2).forEach { pair ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        pair.forEach { (value, label) ->
-                            val selected = bookingMode == value
-                            OutlinedButton(
-                                onClick = { bookingMode = value },
-                                enabled = !busy,
-                                modifier = Modifier.weight(1f),
-                                colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-                                    containerColor = if (selected) BookingGreen else BookingCard,
-                                    contentColor = if (selected) BookingBg else BookingGreen
-                                )
-                            ) { Text(label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal) }
-                        }
-                    }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Text(if (bookingMode == savedBookingMode) "SAVED" else "UNSAVED CHANGES", color = if (bookingMode == savedBookingMode) BookingMuted else BookingGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    Button(onClick = { saveBookingSettings() }, enabled = bookingMode != savedBookingMode && !busy) {
-                        Text("Save Booking Settings")
-                    }
-                }
+        Card(colors = CardDefaults.cardColors(containerColor = BookingCard), shape = MaterialTheme.shapes.large, border = BorderStroke(1.dp, Color(0x59C99A3A))) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("BOOKING CONTROL", color = BookingGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("Manage each booking channel independently.", color = BookingMuted, fontSize = 11.sp)
+                BookingChannelSwitch("WhatsApp Booking", whatsappEnabled, { whatsappEnabled = it }, busy)
                 Divider(color = Color(0x33C99A3A))
-                Text("RECEIVER READINESS", color = BookingGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("WhatsApp", color = BookingMuted, fontSize = 11.sp)
-                    Text("Customer sends message", color = BookingGreen, fontSize = 11.sp)
+                BookingChannelSwitch("Website Appointment", websiteEnabled, { websiteEnabled = it }, busy)
+                Divider(color = Color(0x33C99A3A))
+                BookingChannelSwitch("App Booking", appEnabled, { appEnabled = it }, busy)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text(if (changed) "UNSAVED CHANGES" else "SAVED", color = if (changed) BookingGold else BookingMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Button(onClick = { saveBookingSettings() }, enabled = changed && !busy && whatsappEnabled != null && websiteEnabled != null && appEnabled != null) { Text("Save") }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Website Appointment", color = BookingMuted, fontSize = 11.sp)
-                    Text("Owner App receiver enabled · external browser submissions are not saved", color = BookingGold, fontSize = 10.sp)
-                }
-                Text("The selected mode is saved to the same public website settings used by the Web Admin. The private appointment inbox confirms a booking only after the trusted Owner App receiver commits it to the private GitHub repository.", color = BookingMuted, fontSize = 11.sp)
+                Text(status, color = BookingMuted, fontSize = 10.sp)
             }
         }
 
-        Card(
-            colors = CardDefaults.cardColors(containerColor = BookingCard),
-            shape = MaterialTheme.shapes.large,
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x59C99A3A)),
-            elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
-        ) {
+        Card(colors = CardDefaults.cardColors(containerColor = BookingCard), shape = MaterialTheme.shapes.large, border = BorderStroke(1.dp, Color(0x59C99A3A))) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Text("PRIVATE APPOINTMENT INBOX", color = BookingGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("BOOKING INBOX", color = BookingGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Text(inboxStatus, color = BookingMuted, fontSize = 11.sp)
-                if (appointments.isEmpty()) {
-                    Text("No appointments are stored in the private repository.", color = BookingMuted, fontSize = 12.sp)
-                }
-                appointments.forEach { appointment ->
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFFF7F0E2)),
-                        shape = MaterialTheme.shapes.medium
-                    ) {
+                if (appointments.isEmpty()) Text("No appointments are stored in the private repository.", color = BookingMuted, fontSize = 12.sp)
+                appointments.forEach { item ->
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFF7F0E2)), shape = MaterialTheme.shapes.medium) {
                         Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(appointment.name.ifBlank { "Appointment" }, color = BookingGreen, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            Text(listOf(appointment.date, appointment.time).filter { it.isNotBlank() }.joinToString(" · "), color = BookingMuted, fontSize = 11.sp)
-                            Text(appointment.service, color = BookingMuted, fontSize = 11.sp)
-                            Text(appointment.phone, color = BookingMuted, fontSize = 11.sp)
-                            Text("STATUS · " + appointment.status.uppercase(), color = BookingGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    OutlinedButton(onClick = { updateStatus(appointment, "confirmed") }, enabled = !busy && appointment.status != "confirmed") { Text("Confirm") }
-                                    OutlinedButton(onClick = { updateStatus(appointment, "completed") }, enabled = !busy && appointment.status != "completed") { Text("Complete") }
-                                    OutlinedButton(onClick = { updateStatus(appointment, "no_show") }, enabled = !busy && appointment.status != "no_show") { Text("No Show") }
-                                }
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    OutlinedButton(onClick = { updateStatus(appointment, "cancelled") }, enabled = !busy && appointment.status != "cancelled") { Text("Cancel") }
-                                    OutlinedButton(onClick = { pendingDelete = appointment }, enabled = !busy) { Text("Delete") }
-                                }
+                            Text(item.name.ifBlank { "Appointment" }, color = BookingGreen, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(listOf(item.date, item.time).filter { it.isNotBlank() }.joinToString(" · "), color = BookingMuted, fontSize = 11.sp)
+                            Text(item.service, color = BookingMuted, fontSize = 11.sp)
+                            Text(item.phone, color = BookingMuted, fontSize = 11.sp)
+                            Text("STATUS · " + item.status.uppercase(), color = BookingGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                OutlinedButton(onClick = { updateStatus(item, "confirmed") }, enabled = !busy && item.status != "confirmed") { Text("Confirm") }
+                                OutlinedButton(onClick = { updateStatus(item, "completed") }, enabled = !busy && item.status != "completed") { Text("Complete") }
+                                OutlinedButton(onClick = { updateStatus(item, "no_show") }, enabled = !busy && item.status != "no_show") { Text("No Show") }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                OutlinedButton(onClick = { updateStatus(item, "cancelled") }, enabled = !busy && item.status != "cancelled") { Text("Cancel") }
+                                OutlinedButton(onClick = { pendingDelete = item }, enabled = !busy) { Text("Delete") }
                             }
                         }
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { exportLauncher.launch("ark-appointments.csv") }, enabled = appointments.isNotEmpty() && !busy, modifier = Modifier.weight(1f)) {
-                        Text("Export CSV")
-                    }
-                    Button(onClick = { refresh() }, enabled = !busy, modifier = Modifier.weight(1f)) {
-                        Text(if (busy) "Syncing…" else "Refresh inbox")
-                    }
+                    OutlinedButton(onClick = { xlsLauncher.launch("ark-bookings.xls") }, enabled = appointments.isNotEmpty() && !busy, modifier = Modifier.weight(1f)) { Text("Export Excel") }
+                    OutlinedButton(onClick = { pdfLauncher.launch("ark-bookings.pdf") }, enabled = appointments.isNotEmpty() && !busy, modifier = Modifier.weight(1f)) { Text("Export PDF") }
                 }
+                Button(onClick = { refresh() }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Refreshing…" else "Refresh inbox") }
             }
         }
 
-        pendingDelete?.let { appointment ->
-            AlertDialog(
-                onDismissRequest = { pendingDelete = null },
-                title = { Text("Delete appointment?") },
-                text = { Text("This permanently removes " + appointment.name.ifBlank { "this appointment" } + " from the private appointment inbox.") },
-                confirmButton = {
-                    TextButton(onClick = {
-                        val selected = appointment
-                        pendingDelete = null
-                        deleteAppointment(selected)
-                    }, enabled = !busy) { Text("Delete") }
-                },
-                dismissButton = {
-                    TextButton(onClick = { pendingDelete = null }) { Text("Keep") }
-                }
-            )
+        pendingDelete?.let { item ->
+            AlertDialog(onDismissRequest = { pendingDelete = null }, title = { Text("Delete appointment?") },
+                text = { Text("This permanently removes " + item.name.ifBlank { "this appointment" } + " from the private appointment inbox.") },
+                confirmButton = { TextButton(onClick = { val selected = item; pendingDelete = null; deleteAppointment(selected) }, enabled = !busy) { Text("Delete") } },
+                dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Keep") } })
         }
-        Surface(color = BookingGreen, shape = MaterialTheme.shapes.medium) {
-            Text(status, modifier = Modifier.padding(13.dp), color = BookingBg, fontSize = 11.sp)
-        }
+        Surface(color = BookingGreen, shape = MaterialTheme.shapes.medium) { Text(status, Modifier.padding(13.dp), color = BookingBg, fontSize = 11.sp) }
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun BookingChannelSwitch(label: String, value: Boolean?, onChange: (Boolean) -> Unit, enabled: Boolean) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(label, color = BookingGreen, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(if (value == null) "Not configured — choose a state" else if (value) "ON" else "OFF", color = if (value == true) BookingGold else BookingMuted, fontSize = 10.sp)
+        }
+        Switch(checked = value == true, onCheckedChange = onChange, enabled = enabled)
     }
 }
