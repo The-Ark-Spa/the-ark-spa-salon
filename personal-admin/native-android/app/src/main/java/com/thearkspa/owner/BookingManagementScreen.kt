@@ -56,6 +56,7 @@ internal fun BookingManagementScreen() {
     var expandedBookingId by rememberSaveable { mutableStateOf<String?>(null) }
     var bookingFilter by rememberSaveable { mutableStateOf("All") }
     var showBookingControl by rememberSaveable { mutableStateOf(false) }
+    var showBookingInbox by rememberSaveable { mutableStateOf(false) }
 
     val xlsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.ms-excel")) { uri ->
         if (uri != null) scope.launch {
@@ -220,7 +221,7 @@ internal fun BookingManagementScreen() {
         Text("BOOKINGS", color = BookingGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         Text("Booking management", color = BookingGreen, fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
 
-        if (showBookingControl) {
+        if (!showBookingInbox && showBookingControl) {
             Card(colors = CardDefaults.cardColors(containerColor = BookingCard), shape = MaterialTheme.shapes.large, border = BorderStroke(1.dp, Color(0x59C99A3A))) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -240,7 +241,7 @@ internal fun BookingManagementScreen() {
                     Text(status, color = BookingMuted, fontSize = 10.sp)
                 }
             }
-        } else {
+        } else if (!showBookingInbox) {
             Card(
                 modifier = Modifier.fillMaxWidth().clickable { showBookingControl = true },
                 colors = CardDefaults.cardColors(containerColor = BookingCard),
@@ -257,9 +258,13 @@ internal fun BookingManagementScreen() {
             }
         }
 
-        Card(colors = CardDefaults.cardColors(containerColor = BookingCard), shape = MaterialTheme.shapes.large, border = BorderStroke(1.dp, Color(0x59C99A3A))) {
-            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Text("BOOKING INBOX", color = BookingGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        if (showBookingInbox) {
+            Card(colors = CardDefaults.cardColors(containerColor = BookingCard), shape = MaterialTheme.shapes.large, border = BorderStroke(1.dp, Color(0x59C99A3A))) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text("BOOKING INBOX", color = BookingGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        TextButton(onClick = { showBookingInbox = false; expandedBookingId = null }) { Text("Back") }
+                    }
                 Text(inboxStatus, color = BookingMuted, fontSize = 11.sp)
                 if (appointments.isEmpty()) Text("No appointments are stored in the private repository.", color = BookingMuted, fontSize = 12.sp)
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -336,6 +341,21 @@ internal fun BookingManagementScreen() {
                     OutlinedButton(onClick = { pdfLauncher.launch("ark-bookings.pdf") }, enabled = appointments.isNotEmpty() && !busy, modifier = Modifier.weight(1f)) { Text("Export PDF") }
                 }
                 Button(onClick = { refresh() }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Refreshing…" else "Refresh inbox") }
+            }
+        } else {
+            Card(
+                modifier = Modifier.fillMaxWidth().clickable { showBookingInbox = true },
+                colors = CardDefaults.cardColors(containerColor = BookingCard),
+                shape = MaterialTheme.shapes.large,
+                border = BorderStroke(1.dp, Color(0x59C99A3A))
+            ) {
+                Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("Booking Inbox", color = BookingGreen, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text("Appointments · Filters · Export · Status updates", color = BookingMuted, fontSize = 10.sp)
+                    }
+                    Text("OPEN  ›", color = BookingGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
 
