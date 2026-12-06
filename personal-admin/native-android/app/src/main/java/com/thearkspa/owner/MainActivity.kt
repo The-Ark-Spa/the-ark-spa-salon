@@ -242,35 +242,31 @@ private fun OwnerLockScreen(
     onAuthenticate: () -> Unit,
     onOpenSecuritySettings: () -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
+    Box(Modifier.fillMaxSize()) {
+        AsyncImage(
+            model = ArkBuddhaHeroUrl,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+        Box(
+            Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFFFBF6E9), Color(0xFFFFFDF7), Color(0xFFF4EBD8))
+                    listOf(Color(0xD905291E), Color(0xE6073F2D), Color(0xF005291E))
                 )
             )
-            .padding(26.dp),
-        contentAlignment = Alignment.Center
-    ) {
+        )
         Column(
+            modifier = Modifier.fillMaxSize().padding(26.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Surface(
-                shape = RoundedCornerShape(25.dp),
-                color = ArkCream,
-                modifier = Modifier.size(76.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    AsyncImage(
-                        model = ArkLogoUrl,
-                        contentDescription = "The Ark Spa logo",
-                        modifier = Modifier.padding(7.dp).fillMaxSize(),
-                        contentScale = ContentScale.Fit
-                    )
-                }
-            }
+            AsyncImage(
+                model = ArkLogoUrl,
+                contentDescription = "The Ark Spa logo",
+                modifier = Modifier.size(100.dp),
+                contentScale = ContentScale.Fit
+            )
             Spacer(Modifier.height(22.dp))
             Text(
                 "THE ARK SPA & SALON",
@@ -299,7 +295,7 @@ private fun OwnerLockScreen(
                 if (isFirstEnrollment) {
                     "Use your phone's biometric or secure screen credential to bind this app installation to this device."
                 } else {
-                    "Authenticate with your phone's secure screen credential to continue. The app locks again when sent to the background."
+                    "Authenticate with your phone's secure screen credential to continue. Your session remains active until you explicitly lock or log out."
                 },
                 color = ArkMuted,
                 fontSize = 13.sp,
