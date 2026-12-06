@@ -3,6 +3,7 @@ package com.thearkspa.owner
 import android.content.Intent
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceError
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
@@ -34,14 +35,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 
-private const val ARK_PUBLIC_SITE_URL = "https://the-ark-spa.github.io/the-ark-spa-salon/"
+private const val ARK_PUBLIC_SITE_URL = "https://the-ark-spa.github.io/the-ark-spa/index.html"
 
 private fun isTrustedArkOrigin(url: String?): Boolean {
     return try {
         val uri = android.net.Uri.parse(url ?: return false)
         uri.scheme.equals("https", ignoreCase = true) &&
             uri.host.equals("the-ark-spa.github.io", ignoreCase = true) &&
-            ((uri.path ?: "") == "/the-ark-spa-salon" || (uri.path ?: "").startsWith("/the-ark-spa-salon/"))
+            ((uri.path ?: "") == "/the-ark-spa" || (uri.path ?: "").startsWith("/the-ark-spa/"))
     } catch (_: Exception) {
         false
     }
@@ -274,6 +275,17 @@ fun WebsitePreviewScreen(onBack: (() -> Unit)? = null, modifier: Modifier = Modi
                             }
                         }
 
+                        override fun onReceivedError(
+                            view: WebView?,
+                            request: WebResourceRequest?,
+                            error: WebResourceError?
+                        ) {
+                            if (request?.isForMainFrame == true) {
+                                isLoading.value = false
+                                pageMessage.value = "Website could not load. Check your internet connection and tap Refresh."
+                            }
+                        }
+
                         override fun shouldOverrideUrlLoading(
                             view: WebView,
                             request: WebResourceRequest
@@ -281,7 +293,7 @@ fun WebsitePreviewScreen(onBack: (() -> Unit)? = null, modifier: Modifier = Modi
                             val uri = request.url
                             if (uri.scheme.equals("https", ignoreCase = true) &&
                                 uri.host.equals("the-ark-spa.github.io", ignoreCase = true) &&
-                                ((uri.path ?: "") == "/the-ark-spa-salon" || (uri.path ?: "").startsWith("/the-ark-spa-salon/"))) return false
+                                ((uri.path ?: "") == "/the-ark-spa" || (uri.path ?: "").startsWith("/the-ark-spa/"))) return false
                             return try {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, uri))
                                 true
