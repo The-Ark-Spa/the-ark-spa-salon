@@ -49,6 +49,13 @@ private fun isTrustedArkOrigin(url: String?): Boolean {
 
 private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
 (function () {
+  var popupStyleId = 'ark-owner-popup-appearance';
+  if (!document.getElementById(popupStyleId) && document.head) {
+    var popupStyle = document.createElement('style');
+    popupStyle.id = popupStyleId;
+    popupStyle.textContent = '.modal.show{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)} .modal.show .modal-box{filter:none;max-width:min(620px,calc(100vw - 32px));max-height:calc(100dvh - 40px);overflow:auto}';
+    document.head.appendChild(popupStyle);
+  }
   if (window.__arkOwnerBookingBridgeAttached) return;
   window.__arkOwnerBookingBridgeAttached = true;
   window.addEventListener('ark:booking-intake-ready', function (event) {
@@ -78,7 +85,7 @@ private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
 """
 
 @Composable
-fun WebsitePreviewScreen(onBack: (() -> Unit)? = null) {
+fun WebsitePreviewScreen(onBack: (() -> Unit)? = null, modifier: Modifier = Modifier) {
     val webViewState = remember { mutableStateOf<WebView?>(null) }
     val isLoading = remember { mutableStateOf(false) }
     val pageMessage = remember { mutableStateOf("Live website") }
@@ -88,7 +95,7 @@ fun WebsitePreviewScreen(onBack: (() -> Unit)? = null) {
     }
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(Color(0xFFFBF6E9))
     ) {
