@@ -279,11 +279,16 @@ internal fun BookingManagementScreen() {
                             Text(appointment.service, color = BookingMuted, fontSize = 11.sp)
                             Text(appointment.phone, color = BookingMuted, fontSize = 11.sp)
                             Text("STATUS · " + appointment.status.uppercase(), color = BookingGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                OutlinedButton(onClick = { updateStatus(appointment, "confirmed") }, enabled = !busy && appointment.status != "confirmed") { Text("Confirm") }
-                                OutlinedButton(onClick = { updateStatus(appointment, "completed") }, enabled = !busy && appointment.status != "completed") { Text("Complete") }
-                                OutlinedButton(onClick = { updateStatus(appointment, "cancelled") }, enabled = !busy && appointment.status != "cancelled") { Text("Cancel") }
-                                OutlinedButton(onClick = { pendingDelete = appointment }, enabled = !busy) { Text("Delete") }
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    OutlinedButton(onClick = { updateStatus(appointment, "confirmed") }, enabled = !busy && appointment.status != "confirmed") { Text("Confirm") }
+                                    OutlinedButton(onClick = { updateStatus(appointment, "completed") }, enabled = !busy && appointment.status != "completed") { Text("Complete") }
+                                    OutlinedButton(onClick = { updateStatus(appointment, "no_show") }, enabled = !busy && appointment.status != "no_show") { Text("No Show") }
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    OutlinedButton(onClick = { updateStatus(appointment, "cancelled") }, enabled = !busy && appointment.status != "cancelled") { Text("Cancel") }
+                                    OutlinedButton(onClick = { pendingDelete = appointment }, enabled = !busy) { Text("Delete") }
+                                }
                             }
                         }
                     }
