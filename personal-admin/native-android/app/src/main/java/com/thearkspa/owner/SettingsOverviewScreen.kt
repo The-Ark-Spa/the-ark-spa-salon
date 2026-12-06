@@ -200,6 +200,11 @@ internal fun SettingsOverviewScreen(onLogout: () -> Unit = {}) {
         Text("Settings & system centre", color = SettingsDeep, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
         Text("Business overview, system health, secure connection and app resources.", color = SettingsMuted, fontSize = 11.sp)
 
+        SettingsPanel("APP UPDATES") {
+            Text("Get future ARK versions from GitHub Releases without manually searching for APK files.", color = SettingsMuted, fontSize = 10.sp, lineHeight = 15.sp)
+            AppUpdatePanel()
+        }
+
         SettingsPanel("SECURITY & SESSION") {
             Text("Owner-only access is protected by this device's biometric or device credential. The session stays active when the app is minimized or moved to the background.", color = SettingsMuted, fontSize = 11.sp, lineHeight = 16.sp)
             Button(onClick = onLogout, modifier = Modifier.fillMaxWidth()) {
