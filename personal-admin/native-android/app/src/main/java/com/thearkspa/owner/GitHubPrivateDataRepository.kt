@@ -71,7 +71,7 @@ internal class GitHubPrivateDataRepository {
             if (service.optString("name").isBlank()) throw IOException("Appointment record ${index + 1} has no service name.")
             try { java.time.LocalDate.parse(booking.optString("date")) } catch (_: Exception) { throw IOException("Appointment record ${index + 1} has an invalid booking date.") }
             if (!booking.optString("time").matches(Regex("^([01]\\d|2[0-3]):[0-5]\\d$"))) throw IOException("Appointment record ${index + 1} has an invalid booking time.")
-            if (booking.optString("channel") !in setOf("whatsapp", "website", "phone", "walk_in")) throw IOException("Appointment record ${index + 1} has an invalid booking channel.")
+            if (booking.optString("channel") !in setOf("whatsapp", "website", "app", "app+website", "phone", "walk_in")) throw IOException("Appointment record ${index + 1} has an invalid booking channel.")
         }
     }
 
