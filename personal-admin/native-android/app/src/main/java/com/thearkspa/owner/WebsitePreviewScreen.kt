@@ -79,7 +79,8 @@ private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
       var formCfg = window.arkData && window.arkData.forms && window.arkData.forms.appointment || {};
       message.textContent = formCfg.successMessage || 'Appointment saved securely to the Owner Private Repository.';
     } else if (result.status === 'failed') {
-      var formCfg = window.arkData && window.arkData.forms && window.arkData.forms.appointment || {};\n      message.textContent = (formCfg.errorMessage || 'Appointment was NOT saved.') + ' ' + (result.reason || 'Private receiver failed.') + ' Please use WhatsApp or contact the spa.';
+      var formCfg = window.arkData && window.arkData.forms && window.arkData.forms.appointment || {};
+      message.textContent = (formCfg.errorMessage || 'Appointment was NOT saved.') + ' ' + (result.reason || 'Private receiver failed.') + ' Please use WhatsApp or contact the spa.';
     }
   });
 })();
