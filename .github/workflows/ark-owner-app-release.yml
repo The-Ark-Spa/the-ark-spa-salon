@@ -1,0 +1,79 @@
+name: ARK Owner App Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "ark-v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build, sign and publish ARK APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: personal-admin/native-android
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK packages
+        run: sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: "8.9"
+
+      - name: Validate signing credentials
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_STORE_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_B64" || (echo "Missing repository secret: ANDROID_KEYSTORE_BASE64" && exit 1)
+          test -n "$KEY_ALIAS" || (echo "Missing repository secret: ANDROID_RELEASE_KEY_ALIAS" && exit 1)
+          test -n "$KEY_PASSWORD" || (echo "Missing repository secret: ANDROID_RELEASE_KEY_PASSWORD" && exit 1)
+          test -n "$STORE_PASSWORD" || (echo "Missing repository secret: ANDROID_RELEASE_STORE_PASSWORD" && exit 1)
+          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/ark-release.jks"
+          test -s "$RUNNER_TEMP/ark-release.jks"
+
+      - name: Build signed Release APK and run checks
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/ark-release.jks
+          ANDROID_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          ANDROID_RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+          ANDROID_RELEASE_STORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_STORE_PASSWORD }}
+        run: gradle :app:lintRelease :app:testDebugUnitTest :app:assembleRelease
+
+      - name: Name APK
+        run: |
+          VERSION=$(grep -o 'versionName = "[^"]*"' app/build.gradle.kts | cut -d '"' -f2)
+          cp app/build/outputs/apk/release/app-release.apk "app/build/outputs/apk/release/ARK-owner-v${VERSION}.apk"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ARK-owner-release-apk
+          path: personal-admin/native-android/app/build/outputs/apk/release/ARK-owner-v*.apk
+          retention-days: 30
+
+      - name: Publish GitHub Release for version tags
+        if: startsWith(github.ref, 'refs/tags/ark-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: personal-admin/native-android/app/build/outputs/apk/release/ARK-owner-v*.apk
+          generate_release_notes: true
