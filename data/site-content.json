@@ -334,6 +334,12 @@
       "assets/spa-gallery-06.jpg",
       "assets/spa-gallery-03.jpg"
     ],
-    "images": []
+    "images": [
+      "assets/spa-gallery-01.jpg",
+      "assets/spa-gallery-04.jpg",
+      "assets/spa-gallery-05.jpg",
+      "assets/spa-gallery-06.jpg",
+      "assets/spa-gallery-03.jpg"
+    ]
   }
 }
