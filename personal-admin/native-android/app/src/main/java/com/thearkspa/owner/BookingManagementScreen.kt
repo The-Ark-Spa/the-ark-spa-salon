@@ -341,6 +341,7 @@ internal fun BookingManagementScreen() {
                     OutlinedButton(onClick = { pdfLauncher.launch("ark-bookings.pdf") }, enabled = appointments.isNotEmpty() && !busy, modifier = Modifier.weight(1f)) { Text("Export PDF") }
                 }
                 Button(onClick = { refresh() }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Refreshing…" else "Refresh inbox") }
+                }
             }
         } else {
             Card(
