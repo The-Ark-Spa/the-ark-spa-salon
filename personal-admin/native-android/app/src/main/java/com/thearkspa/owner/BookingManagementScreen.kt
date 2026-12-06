@@ -1,5 +1,8 @@
 package com.thearkspa.owner
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -19,6 +23,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +61,30 @@ internal fun BookingManagementScreen() {
     var busy by remember { mutableStateOf(false) }
     var status by rememberSaveable { mutableStateOf("Connect both repositories using the GitHub token in Settings.") }
     var inboxStatus by rememberSaveable { mutableStateOf("Private appointment inbox not checked yet.") }
+    var pendingDelete by remember { mutableStateOf<PrivateAppointment?>(null) }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                val columns = listOf("ID", "Name", "Phone", "Date", "Time", "Service", "Status", "Created At")
+                fun csv(value: String) = "\"" + value.replace("\"", "\"\"") + "\""
+                val rows = buildList {
+                    add(columns.joinToString(","))
+                    appointments.forEach { item ->
+                        add(listOf(item.id, item.name, item.phone, item.date, item.time, item.service, item.status, item.createdAt).joinToString(",") { csv(it) })
+                    }
+                }
+                context.contentResolver.openOutputStream(uri)?.use {
+                    it.write((rows.joinToString("\n") + "\n").toByteArray(Charsets.UTF_8))
+                } ?: error("Could not open the selected export destination.")
+                inboxStatus = "Exported " + appointments.size + " private appointment(s) to CSV."
+            } catch (e: Exception) {
+                inboxStatus = e.message ?: "Appointment export failed."
+            }
+        }
+    }
 
     fun refresh() {
         val token = vault.read()
@@ -120,6 +149,26 @@ internal fun BookingManagementScreen() {
                 status = "Booking settings saved to the public website data in GitHub."
             } catch (e: Exception) {
                 status = e.message ?: "Booking settings could not be saved."
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun deleteAppointment(appointment: PrivateAppointment) {
+        val token = vault.read() ?: run {
+            inboxStatus = "GitHub token is not configured."
+            return
+        }
+        busy = true
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) { privateRepository.deleteAppointment(token, appointment.id) }
+                val latest = withContext(Dispatchers.IO) { privateRepository.readAppointments(token) }
+                appointments = latest.appointments
+                inboxStatus = "Appointment deleted from private repository · " + latest.sha.take(10)
+            } catch (e: Exception) {
+                inboxStatus = e.message ?: "Appointment could not be deleted."
             } finally {
                 busy = false
             }
@@ -234,16 +283,39 @@ internal fun BookingManagementScreen() {
                                 OutlinedButton(onClick = { updateStatus(appointment, "confirmed") }, enabled = !busy && appointment.status != "confirmed") { Text("Confirm") }
                                 OutlinedButton(onClick = { updateStatus(appointment, "completed") }, enabled = !busy && appointment.status != "completed") { Text("Complete") }
                                 OutlinedButton(onClick = { updateStatus(appointment, "cancelled") }, enabled = !busy && appointment.status != "cancelled") { Text("Cancel") }
+                                OutlinedButton(onClick = { pendingDelete = appointment }, enabled = !busy) { Text("Delete") }
                             }
                         }
                     }
                 }
-                Button(onClick = { refresh() }, enabled = !busy) {
-                    Text(if (busy) "Syncing…" else "Refresh private inbox")
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { exportLauncher.launch("ark-appointments.csv") }, enabled = appointments.isNotEmpty() && !busy, modifier = Modifier.weight(1f)) {
+                        Text("Export CSV")
+                    }
+                    Button(onClick = { refresh() }, enabled = !busy, modifier = Modifier.weight(1f)) {
+                        Text(if (busy) "Syncing…" else "Refresh inbox")
+                    }
                 }
             }
         }
 
+        pendingDelete?.let { appointment ->
+            AlertDialog(
+                onDismissRequest = { pendingDelete = null },
+                title = { Text("Delete appointment?") },
+                text = { Text("This permanently removes " + appointment.name.ifBlank { "this appointment" } + " from the private appointment inbox.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val selected = appointment
+                        pendingDelete = null
+                        deleteAppointment(selected)
+                    }, enabled = !busy) { Text("Delete") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingDelete = null }) { Text("Keep") }
+                }
+            )
+        }
         Surface(color = BookingGreen, shape = MaterialTheme.shapes.medium) {
             Text(status, modifier = Modifier.padding(13.dp), color = BookingBg, fontSize = 11.sp)
         }

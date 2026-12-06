@@ -244,6 +244,37 @@ internal class GitHubPrivateDataRepository {
             "Update private Ark owner settings from Owner App")
     }
 
+    /** Delete only the selected private appointment, retrying SHA conflicts safely. */
+    fun deleteAppointment(token: String, id: String): String {
+        require(id.isNotBlank()) { "Appointment ID is required." }
+        repeat(3) { attempt ->
+            val current = readFile(APPOINTMENTS_PATH, token)
+            val document = decodeDocument(current)
+            validateAppointmentsDocument(document)
+            val rows = document.getJSONArray("appointments")
+            var found = false
+            for (index in 0 until rows.length()) {
+                val item = rows.optJSONObject(index) ?: continue
+                if (item.optString("id") == id) {
+                    rows.remove(index)
+                    found = true
+                    break
+                }
+            }
+            if (!found) throw IOException("Appointment not found. Refresh the private inbox.")
+            document.put("updatedAt", Instant.now().toString())
+            validateAppointmentsDocument(document)
+            try {
+                return writeDocument(APPOINTMENTS_PATH, token, document, current.getString("sha"),
+                    "Delete private Ark appointment from Owner App")
+            } catch (error: IOException) {
+                val conflict = error.message.orEmpty().contains("HTTP 409") || error.message.orEmpty().contains("HTTP 422")
+                if (!conflict || attempt == 2) throw error
+            }
+        }
+        throw IOException("Appointment inbox changed repeatedly. Refresh and try again.")
+    }
+
     /** Re-read/re-apply only the selected appointment status on conflicts. */
     fun updateStatus(token: String, id: String, status: String): String {
         require(status in VALID_STATUSES) { "Unsupported appointment status." }
