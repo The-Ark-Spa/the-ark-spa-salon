@@ -261,10 +261,7 @@ private fun OwnerLockScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            AsyncImage(
-                modifier = Modifier.size(100.dp),
-                contentDescription = "The Ark Spa logo"
-            )
+            ArkLogoImage(Modifier.size(100.dp), "The Ark Spa logo")
             Spacer(Modifier.height(22.dp))
             Text(
                 "THE ARK SPA & SALON",
