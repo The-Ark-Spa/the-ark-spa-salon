@@ -206,13 +206,7 @@ private fun FormsManagementEditor(data: JSONObject, onSave: (JSONObject) -> Unit
     var submitText by remember(appointment.toString()) { mutableStateOf(appointment.optString("submitText", "Submit Appointment")) }
     var successMessage by remember(appointment.toString()) { mutableStateOf(appointment.optString("successMessage", "Your appointment request has been received.")) }
     var errorMessage by remember(appointment.toString()) { mutableStateOf(appointment.optString("errorMessage", "We could not submit your appointment. Please try again.")) }
-    var requiredName by remember(appointment.toString()) { mutableStateOf(required.optBoolean("name", true)) }
-    var requiredPhone by remember(appointment.toString()) { mutableStateOf(required.optBoolean("phone", true)) }
-    var requiredGuests by remember(appointment.toString()) { mutableStateOf(required.optBoolean("guestCount", true)) }
-    var requiredDate by remember(appointment.toString()) { mutableStateOf(required.optBoolean("date", true)) }
-    var requiredTime by remember(appointment.toString()) { mutableStateOf(required.optBoolean("time", true)) }
-    var requiredService by remember(appointment.toString()) { mutableStateOf(required.optBoolean("service", true)) }
-    var requiredDuration by remember(appointment.toString()) { mutableStateOf(required.optBoolean("duration", true)) }
+    var requiredName by remember(appointment.toString()) { mutableStateOf(required.optBoolean("name", false)) }
     var preview by remember { mutableStateOf(false) }
     ArkEditorCard("FORMS MANAGEMENT", "Only the Website Appointment Form exists in the current website source. No Contact Form is present to edit.") {
         Text("FORM · WEBSITE APPOINTMENT", color = IntegrationGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -228,20 +222,12 @@ private fun FormsManagementEditor(data: JSONObject, onSave: (JSONObject) -> Unit
         ArkEditorField("TIME FIELD LABEL", timeLabel, { timeLabel = it })
         ArkEditorField("SERVICE FIELD LABEL", serviceLabel, { serviceLabel = it })
         ArkEditorField("DURATION FIELD LABEL", durationLabel, { durationLabel = it })
-        val requiredRows = listOf(
-            "Name" to (requiredName to { value: Boolean -> requiredName = value }),
-            "Phone" to (requiredPhone to { value: Boolean -> requiredPhone = value }),
-            "Guests" to (requiredGuests to { value: Boolean -> requiredGuests = value }),
-            "Date" to (requiredDate to { value: Boolean -> requiredDate = value }),
-            "Time" to (requiredTime to { value: Boolean -> requiredTime = value }),
-            "Service" to (requiredService to { value: Boolean -> requiredService = value }),
-            "Duration" to (requiredDuration to { value: Boolean -> requiredDuration = value })
-        )
-        requiredRows.forEach { (label, pair) ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text(label + " required", color = IntegrationMuted, fontSize = 11.sp)
-                Switch(checked = pair.first, onCheckedChange = pair.second)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("NAME FIELD REQUIRED", color = IntegrationGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("Name may remain optional. Phone, guest count, date, time, service and duration stay required by the booking safety rules.", color = IntegrationMuted, fontSize = 10.sp)
             }
+            Switch(checked = requiredName, onCheckedChange = { requiredName = it })
         }
         ArkEditorField("SUBMIT BUTTON TEXT", submitText, { submitText = it })
         ArkEditorField("SUCCESS MESSAGE", successMessage, { successMessage = it }, true)
@@ -260,7 +246,7 @@ private fun FormsManagementEditor(data: JSONObject, onSave: (JSONObject) -> Unit
                     .put("labels", JSONObject().put("name", nameLabel).put("phone", phoneLabel).put("guestCount", guestLabel).put("date", dateLabel).put("time", timeLabel).put("service", serviceLabel).put("duration", durationLabel))
                     .put("placeholders", JSONObject().put("name", namePlaceholder).put("phone", phonePlaceholder))
                     .put("options", JSONObject().put("guestCount", safeOptions))
-                    .put("required", JSONObject().put("name", requiredName).put("phone", requiredPhone).put("guestCount", requiredGuests).put("date", requiredDate).put("time", requiredTime).put("service", requiredService).put("duration", requiredDuration))
+                    .put("required", JSONObject().put("name", requiredName).put("phone", true).put("guestCount", true).put("date", true).put("time", true).put("service", true).put("duration", true))
                     .put("submitText", submitText).put("successMessage", successMessage).put("errorMessage", errorMessage)
                 onSave(JSONObject(forms.toString()).put("appointment", config))
             }) { Text("Save Form") }
