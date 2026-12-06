@@ -48,14 +48,23 @@
     }).join('/');
   }
   function mergeMenu(saved){
-    if(!Array.isArray(saved)||!saved.length) return JSON.parse(JSON.stringify(DEFAULT.menu));
-    const byName=new Map(saved.map(x=>[String(x.name||'').trim(),x]));
-    return DEFAULT.menu.map(d=>{
-      const s=byName.get(d.name);
-      if(!s)return d;
-      const ratePolicy={};
-      ['defaultRate','manualRate','rateMode'].forEach(key=>{if(s[key]!==undefined)ratePolicy[key]=s[key]});
-      return {...d,...ratePolicy,rate:(s.rate===undefined||s.rate===null||String(s.rate).trim()==='')?d.rate:normalizeRateString(s.rate),duration:s.duration??d.duration,description:d.description};
+    if(!Array.isArray(saved)) return JSON.parse(JSON.stringify(DEFAULT.menu));
+    return saved.map((s)=>{
+      const d=DEFAULT.menu.find(x=>String(x.name||'').trim()===String(s.name||'').trim())||{};
+      const defaultRate=s.defaultRate??d.defaultRate??d.rate??s.rate??'';
+      const manualEnabled=!!s.manualEnabled;
+      const manualRate=s.manualRate??defaultRate;
+      const currentRate=s.rate??(manualEnabled?manualRate:defaultRate);
+      return {
+        ...d,...s,
+        defaultRate,manualRate,manualEnabled,
+        rate:normalizeRateString(currentRate),
+        duration:s.duration??d.duration??'',
+        description:s.description??d.description??'',
+        category:s.category??d.category??'Other',
+        benefits:s.benefits??d.benefits??'',
+        active:s.active!==false
+      };
     });
   }
   const GALLERY_LIBRARY_MAX=20;
@@ -103,7 +112,7 @@
       hero:(()=>{const h=saved.hero&&typeof saved.hero==='object'?saved.hero:{};const d=h.desktop&&typeof h.desktop==='object'?h.desktop:{};const m=h.mobile&&typeof h.mobile==='object'?h.mobile:{};const e=h.elements&&typeof h.elements==='object'?h.elements:{};const base=JSON.parse(JSON.stringify(DEFAULT.hero));const pick=(src,key,fallback)=>Number.isFinite(Number(src&&src[key]))?Number(src[key]):fallback;const el={};Object.keys(base.elements).forEach(k=>{el[k]={desktop:{x:pick(e[k]&&e[k].desktop,'x',base.elements[k].desktop.x),y:pick(e[k]&&e[k].desktop,'y',base.elements[k].desktop.y),scale:Math.max(.55,Math.min(1.8,pick(e[k]&&e[k].desktop,'scale',1)))},mobile:{x:pick(e[k]&&e[k].mobile,'x',base.elements[k].mobile.x),y:pick(e[k]&&e[k].mobile,'y',base.elements[k].mobile.y),scale:Math.max(.55,Math.min(1.8,pick(e[k]&&e[k].mobile,'scale',1)))}}});return {imageUrl:String(h.imageUrl||''),customImage:!!h.customImage,desktop:{x:pick(d,'x',base.desktop.x),y:pick(d,'y',base.desktop.y),zoom:Math.max(100,Math.min(180,pick(d,'zoom',base.desktop.zoom))),fit:h.customImage?'cover':'default'},mobile:{x:pick(m,'x',base.mobile.x),y:pick(m,'y',base.mobile.y),zoom:Math.max(100,Math.min(180,pick(m,'zoom',base.mobile.zoom))),fit:h.customImage?'cover':'default'},elements:el};})(),
       social:{...DEFAULT.social,...(saved.social||{})},
       footer:{...DEFAULT.footer,...(saved.footer||{})},
-      menu:mergeMenu(saved.menu),
+      menu:(/admin\\.html$/i.test(location.pathname)?mergeMenu(saved.menu):mergeMenu(saved.menu).filter(x=>x.active!==false)),
       galleryDefaults:galleryLibrary.defaults,
       galleryLibrary:{version:1,maxImages:GALLERY_LIBRARY_MAX,images:galleryLibrary.images,defaults:galleryLibrary.defaults},
       gallery:galleryUrls(galleryLibrary,'gallery'),
@@ -369,16 +378,53 @@
     document.querySelectorAll('[data-brand-name]').forEach(el=>el.textContent='THE ARK');
     document.querySelectorAll('[data-brand-tagline]').forEach(el=>el.textContent=arkData.brand.tagline);
   };
+  function applyManagedContent(root,cfg){
+    if(!root||!cfg||typeof cfg!=='object')return;
+    const setText=(selector,key)=>{const node=root.querySelector(selector);const value=String(cfg[key]||'').trim();if(node&&value)node.textContent=value};
+    setText('[data-website-heading]','heading');
+    setText('[data-website-subheading]','subheading');
+    setText('[data-website-description]','description');
+    const paragraphs=String(cfg.paragraphs||'').trim();
+    const paragraphNode=root.querySelector('[data-website-paragraphs]');
+    if(paragraphNode&&paragraphs){paragraphNode.textContent=paragraphs;paragraphNode.style.whiteSpace='pre-line';}
+    const button=root.querySelector('[data-website-button]');
+    if(button){
+      if(String(cfg.buttonText||'').trim())button.textContent=cfg.buttonText;
+      if(String(cfg.buttonLink||'').trim())button.href=cfg.buttonLink;
+    }
+    const image=root.querySelector('[data-website-image]');
+    const imageUrl=String(cfg.imageUrl||'').trim();
+    if(image&&imageUrl&&(/^(https?:\\/\\/|assets\\/)/i.test(imageUrl))){
+      if(image.tagName==='IMG')image.src=imageUrl;
+      else image.style.backgroundImage='url("'+imageUrl.replace(/"/g,'')+'")';
+    }
+  }
+  function applyManagedWebsiteContent(){
+    const file=(location.pathname.split('/').pop()||'index.html').toLowerCase();
+    const pageKey=({ 'index.html':'home','about.html':'aboutus','services.html':'services','offers.html':'offers','contact.html':'contact','gallery.html':'other' })[file];
+    const pages=arkData.websiteContent||{};
+    if(pageKey)applyManagedContent(document,pages[pageKey]);
+    const therapyRoot=document.querySelector('[data-website-section="therapies"]');
+    if(therapyRoot)applyManagedContent(therapyRoot,pages.therapies);
+  }
   let siteContentListener=null;
   window.applyArkSiteData=function(){
     renderBrand();
+    applyManagedWebsiteContent();
     try{renderHero();}catch(e){console.warn('Hero refresh skipped:',e)}
-    document.querySelectorAll('[data-phone]').forEach(e=>e.textContent=arkData.phone);
+    document.querySelectorAll('[data-phone]').forEach(e=>{e.textContent=arkData.phone;if(e.tagName==='A')e.href='tel:'+arkData.phone});
+    document.querySelectorAll('[data-email]').forEach(e=>{e.textContent=arkData.email||'';if(e.tagName==='A'&&arkData.email)e.href='mailto:'+arkData.email});
     document.querySelectorAll('[data-address]').forEach(e=>e.textContent=arkData.address);
     const hours=arkData.businessHours||DEFAULT.businessHours;
     document.querySelectorAll('[data-opening-days]').forEach(e=>e.textContent=hours.days||DEFAULT.businessHours.days);
-    document.querySelectorAll('[data-opening-label]').forEach(e=>e.textContent='Open '+(hours.days||DEFAULT.businessHours.days));
-    document.querySelectorAll('[data-opening-hours]').forEach(e=>e.textContent=(hours.openingTime||DEFAULT.businessHours.openingTime)+' – '+(hours.closingTime||DEFAULT.businessHours.closingTime));
+    document.querySelectorAll('[data-opening-label]').forEach(e=>e.textContent=hours.isOpen===false?'Closed':'Open '+(hours.days||DEFAULT.businessHours.days));
+    document.querySelectorAll('[data-opening-hours]').forEach(e=>e.textContent=hours.isOpen===false?(hours.specialHours||'Currently closed'):(hours.openingTime||DEFAULT.businessHours.openingTime)+' – '+(hours.closingTime||DEFAULT.businessHours.closingTime));
+    document.querySelectorAll('[data-special-hours]').forEach(e=>e.textContent=hours.specialHours||'');
+    document.querySelectorAll('[data-footer-heading]').forEach(e=>e.textContent=arkData.footer.heading||'The Ark Spa & Salon');
+    document.querySelectorAll('[data-footer-copyright]').forEach(e=>e.textContent=arkData.footer.copyright||'');
+    document.querySelectorAll('[data-footer-contact]').forEach(e=>e.textContent=arkData.footer.contactInfo||'');
+    const mapUrl=String(arkData.mapUrl||'https://maps.app.goo.gl/U3sPNq8YrgPUK1789');
+    document.querySelectorAll('[data-map]').forEach(a=>{a.href=mapUrl;a.removeAttribute('onclick')});
     document.querySelectorAll('[data-footer-about]').forEach(e=>e.textContent=arkData.footer.about);
     document.querySelectorAll('[data-socials]').forEach(renderSocials);
     document.querySelectorAll('[data-call]').forEach(a=>a.onclick=e=>{e.preventDefault();callArk()});
