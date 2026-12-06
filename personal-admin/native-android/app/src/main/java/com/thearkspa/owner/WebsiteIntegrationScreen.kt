@@ -299,22 +299,39 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 }
             }
 
-            if (selectedSection == "offers") ArkEditorCard("OFFERS & DISCOUNTS", "Discount and Special Offer are independent. Saving edits keeps the current live state; Apply and Deactivate control visibility.") {
+            if (selectedSection == "offers") ArkEditorCard("OFFERS & DISCOUNTS", "Discount and Special Offer are independent. Choose a category, then select the exact therapies that should receive the offer. Saving edits keeps the current live state; Apply and Deactivate control visibility.") {
+                val categoryNames = (0 until menu.length()).mapNotNull { index ->
+                    menu.optJSONObject(index)?.optString("category")?.takeIf { it.isNotBlank() }
+                }.distinct()
                 for (i in 0 until offers.length()) {
                     val offer = offers.optJSONObject(i) ?: continue
                     val type = offer.optString("type")
                     Text(if (type == "percentage") "DISCOUNT" else "SPECIAL OFFER", color = IntegrationGold, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                     if (type == "percentage") {
-                        ArkEditorField("DISCOUNT PERCENTAGE (1–100)", offer.optString("percent", "10"), { v ->
-                            edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("percent", v.toIntOrNull()?.coerceIn(1,100) ?: 10) }
-                        })
+                        val selectedPercent = offer.optInt("percent", 10).coerceIn(1, 100)
+                        var percentMenuExpanded by remember(i) { mutableStateOf(false) }
+                        Text("DISCOUNT PERCENTAGE", color = IntegrationGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Box {
+                            OutlinedButton(onClick = { percentMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text("$selectedPercent%")
+                            }
+                            DropdownMenu(expanded = percentMenuExpanded, onDismissRequest = { percentMenuExpanded = false },
+                                modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                                (1..100).forEach { percent ->
+                                    DropdownMenuItem(text = { Text("$percent%") }, onClick = {
+                                        edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("percent", percent) }
+                                        percentMenuExpanded = false
+                                    })
+                                }
+                            }
+                        }
                     } else {
                         ArkEditorField("OFFER NAME", offer.optString("title"), { v -> edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("title", v) } })
                         ArkEditorField("PRICE (₹)", offer.optString("rate"), { v -> edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("rate", v.toDoubleOrNull() ?: 0.0) } })
                         val durations = listOf("45 Minutes", "60 Minutes", "90 Minutes", "120 Minutes")
                         var duration by remember(offer.optString("duration")) { mutableStateOf(offer.optString("duration", "60 Minutes")) }
                         Text("DURATION", color = IntegrationGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                             durations.forEach { option ->
                                 FilterChip(selected = duration == option, onClick = {
                                     duration = option
@@ -323,23 +340,95 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                             }
                         }
                     }
-                    val scopeValue = offer.optString("scopeType", "all")
                     Text("APPLIES TO", color = IntegrationGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("all" to "All", "category" to "Category", "services" to "Selected services").forEach { (value, label) ->
-                            FilterChip(selected = scopeValue == value, onClick = {
-                                edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("scopeType", value) }
-                            }, label = { Text(label) })
+                    val scopeType = offer.optString("scopeType", "all")
+                    val savedCategory = offer.optString("category")
+                    val selectedCategory = if (scopeType == "all") "__all__" else savedCategory
+                    var categoryMenuExpanded by remember(i) { mutableStateOf(false) }
+                    Box {
+                        OutlinedButton(onClick = { categoryMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (selectedCategory == "__all__") "All Categories" else selectedCategory.ifBlank { "Choose Category" })
+                        }
+                        DropdownMenu(expanded = categoryMenuExpanded, onDismissRequest = { categoryMenuExpanded = false }) {
+                            DropdownMenuItem(text = { Text("All Categories") }, onClick = {
+                                edit {
+                                    val target = it.optJSONArray("offers")?.optJSONObject(i) ?: return@edit
+                                    target.put("scopeType", "all").put("category", "").put("serviceNames", JSONArray())
+                                }
+                                categoryMenuExpanded = false
+                            })
+                            categoryNames.forEach { category ->
+                                DropdownMenuItem(text = { Text(category) }, onClick = {
+                                    edit {
+                                        val target = it.optJSONArray("offers")?.optJSONObject(i) ?: return@edit
+                                        target.put("scopeType", "category").put("category", category).put("serviceNames", JSONArray())
+                                    }
+                                    categoryMenuExpanded = false
+                                })
+                            }
                         }
                     }
-                    if (scopeValue == "category" || scopeValue == "services") {
-                        val names = offer.optJSONArray("serviceNames") ?: JSONArray()
-                        ArkEditorField("CATEGORY", offer.optString("category"), { v -> edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("category", v) } })
-                        ArkEditorField("SELECTED SERVICE NAMES (comma-separated)", (0 until names.length()).joinToString(", ") { names.optString(it) }, { v ->
-                            val arr = JSONArray()
-                            v.split(",").map { it.trim() }.filter { it.isNotBlank() }.forEach { arr.put(it) }
-                            edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("serviceNames", arr) }
-                        })
+                    if (selectedCategory != "__all__" && selectedCategory.isNotBlank()) {
+                        val categoryServices = (0 until menu.length()).mapNotNull { index ->
+                            menu.optJSONObject(index)?.takeIf { it.optString("category") == selectedCategory }
+                        }
+                        val savedNames = offer.optJSONArray("serviceNames") ?: JSONArray()
+                        val savedSet = (0 until savedNames.length()).map { savedNames.optString(it) }.toSet()
+                        val allInCategory = scopeType == "category"
+                        Text("THERAPIES IN $selectedCategory", color = IntegrationGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("Select individual services, or keep all services in this category selected.", color = IntegrationMuted, fontSize = 10.sp)
+                        categoryServices.forEach { service ->
+                            val serviceName = service.optString("name")
+                            val checked = allInCategory || serviceName in savedSet
+                            Row(
+                                Modifier.fillMaxWidth().clickable {
+                                    edit {
+                                        val target = it.optJSONArray("offers")?.optJSONObject(i) ?: return@edit
+                                        val currentNames = if (target.optString("scopeType") == "category") {
+                                            categoryServices.map { item -> item.optString("name") }.toMutableSet()
+                                        } else {
+                                            val arr = target.optJSONArray("serviceNames") ?: JSONArray()
+                                            (0 until arr.length()).map { arr.optString(it) }.toMutableSet()
+                                        }
+                                        if (checked) currentNames.remove(serviceName) else currentNames.add(serviceName)
+                                        if (currentNames.isEmpty() || currentNames.size == categoryServices.size) {
+                                            target.put("scopeType", "category").put("serviceNames", JSONArray())
+                                        } else {
+                                            val arr = JSONArray()
+                                            currentNames.forEach { name -> arr.put(name) }
+                                            target.put("scopeType", "services").put("serviceNames", arr)
+                                        }
+                                        target.put("category", selectedCategory)
+                                    }.also { }
+                                }.padding(vertical = 3.dp),
+                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                            ) {
+                                Checkbox(checked = checked, onCheckedChange = {
+                                    edit {
+                                        val target = it.optJSONArray("offers")?.optJSONObject(i) ?: return@edit
+                                        val currentNames = if (target.optString("scopeType") == "category") {
+                                            categoryServices.map { item -> item.optString("name") }.toMutableSet()
+                                        } else {
+                                            val arr = target.optJSONArray("serviceNames") ?: JSONArray()
+                                            (0 until arr.length()).map { arr.optString(it) }.toMutableSet()
+                                        }
+                                        if (it == null) return@edit
+                                        if (checked) currentNames.remove(serviceName) else currentNames.add(serviceName)
+                                        if (currentNames.isEmpty() || currentNames.size == categoryServices.size) {
+                                            target.put("scopeType", "category").put("serviceNames", JSONArray())
+                                        } else {
+                                            val arr = JSONArray()
+                                            currentNames.forEach { name -> arr.put(name) }
+                                            target.put("scopeType", "services").put("serviceNames", arr)
+                                        }
+                                        target.put("category", selectedCategory)
+                                    }
+                                })
+                                Text(serviceName, color = Color(0xFF073F2D), fontSize = 12.sp)
+                            }
+                        }
+                    } else {
+                        Text("All services across all categories will receive this offer.", color = IntegrationMuted, fontSize = 10.sp)
                     }
                     Text(if (offer.optBoolean("active")) "LIVE ON WEBSITE" else "SAVED · NOT ACTIVE", color = if (offer.optBoolean("active")) Color(0xFF26734D) else IntegrationMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
