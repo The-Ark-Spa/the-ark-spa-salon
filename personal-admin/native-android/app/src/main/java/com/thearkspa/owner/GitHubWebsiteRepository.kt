@@ -28,6 +28,21 @@ internal class GitHubWebsiteRepository {
         return WebsiteSnapshot(content, response.getString("sha"), null)
     }
 
+    fun uploadAsset(token: String, path: String, bytes: ByteArray): String {
+        require(path.startsWith("assets/") && !path.contains("..")) { "Image path must stay inside the website assets folder." }
+        require(bytes.isNotEmpty() && bytes.size <= 5 * 1024 * 1024) { "Choose an image smaller than 5 MB." }
+        val body = JSONObject()
+            .put("message", "Upload website image from The Ark Spa Owner App")
+            .put("content", Base64.encodeToString(bytes, Base64.NO_WRAP))
+            .put("branch", BuildConfig.DATA_BRANCH)
+        val endpoint = "https://api.github.com/repos/The-Ark-Spa/the-ark-spa-salon/contents/" + path
+        val response = JSONObject(request("PUT", token, body.toString(), endpoint))
+        val file = response.optJSONObject("content")
+            ?: throw IOException("GitHub did not confirm the image upload.")
+        return file.optString("path").takeIf { it.isNotBlank() }
+            ?: throw IOException("GitHub confirmed no image path.")
+    }
+
     fun publish(token: String, content: String, currentSha: String): WebsiteSnapshot {
         val parsed = JSONObject(content)
         WebsiteSafetyRules.validateWebsiteContent(parsed)
