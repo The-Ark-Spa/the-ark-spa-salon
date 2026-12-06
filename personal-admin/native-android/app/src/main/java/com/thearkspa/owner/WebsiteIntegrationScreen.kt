@@ -639,17 +639,60 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                         ArkEditorField("PRICE (₹)", offer.optString("rate"), { v -> edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("rate", v.toDoubleOrNull() ?: 0.0) } })
                         ArkEditorField("DURATION", offer.optString("duration"), { v -> edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("duration", v) } })
                     }
-                    ArkEditorField("SCOPE (all / category / services)", offer.optString("scopeType", "all"), { v ->
-                        val safe = if (v in listOf("all", "category", "services")) v else "all"
-                        edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("scopeType", safe) }
-                    })
-                    ArkEditorField("CATEGORY", offer.optString("category"), { v -> edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("category", v) } })
-                    val names = offer.optJSONArray("serviceNames") ?: JSONArray()
-                    ArkEditorField("SERVICE NAMES (comma-separated)", (0 until names.length()).joinToString(", ") { names.optString(it) }, { v ->
-                        val a = JSONArray()
-                        v.split(",").map { it.trim() }.filter { it.isNotBlank() }.forEach { a.put(it) }
-                        edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("serviceNames", a) }
-                    })
+                    val scopeType = offer.optString("scopeType", "all")
+                    val categories = (0 until menu.length()).mapNotNull { menu.optJSONObject(it)?.optString("category")?.trim()?.takeIf { value -> value.isNotBlank() } }.distinct().sorted()
+                    var scopeExpanded by remember(offer.toString()) { mutableStateOf(false) }
+                    var categoryExpanded by remember(offer.toString()) { mutableStateOf(false) }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text("APPLIES TO", color = IntegrationMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.weight(1f))
+                        Box {
+                            TextButton(onClick = { scopeExpanded = true }) {
+                                Text(when (scopeType) { "category" -> "Specific Category"; "services" -> "Selected Services"; else -> "All Categories" })
+                            }
+                            DropdownMenu(expanded = scopeExpanded, onDismissRequest = { scopeExpanded = false }) {
+                                DropdownMenuItem(text = { Text("All Categories") }, onClick = {
+                                    scopeExpanded = false
+                                    edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("scopeType", "all") }
+                                })
+                                DropdownMenuItem(text = { Text("Specific Category") }, onClick = {
+                                    scopeExpanded = false
+                                    edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("scopeType", "category") }
+                                })
+                                DropdownMenuItem(text = { Text("Selected Services") }, onClick = {
+                                    scopeExpanded = false
+                                    edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("scopeType", "services") }
+                                })
+                            }
+                        }
+                    }
+                    if (scopeType == "category") {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Text("CATEGORY", color = IntegrationMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.weight(1f))
+                            Box {
+                                TextButton(onClick = { categoryExpanded = true }) {
+                                    Text(offer.optString("category").ifBlank { "Choose Category" })
+                                }
+                                DropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
+                                    categories.forEach { category ->
+                                        DropdownMenuItem(text = { Text(category) }, onClick = {
+                                            categoryExpanded = false
+                                            edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("category", category) }
+                                        })
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (scopeType == "services") {
+                        val names = offer.optJSONArray("serviceNames") ?: JSONArray()
+                        ArkEditorField("SERVICE NAMES (comma-separated)", (0 until names.length()).joinToString(", ") { names.optString(it) }, { v ->
+                            val a = JSONArray()
+                            v.split(",").map { it.trim() }.filter { it.isNotBlank() }.forEach { a.put(it) }
+                            edit { it.optJSONArray("offers")?.optJSONObject(i)?.put("serviceNames", a) }
+                        })
+                    }
                     Row {
                         Text("Active on website", color = IntegrationCream, fontSize = 11.sp)
                         Spacer(Modifier.weight(1f))
