@@ -49,7 +49,7 @@ private fun isTrustedArkOrigin(url: String?): Boolean {
 
 private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
 (function () {
-  var popupStyleId = 'ark-owner-popup-appearance';
+  window.__ARK_OWNER_APP__ = true;\n  var popupStyleId = 'ark-owner-popup-appearance';
   if (!document.getElementById(popupStyleId) && document.head) {
     var popupStyle = document.createElement('style');
     popupStyle.id = popupStyleId;
