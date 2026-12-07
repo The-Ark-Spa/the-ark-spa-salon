@@ -1450,8 +1450,18 @@ body:not(.admin-body) .offers-strip .offer-mini .offer-btn{
 }
 
 
-/* Mobile public pages: remove the trailing body spacer below the footer.
-   The fixed Call / WhatsApp / Book bar must not create a blank cream strip after page content. */
+/* Mobile public-page footer alignment: keep the footer at the bottom of short pages
+   so the page background cannot show as a blank strip beneath the green footer. */
 @media(max-width:760px){
-  body:not(.admin-body){padding-bottom:0!important}
+  body:not(.admin-body){
+    display:flex!important;
+    flex-direction:column!important;
+    min-height:100vh!important;
+    min-height:100dvh!important;
+    padding-bottom:0!important;
+  }
+  body:not(.admin-body)>footer{
+    margin-top:auto!important;
+    flex-shrink:0!important;
+  }
 }
