@@ -5,7 +5,7 @@ const SECTION_OWNER={'Rates':'main','Offers':'main','Hero':'main','Hero Section'
 const panel=n=>document.getElementById(PANELS[n]);
 function title(card){return(card.querySelector('.section-toggle h2')?.textContent||'').trim()}
 function enforce(){
-  const cards=[...document.querySelectorAll('.admin-section-card')], grouped={main:{},appointments:{},recovery:{}};
+  const cards=[...document.querySelectorAll('.admin-section-card')], grouped={main:{},appointments:{},settings:{}};
   cards.forEach(card=>{const o=SECTION_OWNER[title(card)];if(o)(grouped[o][title(card)]||=[]).push(card)});
   Object.entries(grouped).forEach(([owner,map])=>{const target=panel(owner);if(!target)return;Object.values(map).forEach(list=>{const keep=list.find(c=>c.parentElement===target)||list[0];list.forEach(c=>{if(c!==keep)c.remove()});if(keep.parentElement!==target)target.appendChild(keep)})});
 }
