@@ -42,7 +42,7 @@ android {
             manifestPlaceholders["appLabel"] = "ARK Test"
             buildConfigField("String", "DATA_BRANCH", "\"owner-app/integrated-completion\"")
         }
-        ownerTest {
+        create("ownerTest") {
             initWith(getByName("debug"))
             applicationIdSuffix = ".test"
             manifestPlaceholders["appLabel"] = "ARK Test"
