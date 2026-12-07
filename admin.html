@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin — The Ark Spa & Salon</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="admin-v2.css"><link rel="stylesheet" href="admin-rebuild.css"><link rel="preload" as="image" href="assets/ark-logo-reference.png"><script src="admin-local-auth.js"></script><script src="private-data-contract.js"></script><script src="app.js"></script><style id="gallery-library-ui">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin — The Ark Spa & Salon</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="admin-v2.css"><link rel="stylesheet" href="admin-rebuild.css"><link rel="preload" as="image" href="assets/ark-logo-reference.png"><script src="./admin-local-auth.js?v=20261207-auth-fix-1"></script><script src="private-data-contract.js"></script><script src="app.js"></script><style id="gallery-library-ui">
 #mainPanel .admin-section-card:has(#galleryAdmin) .gallery-library-head{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap}
 #mainPanel .admin-section-card:has(#galleryAdmin) .gallery-library-head>div:first-child{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 #mainPanel .admin-section-card:has(#galleryAdmin) #galleryLibraryCount{font-size:15px;color:var(--green)}
@@ -325,9 +325,22 @@
  const confirmWrap=document.getElementById('adminLocalConfirmWrap'),title=document.getElementById('adminLocalLoginTitle');
  const help=document.getElementById('adminLocalLoginHelp'),button=document.getElementById('adminLocalLoginButton');
  const message=document.getElementById('adminLocalLoginMessage');
+ const ensureAdminAuth=async()=>{
+  if(window.adminAuth&&typeof window.adminAuth.getCurrentAdmin==='function')return window.adminAuth;
+  await new Promise((resolve,reject)=>{
+   const script=document.createElement('script');
+   script.src='./admin-local-auth.js?v=20261207-auth-fix-1';
+   script.onload=resolve;
+   script.onerror=()=>reject(new Error('Admin login module could not be loaded. Refresh the page and try again.'));
+   document.head.appendChild(script);
+  });
+  if(!window.adminAuth||typeof window.adminAuth.getCurrentAdmin!=='function')throw new Error('Admin login module did not initialize correctly. Refresh and try again.');
+  return window.adminAuth;
+ };
  const boot=async()=>{
   try{
-   const current=await window.adminAuth.getCurrentAdmin();
+   const auth=await ensureAdminAuth();
+   const current=await auth.getCurrentAdmin();
    if(current){window.__arkAdminAuthorized=true;dashboard.hidden=false;login.hidden=true;return current;}
    login.hidden=false;
    const setup=!window.adminAuth.hasSavedCredential();
@@ -342,12 +355,13 @@
  form.addEventListener('submit',async e=>{
   e.preventDefault();message.textContent='';button.disabled=true;button.textContent='Please wait…';
   try{
-   const setup=!window.adminAuth.hasSavedCredential();
-   if(setup)await window.adminAuth.createLocalAdmin(id.value,password.value,confirm.value);
-   else await window.adminAuth.signInWithEmailAndPassword(id.value,password.value);
+   const auth=await ensureAdminAuth();
+   const setup=!auth.hasSavedCredential();
+   if(setup)await auth.createLocalAdmin(id.value,password.value,confirm.value);
+   else await auth.signInWithEmailAndPassword(id.value,password.value);
    window.__arkAdminAuthorized=true;login.hidden=true;dashboard.hidden=false;
    window.location.reload();
-  }catch(error){message.textContent=error&&error.message?error.message:'Login failed.';password.value='';confirm.value='';button.disabled=false;button.textContent=window.adminAuth.hasSavedCredential()?'Login to Admin':'Create Admin Login';}
+  }catch(error){message.textContent=error&&error.message?error.message:'Login failed.';password.value='';confirm.value='';button.disabled=false;button.textContent=window.adminAuth&&window.adminAuth.hasSavedCredential()?'Login to Admin':'Create Admin Login';}
  });
  window.__arkAdminAuthReady=boot();
 })();
