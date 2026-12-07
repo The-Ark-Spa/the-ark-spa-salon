@@ -427,7 +427,7 @@
 
 
 <div class="admin-section-card" style="margin-top:16px"><button class="section-toggle" type="button"><span><h2>Private Owner Settings</h2><span class="sub">Owner-only settings shared with the Android app</span></span><span class="chev">⌄</span></button><div class="admin-section-content"><p class="admin-note">Stored only in the private owner-data repository. Saving checks the latest file SHA to prevent overwriting newer changes from the other Admin interface.</p><textarea id="privateSettingsJson" rows="8" spellcheck="false" style="width:100%;font-family:monospace;white-space:pre;resize:vertical" placeholder="{}"></textarea><div class="admin-actions" style="margin-top:10px"><button class="btn" id="refreshPrivateSettings" type="button">Refresh Private Settings</button><button class="btn primary" id="savePrivateSettings" type="button">Save Private Settings</button></div><div id="privateSettingsStatus" class="status hidden" style="margin-top:10px"></div></div></div>
-<div class="backup-grid"><div class="backup-card"><h3>Backup</h3><p>Save a full backup of website content, private appointments and owner settings to the private GitHub repository, and download a copy to this device.</p><button class="btn" id="backupBtn" type="button" onclick="downloadSiteBackup()">Backup to GitHub + Download</button></div><div class="backup-card"><h3>Restore Backup</h3><p>Import a previously downloaded Ark settings JSON backup into this browser.</p><input id="restoreBackupFile" type="file" accept="application/json,.json" style="width:100%;margin:8px 0"><button class="btn" id="restoreBackupBtn" type="button">Restore Backup File</button></div><div class="backup-card"><h3>Reset Rates</h3><p>Restore only the approved rate data.</p><button class="btn danger" id="resetRates" type="button">Reset Rates</button></div><div class="backup-card"><h3>Reset Offers</h3><p>Remove saved offers only.</p><button class="btn danger" id="resetOffers" type="button">Reset Offers</button></div><div class="backup-card"><h3>Reset Gallery</h3><p>Restore the approved gallery and clear the custom library.</p><button class="btn danger" id="resetGallery" type="button">Reset Gallery</button></div><div class="backup-card"><h3>Restore Approved State</h3><p>Restore the complete approved working Ark state. Confirmation required.</p><button class="btn danger" id="restoreApproved" type="button">Restore Approved State</button></div></div><div id="recoveryMsg" class="status hidden" style="margin-top:14px"></div></div></div>
+<div class="backup-grid"><div class="backup-card"><h3>Download Backup</h3><p>Download a full backup file to this device only. This does not create a GitHub backup.</p><button class="btn" id="backupBtn" type="button" onclick="downloadSiteBackup()">Download Backup</button></div><div class="backup-card"><h3>GitHub Private Backup</h3><p>Save a full backup directly in the private GitHub repository. This does not download a file.</p><button class="btn" id="githubBackupBtn" type="button" onclick="createGitHubPrivateBackup()">GitHub Private Backup</button></div><div class="backup-card"><h3>Restore Backup</h3><p>Import a previously downloaded Ark settings JSON backup into this browser.</p><input id="restoreBackupFile" type="file" accept="application/json,.json" style="width:100%;margin:8px 0"><button class="btn" id="restoreBackupBtn" type="button">Restore Backup File</button></div><div class="backup-card"><h3>Reset Rates</h3><p>Restore only the approved rate data.</p><button class="btn danger" id="resetRates" type="button">Reset Rates</button></div><div class="backup-card"><h3>Reset Offers</h3><p>Remove saved offers only.</p><button class="btn danger" id="resetOffers" type="button">Reset Offers</button></div><div class="backup-card"><h3>Reset Gallery</h3><p>Restore the approved gallery and clear the custom library.</p><button class="btn danger" id="resetGallery" type="button">Reset Gallery</button></div><div class="backup-card"><h3>Restore Approved State</h3><p>Restore the complete approved working Ark state. Confirmation required.</p><button class="btn danger" id="restoreApproved" type="button">Restore Approved State</button></div></div><div id="recoveryMsg" class="status hidden" style="margin-top:14px"></div></div></div>
 </div>
 </div>
 </div>
@@ -736,21 +736,27 @@ function exportPrivateAppointments(){
 }
 async function downloadSiteBackup(){
   const button=$('backupBtn');
-  if(button){button.disabled=true;button.textContent='Creating GitHub Backup…';}
+  if(button){button.disabled=true;button.textContent='Preparing Download…';}
   try{
-    if(typeof window.arkCreateFullGitHubBackup!=='function')throw new Error('GitHub full-backup integration is not loaded. Refresh the Admin Panel.');
-    const result=await window.arkCreateFullGitHubBackup();
-    const data=result.backup;
+    if(typeof window.arkBuildFullBackup!=='function')throw new Error('Backup integration is not loaded. Refresh the Admin Panel.');
+    const data=await window.arkBuildFullBackup();
     const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
     a.href=url;a.download='the-ark-spa-full-backup-'+Date.now()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
-    recoveryMsg.classList.remove('hidden');
-    recoveryMsg.textContent='✓ Full backup committed to the private GitHub repository: '+result.path+' · Commit '+result.commit.slice(0,7)+'. A JSON copy was also downloaded to this device.';
+    recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='✓ Full backup file downloaded to this device. No GitHub backup was created.';
   }catch(e){
-    recoveryMsg.classList.remove('hidden');
-    recoveryMsg.textContent='GitHub backup failed; no backup commit was confirmed. '+(e&&e.message?e.message:String(e));
-  }finally{
-    if(button){button.disabled=false;button.textContent='Backup to GitHub + Download';}
-  }
+    recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='Download backup failed. '+(e&&e.message?e.message:String(e));
+  }finally{if(button){button.disabled=false;button.textContent='Download Backup';}}
+}
+async function createGitHubPrivateBackup(){
+  const button=$('githubBackupBtn');
+  if(button){button.disabled=true;button.textContent='Saving to GitHub…';}
+  try{
+    if(typeof window.arkCreateFullGitHubBackup!=='function')throw new Error('GitHub backup integration is not loaded. Refresh the Admin Panel.');
+    const result=await window.arkCreateFullGitHubBackup();
+    recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='✓ Backup saved in the private GitHub repository: '+result.path+' · Commit '+result.commit.slice(0,7)+'. No file was downloaded.';
+  }catch(e){
+    recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='GitHub private backup failed; no backup commit was confirmed. '+(e&&e.message?e.message:String(e));
+  }finally{if(button){button.disabled=false;button.textContent='GitHub Private Backup';}}
 }
 async function restoreSiteBackup(){
   const input=$('restoreBackupFile'),file=input&&input.files&&input.files[0];if(!file){recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='Choose a backup JSON file first.';return;}
