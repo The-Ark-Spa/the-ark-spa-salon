@@ -1,6 +1,6 @@
 package com.thearkspa.owner
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,7 +15,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -35,7 +38,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-private val BookingBg = Color(0xFFFBF6E9)
 private val BookingGreen = Color(0xFF073F2D)
 private val BookingGold = Color(0xFFC99A3A)
 private val BookingMuted = Color(0xFF65716B)
@@ -47,16 +49,20 @@ internal fun BookingManagementScreen() {
     val vault = remember { GitHubTokenVault(context.applicationContext) }
     val repository = remember { GitHubWebsiteRepository() }
     val scope = rememberCoroutineScope()
-    var bookingMode by rememberSaveable { mutableStateOf("Not loaded") }
-    var whatsappEnabled by rememberSaveable { mutableStateOf(false) }
-    var websiteAppointmentsEnabled by rememberSaveable { mutableStateOf(false) }
+    var whatsapp by rememberSaveable { mutableStateOf(false) }
+    var website by rememberSaveable { mutableStateOf(false) }
+    var app by rememberSaveable { mutableStateOf(false) }
+    var loaded by rememberSaveable { mutableStateOf(false) }
+    var dirty by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var status by rememberSaveable { mutableStateOf("Load the latest booking settings from the repository.") }
+    var sha by rememberSaveable { mutableStateOf("") }
+    var content by rememberSaveable { mutableStateOf("") }
+    var status by rememberSaveable { mutableStateOf("Connect to GitHub to load the saved booking controls.") }
 
     fun refresh() {
         val token = vault.read()
         if (token.isNullOrBlank()) {
-            status = "GitHub token is not configured. Save it in Settings first."
+            status = "GitHub token not configured. Save it in Settings first."
             return
         }
         busy = true
@@ -64,75 +70,111 @@ internal fun BookingManagementScreen() {
             try {
                 val snapshot = withContext(Dispatchers.IO) { repository.read(token) }
                 val data = JSONObject(snapshot.content)
-                bookingMode = data.optString("bookingMode", "whatsapp")
-                whatsappEnabled = data.optBoolean("bookingEnabled", bookingMode == "whatsapp")
-                websiteAppointmentsEnabled = data.optBoolean("websiteAppointmentsEnabled", false) ||
-                    data.optBoolean("websiteBookingEnabled", false)
-                status = "Latest booking settings loaded from GitHub."
+                val mode = data.optString("bookingMode", "")
+                whatsapp = if (data.has("whatsappBookingEnabled")) data.optBoolean("whatsappBookingEnabled")
+                    else data.optBoolean("bookingEnabled", mode == "both" || mode == "whatsapp")
+                website = if (data.has("websiteAppointmentsEnabled")) data.optBoolean("websiteAppointmentsEnabled")
+                    else data.optBoolean("websiteBookingEnabled", mode == "both" || mode == "website")
+                app = data.optBoolean("appBookingEnabled", false)
+                content = snapshot.content
+                sha = snapshot.sha
+                loaded = true
+                dirty = false
+                status = "Latest booking controls loaded from GitHub."
             } catch (e: Exception) {
-                status = e.message ?: "Could not load booking settings."
-            } finally {
-                busy = false
-            }
+                status = e.message ?: "Could not load booking controls."
+            } finally { busy = false }
+        }
+    }
+
+    fun save() {
+        val token = vault.read()
+        if (token.isNullOrBlank() || sha.isBlank() || content.isBlank()) {
+            status = "Load the latest settings before saving."
+            return
+        }
+        busy = true
+        scope.launch {
+            try {
+                val data = JSONObject(content)
+                    .put("whatsappBookingEnabled", whatsapp)
+                    .put("bookingEnabled", whatsapp)
+                    .put("websiteAppointmentsEnabled", website)
+                    .put("websiteBookingEnabled", website)
+                    .put("appBookingEnabled", app)
+                    .put("bookingMode", when {
+                        whatsapp && website -> "both"
+                        whatsapp -> "whatsapp"
+                        website -> "website"
+                        else -> "none"
+                    })
+                val result = withContext(Dispatchers.IO) {
+                    repository.publish(token, data.toString(2), sha)
+                }
+                content = result.content
+                sha = result.sha
+                dirty = false
+                status = "Booking controls saved to GitHub. Commit: " + (result.commit?.take(7) ?: "confirmed") + "."
+            } catch (e: Exception) {
+                status = e.message ?: "Save failed. Refresh before trying again."
+            } finally { busy = false }
         }
     }
 
     LaunchedEffect(Unit) { refresh() }
 
     Column(
-        Modifier.fillMaxSize()
-            .background(BookingBg)
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+        Modifier.fillMaxSize().then(rememberArkPremiumBackdrop())
+            .verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("APPOINTMENTS", color = BookingGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-        Text("Booking management", color = BookingGreen, fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
-        Text("Booking controls and appointment tools will be managed here, separately from website content editing.", color = BookingMuted, fontSize = 12.sp)
-
+        Text("BOOKINGS", color = BookingGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text("Booking Control", color = BookingGreen, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+        Text("Each booking channel has its own independent ON/OFF control.", color = BookingMuted, fontSize = 12.sp)
         Card(
             colors = CardDefaults.cardColors(containerColor = BookingCard),
             shape = MaterialTheme.shapes.large,
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x59C99A3A)),
+            border = BorderStroke(1.dp, Color(0x59C99A3A)),
             elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
         ) {
-            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("CURRENT BOOKING MODE", color = BookingGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Text(bookingMode.uppercase(), color = BookingGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("WhatsApp booking", color = BookingMuted, fontSize = 12.sp)
-                    Text(if (whatsappEnabled) "ON" else "OFF", color = BookingGreen, fontWeight = FontWeight.Bold)
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                BookingToggleRow("WhatsApp Booking", "Customer contacts the spa through WhatsApp.", whatsapp, loaded && !busy) {
+                    whatsapp = it; dirty = true
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Website appointments", color = BookingMuted, fontSize = 12.sp)
-                    Text(if (websiteAppointmentsEnabled) "ON" else "OFF", color = if (websiteAppointmentsEnabled) BookingGreen else BookingGold, fontWeight = FontWeight.Bold)
+                BookingToggleRow("Website Appointment", "Website appointment option; actual submission depends on the website's supported flow.", website, loaded && !busy) {
+                    website = it; dirty = true
                 }
-                Text("The existing Web Admin currently exposes WhatsApp Only as active. Website appointment submission is locked/OFF; this app does not change that protected production setting.", color = BookingMuted, fontSize = 11.sp)
-                Button(onClick = { refresh() }, enabled = !busy) {
-                    Text(if (busy) "Refreshing…" else "Refresh booking settings")
+                BookingToggleRow("App Booking", "Booking channel inside the owner app.", app, loaded && !busy) {
+                    app = it; dirty = true
+                }
+                Button(onClick = { save() }, enabled = loaded && dirty && !busy, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (busy) "Please wait…" else "Save")
+                }
+                OutlinedButton(onClick = { refresh() }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                    Text("Refresh from GitHub")
                 }
             }
         }
-
-        Card(
-            colors = CardDefaults.cardColors(containerColor = BookingCard),
-            shape = MaterialTheme.shapes.large,
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x59C99A3A)),
-            elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
-        ) {
-            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("APPOINTMENT INBOX", color = BookingGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Text("Appointment list, status updates, viewing, copy and export", color = BookingGreen, fontWeight = FontWeight.SemiBold)
-                Text("The current website Admin Panel marks its appointment inbox as retained but OFF in GitHub-only mode. No live appointment records or submission endpoint are currently available to this app, so this screen does not show invented bookings or pretend that status/export actions work.", color = BookingMuted, fontSize = 11.sp)
-                Surface(color = Color(0xFFF3EBDD), shape = MaterialTheme.shapes.medium) {
-                    Text("INBOX STATUS: NOT CONNECTED", modifier = Modifier.padding(12.dp), color = BookingGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-
         Surface(color = BookingGreen, shape = MaterialTheme.shapes.medium) {
-            Text(status, modifier = Modifier.padding(13.dp), color = BookingBg, fontSize = 11.sp)
+            Text(status, modifier = Modifier.padding(13.dp), color = Color(0xFFFFFDF7), fontSize = 11.sp)
         }
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun BookingToggleRow(
+    title: String,
+    description: String,
+    checked: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, color = BookingGreen, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            Text(description, color = BookingMuted, fontSize = 10.sp)
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
     }
 }
