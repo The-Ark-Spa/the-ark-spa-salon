@@ -464,10 +464,8 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null, onOpenSett
     ) {
         if (data == null) {
             if (selectedSection == null) {
-                ArkEditorCard(if (hasToken) "WEBSITE DATA NOT LOADED" else "CONNECT GITHUB ONCE", if (hasToken) "The saved GitHub connection could not load website data. Retry the read below; your selected management options remain available." else "Connect GitHub once in Settings. After verification, all eight Manage sections will load the same website data without repeating this connection prompt.") {
-                    Text(if (busy) "Loading website data…" else status, color = IntegrationMuted, fontSize = 12.sp)
-                    Button(onClick = { if (hasToken) load() else onOpenSettings() }, enabled = !busy) { Text(if (hasToken) "Retry website data" else "Open Settings") }
-                }
+                Text(if (busy) "Loading website data…" else status, color = IntegrationMuted, fontSize = 12.sp)
+                Text("Connection and recovery controls are kept in Settings. Manage contains website-management options only.", color = IntegrationMuted, fontSize = 10.sp)
                 Text("WEBSITE MANAGEMENT", color = IntegrationGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Text("Choose a section", color = Color(0xFF073F2D), fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
                 val modules = listOf(
@@ -495,10 +493,8 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null, onOpenSett
                 }
             } else {
                 TextButton(onClick = { selectedSection = null }) { Text("← All management sections", color = IntegrationGold) }
-                ArkEditorCard(if (hasToken) "WEBSITE DATA NOT LOADED" else "CONNECT GITHUB ONCE", if (hasToken) "The selected section is ready, but the latest website data has not loaded. Retry the authenticated read." else "The " + selectedSection + " editor needs the verified GitHub connection. Connect once in Settings; this same connection unlocks every Manage section.") {
-                    Text(if (busy) "Loading website data…" else status, color = IntegrationMuted, fontSize = 12.sp)
-                    Button(onClick = { if (hasToken) load() else onOpenSettings() }, enabled = !busy) { Text(if (hasToken) "Load this section" else "Open Settings") }
-                }
+                Text(if (busy) "Loading website data…" else status, color = IntegrationMuted, fontSize = 12.sp)
+                Text("This website editor will open when website data is available. Connection controls remain in Settings.", color = IntegrationMuted, fontSize = 10.sp)
             }
         } else {
             if (selectedSection == null) {
