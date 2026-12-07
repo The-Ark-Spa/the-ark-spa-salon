@@ -132,6 +132,119 @@ private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
           frameWindow.document.head.appendChild(formStyle);
         }
       } catch (_) {}
+      // App-only receiver for the existing live appointment form. This listener
+      // is injected into the preview iframe; no public Website source is changed.
+      var ownerForm = frameWindow.document.getElementById('bookingForm');
+      if (ownerForm && !ownerForm.__arkOwnerBookingFormBridgeAttached) {
+        ownerForm.__arkOwnerBookingFormBridgeAttached = true;
+        var updateOwnerSubmitState = function() {
+          var data = frameWindow.arkData || {};
+          var enabled = data.websiteAppointmentsEnabled === true || data.appBookingEnabled === true;
+          var button = ownerForm.querySelector('#submitAppointment');
+          if (!button) return;
+          var shouldDisable = !enabled || !ownerForm.checkValidity();
+          if (button.disabled !== shouldDisable) button.disabled = shouldDisable;
+        };
+        var queueOwnerSubmitState = function() { frameWindow.setTimeout(updateOwnerSubmitState, 0); };
+        ownerForm.addEventListener('input', queueOwnerSubmitState, true);
+        ownerForm.addEventListener('change', queueOwnerSubmitState, true);
+        var ownerSubmitButton = ownerForm.querySelector('#submitAppointment');
+        if (ownerSubmitButton && frameWindow.MutationObserver) {
+          new frameWindow.MutationObserver(updateOwnerSubmitState).observe(ownerSubmitButton, {
+            attributes: true, attributeFilter: ['disabled']
+          });
+        }
+        ownerForm.addEventListener('submit', function(event) {
+          var data = frameWindow.arkData || {};
+          var destinations = {
+            website: data.websiteAppointmentsEnabled === true,
+            app: data.appBookingEnabled === true
+          };
+          if (!destinations.website && !destinations.app) return;
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          var message = ownerForm.querySelector('#msg');
+          var guestCount = Math.max(1, Math.min(4, Number(ownerForm.querySelector('#guestCount') && ownerForm.querySelector('#guestCount').value) || 1));
+          var selections = [];
+          var priceFor = function(element) {
+            var raw = String(element && element.innerText || '').replace(/,/g, '');
+            var match = raw.match(/(?:₹\\s*)?([0-9]+(?:\\.[0-9]+)?)/);
+            return match ? Number(match[1]) : null;
+          };
+          if (guestCount === 1) {
+            var service = ownerForm.querySelector('#service');
+            var offer = ownerForm.querySelector('#offer');
+            var duration = ownerForm.querySelector('#duration');
+            selections.push({
+              person: 1,
+              service: service && service.value || '',
+              offer: offer && offer.value || '',
+              duration: duration && duration.value || '',
+              regularPrice: null,
+              quotedPrice: priceFor(ownerForm.querySelector('#singleRate'))
+            });
+          } else {
+            var cards = Array.prototype.slice.call(ownerForm.querySelectorAll('.guest-card'));
+            if (cards.length !== guestCount) {
+              if (message) message.textContent = 'Please select therapy and duration for every person.';
+              return;
+            }
+            cards.forEach(function(card, index) {
+              var service = card.querySelector('.guest-service');
+              var offer = card.querySelector('.guest-offer');
+              var duration = card.querySelector('.guest-duration');
+              selections.push({
+                person: index + 1,
+                service: service && service.value || '',
+                offer: offer && offer.value || '',
+                duration: duration && duration.value || '',
+                regularPrice: null,
+                quotedPrice: priceFor(card.querySelector('.guest-rate'))
+              });
+            });
+          }
+          if (selections.some(function(item) { return !item.service || !item.duration; })) {
+            if (message) message.textContent = 'Please select therapy and duration for every person.';
+            return;
+          }
+          var rawPhone = String((ownerForm.querySelector('[name="phone"]') || {}).value || '');
+          var phoneDigits = rawPhone.replace(/\\D/g, '');
+          var phone = phoneDigits.length > 10 ? phoneDigits.slice(-10) : phoneDigits;
+          if (!/^[6-9][0-9]{9}$/.test(phone)) {
+            if (message) message.textContent = 'Please enter a valid 10-digit mobile number.';
+            return;
+          }
+          var date = String((ownerForm.querySelector('[name="date"]') || {}).value || '');
+          var time = String((ownerForm.querySelector('[name="time"]') || {}).value || '');
+          if (!date || !time) {
+            if (message) message.textContent = 'Please select the preferred date and time.';
+            return;
+          }
+          var bookingId = frameWindow.crypto && frameWindow.crypto.randomUUID
+            ? frameWindow.crypto.randomUUID()
+            : 'ark-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+          var payload = {
+            format: 'the-ark-spa-booking-intake',
+            schemaVersion: 1,
+            source: 'website',
+            id: bookingId,
+            createdAt: new Date().toISOString(),
+            customer: {
+              name: String((ownerForm.querySelector('[name="name"]') || {}).value || '').trim(),
+              phone: phone
+            },
+            requestedSlot: { date: date, time: time },
+            selections: selections,
+            destinations: destinations
+          };
+          if (message) message.textContent = 'Saving appointment securely to the owner inbox…';
+          if (ownerSubmitButton) ownerSubmitButton.disabled = true;
+          frameWindow.dispatchEvent(new frameWindow.CustomEvent('ark:booking-intake-ready', {
+            detail: { payload: payload }
+          }));
+        }, true);
+        updateOwnerSubmitState();
+      }
       if (frameWindow.__arkOwnerBookingBridgeAttached) return;
       frameWindow.__arkOwnerBookingBridgeAttached = true;
       frameWindow.addEventListener('ark:booking-intake-ready',function(event){
@@ -198,8 +311,17 @@ private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
     if (!message) return;
     if (result.status === 'received') {
       message.textContent = formCfg.successMessage || 'Appointment saved securely to the Owner Private Repository.';
+      try {
+        var savedButton = frameWindow && frameWindow.document && frameWindow.document.getElementById('submitAppointment');
+        if (savedButton) savedButton.disabled = true;
+      } catch (_) {}
     } else if (result.status === 'failed') {
       message.textContent = (formCfg.errorMessage || 'Appointment was NOT saved.') + ' ' + (result.reason || 'Private receiver failed.') + ' Please contact the spa directly.';
+      try {
+        var retryButton = frameWindow && frameWindow.document && frameWindow.document.getElementById('submitAppointment');
+        var retryForm = frameWindow && frameWindow.document && frameWindow.document.getElementById('bookingForm');
+        if (retryButton && retryForm) retryButton.disabled = !retryForm.checkValidity();
+      } catch (_) {}
     }
   });
 })();
