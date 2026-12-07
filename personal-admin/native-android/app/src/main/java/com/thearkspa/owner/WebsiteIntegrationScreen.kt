@@ -2,6 +2,7 @@ package com.thearkspa.owner
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -53,9 +54,9 @@ private fun ArkEditorCard(title: String, subtitle: String = "", content: @Compos
     }
 }
 
-private val WebsiteJsonSaver = Saver<JSONObject?, String?>(
-    save = { value -> value?.toString() },
-    restore = { value -> value?.let { JSONObject(it) } }
+private val WebsiteJsonSaver = Saver<JSONObject?, String>(
+    save = { value -> value?.toString().orEmpty() },
+    restore = { value -> value.takeIf { it.isNotBlank() }?.let { JSONObject(it) } }
 )
 
 @Composable
