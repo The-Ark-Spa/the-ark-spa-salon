@@ -457,7 +457,7 @@ private fun OwnerSectionHeader() {
         Box(
             Modifier.fillMaxSize().background(
                 Brush.horizontalGradient(
-                    listOf(Color(0xE805291E), Color(0xD9073F2D), Color(0xE805291E))
+                    listOf(Color(0xD90D5A41), Color(0xC91A7655), Color(0xD90D5A41))
                 )
             )
         )
@@ -481,19 +481,6 @@ private fun OwnerSectionHeader() {
                     fontSize = 19.sp,
                     fontFamily = FontFamily.Serif,
                     fontWeight = FontWeight.SemiBold
-                )
-            }
-            Surface(
-                color = Color(0xD9C99A3A),
-                shape = RoundedCornerShape(20.dp)
-            ) {
-                Text(
-                    "OWNER",
-                    Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-                    color = Color(0xFF17251D),
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.sp
                 )
             }
         }
