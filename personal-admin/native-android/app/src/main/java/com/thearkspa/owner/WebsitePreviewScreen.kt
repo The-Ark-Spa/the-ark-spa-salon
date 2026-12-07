@@ -68,6 +68,43 @@ private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
     ].join('');
     document.head.appendChild(ownerLayoutStyle);
   }
+  // The current published index.html has no location/map section at all.
+  // Add the map only inside this owner-app WebView; never modify the public site.
+  function ensureOwnerLocationMap() {
+    if (!document.body || document.getElementById('ark-owner-location-section')) return;
+    var anchor = document.querySelector('.footer-info') || document.querySelector('footer');
+    if (!anchor) return;
+    var section = document.createElement('section');
+    section.id = 'ark-owner-location-section';
+    section.className = 'ark-location-section';
+    section.style.cssText = 'display:block!important;visibility:visible!important;opacity:1!important;width:min(1120px,90%);margin:30px auto;padding:22px;box-sizing:border-box;border:1px solid rgba(201,154,58,.55);border-radius:20px;background:#073f2d;color:#f7edda;box-shadow:0 12px 32px rgba(0,0,0,.12)';
+    var heading = document.createElement('h2');
+    heading.textContent = 'FIND THE ARK SPA';
+    heading.style.cssText = 'margin:0 0 8px;text-align:center;color:#e7c66b;font:700 22px Georgia,serif;letter-spacing:.06em';
+    var address = document.createElement('p');
+    address.textContent = 'Shop no. 30, 2nd Floor, Malhar Mall, Vijay Nagar, Indore';
+    address.style.cssText = 'margin:0 0 16px;text-align:center;color:#f7edda;font-size:14px;line-height:1.5';
+    var map = document.createElement('iframe');
+    map.className = 'ark-location-map';
+    map.title = 'The Ark Spa location map';
+    map.loading = 'lazy';
+    map.referrerPolicy = 'no-referrer-when-downgrade';
+    map.src = 'https://www.google.com/maps?q=Shop%20no.%2030%2C%202nd%20Floor%2C%20Malhar%20Mall%2C%20Vijay%20Nagar%2C%20Indore&output=embed';
+    map.style.cssText = 'display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;height:clamp(260px,42vw,380px)!important;min-height:260px!important;border:0;border-radius:14px;background:#e8e4d9';
+    var directions = document.createElement('a');
+    directions.href = 'https://maps.app.goo.gl/U3sPNq8YrgPUK1789';
+    directions.target = '_blank';
+    directions.rel = 'noopener noreferrer';
+    directions.textContent = 'OPEN DIRECTIONS IN GOOGLE MAPS';
+    directions.style.cssText = 'display:block;width:max-content;max-width:100%;box-sizing:border-box;margin:14px auto 0;padding:11px 18px;border:1px solid #e7c66b;border-radius:24px;background:#e7c66b;color:#173b30;text-decoration:none;text-align:center;font-size:12px;font-weight:800;letter-spacing:.04em';
+    section.appendChild(heading);
+    section.appendChild(address);
+    section.appendChild(map);
+    section.appendChild(directions);
+    anchor.parentNode.insertBefore(section, anchor);
+  }
+  ensureOwnerLocationMap();
+
   function syncOwnerOffersVisibility() {
     var strip = document.querySelector('.offers-strip');
     if (!strip) return;
