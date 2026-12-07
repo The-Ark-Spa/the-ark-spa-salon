@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
 import androidx.activity.compose.setContent
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -48,11 +49,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +63,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -68,6 +71,10 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
 import java.util.concurrent.Executor
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 private val ArkDeep = Color(0xFF073F2D)
 private val ArkGreen = Color(0xFF0D5A41)
@@ -152,7 +159,10 @@ class MainActivity : FragmentActivity() {
         setContent {
             MaterialTheme(colorScheme = ArkColorScheme) {
                 if (isUnlocked) {
-                    ArkOwnerApp()
+                    ArkOwnerApp(onLogout = {
+                        isUnlocked = false
+                        securityMessage = "Owner session ended. Authenticate to unlock again."
+                    })
                 } else {
                     OwnerLockScreen(
                         isFirstEnrollment = firstEnrollment,
@@ -170,16 +180,10 @@ class MainActivity : FragmentActivity() {
 
     override fun onStart() {
         super.onStart()
-        if (securityReady && !isUnlocked) authenticateOwner()
-    }
-
-    override fun onStop() {
-        if (isUnlocked) {
-            isUnlocked = false
-            securityMessage = "App locked because it moved to the background."
+        if (securityReady) {
+            lifecycleScope.launch { ArkAppUpdateState.check() }
+            if (!isUnlocked) authenticateOwner()
         }
-        authenticationInProgress = false
-        super.onStop()
     }
 
     private fun authenticateOwner() {
@@ -243,35 +247,26 @@ private fun OwnerLockScreen(
     onAuthenticate: () -> Unit,
     onOpenSecuritySettings: () -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
+    Box(Modifier.fillMaxSize()) {
+        AsyncImage(
+            model = ArkBuddhaHeroUrl,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+        Box(
+            Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFFFBF6E9), Color(0xFFFFFDF7), Color(0xFFF4EBD8))
+                    listOf(Color(0xD905291E), Color(0xE6073F2D), Color(0xF005291E))
                 )
             )
-            .padding(26.dp),
-        contentAlignment = Alignment.Center
-    ) {
+        )
         Column(
+            modifier = Modifier.fillMaxSize().padding(26.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Surface(
-                shape = RoundedCornerShape(25.dp),
-                color = ArkCream,
-                modifier = Modifier.size(76.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    AsyncImage(
-                        model = ArkLogoUrl,
-                        contentDescription = "The Ark Spa logo",
-                        modifier = Modifier.padding(7.dp).fillMaxSize(),
-                        contentScale = ContentScale.Fit
-                    )
-                }
-            }
+            ArkLogoImage(Modifier.size(100.dp), "The Ark Spa logo")
             Spacer(Modifier.height(22.dp))
             Text(
                 "THE ARK SPA & SALON",
@@ -300,7 +295,7 @@ private fun OwnerLockScreen(
                 if (isFirstEnrollment) {
                     "Use your phone's biometric or secure screen credential to bind this app installation to this device."
                 } else {
-                    "Authenticate with your phone's secure screen credential to continue. The app locks again when sent to the background."
+                    "Authenticate with your phone's secure screen credential to continue. Your session remains active until you explicitly lock or log out."
                 },
                 color = ArkMuted,
                 fontSize = 13.sp,
@@ -350,10 +345,10 @@ private fun OwnerLockScreen(
 }
 
 @Composable
-private fun ArkOwnerApp() {
+private fun ArkOwnerApp(onLogout: () -> Unit) {
     var selectedTab by remember { mutableIntStateOf(0) }
-    val stateHolder = rememberSaveableStateHolder()
-    val tabs = listOf("Home", "Manage", "Booking", "Settings")
+    val updateVersion = ArkAppUpdateState.latestVersion
+    val tabs = listOf("Home", "Manage", "Bookings", "Settings")
     val icons = listOf(
         Icons.Rounded.Language,
         Icons.Rounded.Dashboard,
@@ -370,7 +365,13 @@ private fun ArkOwnerApp() {
                             selected = selectedTab == index,
                             onClick = { selectedTab = index },
                             icon = { Icon(icons[index], contentDescription = label) },
-                            label = { Text(label, fontSize = 10.sp) }
+                            label = {
+                                Text(
+                                    if (index == 3 && updateVersion != null) "Settings · UPDATE" else label,
+                                    fontSize = 10.sp,
+                                    color = if (index == 3 && updateVersion != null) ArkLightGold else ArkCream
+                                )
+                            }
                         )
                     }
                 }
@@ -380,18 +381,30 @@ private fun ArkOwnerApp() {
                 modifier = Modifier.fillMaxSize().padding(insets),
                 color = ArkCream
             ) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    stateHolder.SaveableStateProvider("home-tab") {
-                        if (selectedTab == 0) WebsitePreviewScreen()
+                Column(Modifier.fillMaxSize().background(ArkCream)) {
+                    if (updateVersion != null) {
+                        Surface(
+                            color = Color(0xFFFFE8B0),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("ARK update available · v$updateVersion", color = ArkDeep, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                TextButton(onClick = { selectedTab = 3 }) {
+                                    Text("VIEW", color = ArkGreen, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
                     }
-                    stateHolder.SaveableStateProvider("manage-tab") {
+                    if (selectedTab != 0) OwnerSectionHeader()
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        if (selectedTab == 0) HomeScreen()
                         if (selectedTab == 1) WebsiteIntegrationScreen()
-                    }
-                    stateHolder.SaveableStateProvider("booking-tab") {
                         if (selectedTab == 2) BookingManagementScreen()
-                    }
-                    stateHolder.SaveableStateProvider("settings-tab") {
-                        if (selectedTab == 3) BackupRestoreScreen()
+                        if (selectedTab == 3) SettingsOverviewScreen(onLogout = onLogout)
                     }
                 }
             }
@@ -400,199 +413,86 @@ private fun ArkOwnerApp() {
 }
 
 @Composable
-private fun HomeScreen(onModuleClick: (String) -> Unit) {
-    val modules = listOf(
-        ModuleCard("Website", "Content & appearance", Icons.Rounded.Language),
-        ModuleCard("Appointments", "Booking control", Icons.Rounded.CalendarMonth),
-        ModuleCard("Offers", "Promotions & discounts", Icons.Rounded.Campaign),
-        ModuleCard("Overview", "Business at a glance", Icons.Rounded.Dashboard)
+private fun SummaryMetricCard(label: String, value: String, modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(13.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFF4EBD8))
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(value, color = ArkGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(label, color = Color(0xFF65716B), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
+        }
+    }
+}
+
+@Composable
+private fun ArkLogoImage(modifier: Modifier = Modifier, contentDescription: String? = "The Ark Spa logo") {
+    val context = LocalContext.current
+    val request = remember(context) {
+        coil.request.ImageRequest.Builder(context)
+            .data(ArkLogoUrl)
+            .transformations(ArkLogoBackgroundRemoval())
+            .build()
+    }
+    AsyncImage(
+        model = request,
+        contentDescription = contentDescription,
+        modifier = modifier,
+        contentScale = ContentScale.Fit
     )
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFF0C563D), ArkDeep, Color(0xFF03170F))
+}
+
+@Composable
+private fun OwnerSectionHeader() {
+    Box(
+        Modifier.fillMaxWidth().height(94.dp)
+    ) {
+        AsyncImage(
+            model = ArkBuddhaHeroUrl,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.horizontalGradient(
+                    listOf(Color(0xD90D5A41), Color(0xC91A7655), Color(0xD90D5A41))
                 )
             )
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 16.dp)
-    ) {
+        )
         Row(
+            Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxWidth()
+            horizontalArrangement = Arrangement.spacedBy(13.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(54.dp)
-                    .clip(RoundedCornerShape(15.dp))
-                    .background(ArkCream),
-                contentAlignment = Alignment.Center
-            ) {
-                AsyncImage(
-                    model = ArkLogoUrl,
-                    contentDescription = "The Ark Spa logo",
-                    modifier = Modifier.size(48.dp),
-                    contentScale = ContentScale.Fit
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
+            ArkLogoImage(Modifier.size(66.dp), "The Ark Spa & Salon transparent logo")
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
                     "THE ARK SPA & SALON",
-                    color = ArkDeep,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.8.sp
-                )
-                Text(
-                    "Owner Control Centre",
-                    color = ArkDeep,
-                    fontSize = 20.sp,
-                    fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text("Your private business companion", color = Color(0xFF65716B), fontSize = 10.sp)
-            }
-            Surface(shape = CircleShape, color = ArkGreen) {
-                Text(
-                    "OWNER",
-                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
                     color = ArkLightGold,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp
+                    letterSpacing = 1.5.sp
                 )
-            }
-        }
-
-        Spacer(Modifier.height(20.dp))
-
-        Card(
-            modifier = Modifier.fillMaxWidth().height(204.dp),
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF104B36))
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                AsyncImage(
-                    model = ArkBuddhaHeroUrl,
-                    contentDescription = "The Ark Spa website Buddha hero artwork",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                0.0f to Color(0x1203170F),
-                                0.42f to Color(0x2203170F),
-                                1.0f to Color(0xE603170F)
-                            )
-                        )
-                )
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(18.dp)
-                ) {
-                    Text(
-                        "THE ARK SPA",
-                        color = ArkLightGold,
-                        fontSize = 10.sp,
-                        letterSpacing = 2.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        "A space to relax.",
-                        color = ArkCream,
-                        fontSize = 23.sp,
-                        fontFamily = FontFamily.Serif,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        "Your business, in the palm of your hand.",
-                        color = Color(0xFFE4EAE5),
-                        fontSize = 11.sp
-                    )
-                }
-            }
-        }
-
-        Spacer(Modifier.height(20.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                "QUICK ACCESS",
-                color = ArkDeep,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.7.sp
-            )
-            Text("OWNER ONLY", color = ArkMuted, fontSize = 9.sp, letterSpacing = 1.sp)
-        }
-        Spacer(Modifier.height(10.dp))
-
-        modules.chunked(2).forEach { pair ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                pair.forEach { module ->
-                    Card(
-                        modifier = Modifier.weight(1f).height(112.dp).clickable { onModuleClick(module.title) },
-                        shape = RoundedCornerShape(17.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFDF7)),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxSize().padding(14.dp),
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                module.icon,
-                                contentDescription = null,
-                                tint = ArkLightGold,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            Spacer(Modifier.height(9.dp))
-                            Text(
-                                module.title,
-                                color = ArkDeep,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(module.subtitle, color = Color(0xFF65716B), fontSize = 9.sp)
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-        }
-
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = Color(0xFFFFFDF7),
-            shape = RoundedCornerShape(14.dp)
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(9.dp)
-            ) {
-                Surface(color = ArkGold, shape = CircleShape, modifier = Modifier.size(7.dp)) {}
                 Text(
-                    "Private owner app · Device protected",
-                    color = Color(0xFF65716B),
-                    fontSize = 10.sp
+                    "Owner Control Centre",
+                    color = ArkCream,
+                    fontSize = 19.sp,
+                    fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         }
-        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun HomeScreen() {
+    Box(
+        modifier = Modifier.fillMaxSize().background(ArkDeep)
+    ) {
+        WebsitePreviewScreen(modifier = Modifier.fillMaxSize())
     }
 }
 

@@ -11,12 +11,49 @@ internal data class WebsiteSnapshot(val content: String, val sha: String, val co
 
 /** Reads and writes exactly data/site-content.json in the new Ark Spa repository. */
 internal class GitHubWebsiteRepository {
+    fun verifyAccess(token: String) {
+        val metadata = JSONObject(request("GET", token, null, "https://api.github.com/repos/The-Ark-Spa/the-ark-spa-salon"))
+        val permissions = metadata.optJSONObject("permissions")
+            ?: throw IOException("GitHub did not report repository permissions for this token.")
+        if (!permissions.optBoolean("pull")) throw IOException("Token does not have read access to the public website repository.")
+        if (!permissions.optBoolean("push")) throw IOException("Token needs Contents write permission on the public website repository.")
+        read(token)
+    }
+
     fun read(token: String): WebsiteSnapshot {
         val response = JSONObject(request("GET", token, null))
         val encoded = response.getString("content").replace("\n", "")
         val content = String(Base64.decode(encoded, Base64.DEFAULT), Charsets.UTF_8)
         JSONObject(content)
         return WebsiteSnapshot(content, response.getString("sha"), null)
+    }
+
+    fun uploadAsset(token: String, path: String, bytes: ByteArray): String {
+        require(path.startsWith("assets/") && !path.contains("..")) { "Image path must stay inside the website assets folder." }
+        require(bytes.isNotEmpty() && bytes.size <= 5 * 1024 * 1024) { "Choose an image smaller than 5 MB." }
+        val body = JSONObject()
+            .put("message", "Upload website image from The Ark Spa Owner App")
+            .put("content", Base64.encodeToString(bytes, Base64.NO_WRAP))
+            .put("branch", BuildConfig.DATA_BRANCH)
+        val endpoint = "https://api.github.com/repos/The-Ark-Spa/the-ark-spa-salon/contents/" + path
+        val response = JSONObject(request("PUT", token, body.toString(), endpoint))
+        val file = response.optJSONObject("content")
+            ?: throw IOException("GitHub did not confirm the image upload.")
+        return file.optString("path").takeIf { it.isNotBlank() }
+            ?: throw IOException("GitHub confirmed no image path.")
+    }
+
+    fun deleteGalleryAsset(token: String, path: String) {
+        require(path.startsWith("assets/gallery/") && !path.contains("..")) { "Only uploaded gallery images can be deleted from the library." }
+        val endpoint = "https://api.github.com/repos/The-Ark-Spa/the-ark-spa-salon/contents/" + path
+        val current = JSONObject(request("GET", token, null, endpoint + "?ref=" + BuildConfig.DATA_BRANCH))
+        val sha = current.optString("sha").takeIf { it.isNotBlank() }
+            ?: throw IOException("GitHub did not return the image revision needed for deletion.")
+        val body = JSONObject()
+            .put("message", "Delete uploaded gallery image from The Ark Spa Owner App")
+            .put("sha", sha)
+            .put("branch", BuildConfig.DATA_BRANCH)
+        request("DELETE", token, body.toString(), endpoint)
     }
 
     fun publish(token: String, content: String, currentSha: String): WebsiteSnapshot {
@@ -26,7 +63,7 @@ internal class GitHubWebsiteRepository {
             .put("message", "Update website content from The Ark Spa Owner App")
             .put("content", Base64.encodeToString(content.toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
             .put("sha", currentSha)
-            .put("branch", "main")
+            .put("branch", BuildConfig.DATA_BRANCH)
         val response = JSONObject(request("PUT", token, body.toString()))
         val contentObject = response.optJSONObject("content")
             ?: throw IOException("GitHub did not confirm the updated website file.")
@@ -34,8 +71,9 @@ internal class GitHubWebsiteRepository {
             response.optJSONObject("commit")?.optString("sha"))
     }
 
-    private fun request(method: String, token: String, body: String?): String {
-        val url = URL("https://api.github.com/repos/The-Ark-Spa/the-ark-spa-salon/contents/data/site-content.json")
+    private fun request(method: String, token: String, body: String?, endpoint: String? = null): String {
+        val query = if (method == "GET" && endpoint == null) "?ref=" + BuildConfig.DATA_BRANCH else ""
+        val url = URL(endpoint ?: "https://api.github.com/repos/The-Ark-Spa/the-ark-spa-salon/contents/data/site-content.json" + query)
         val connection = (url.openConnection() as HttpURLConnection).apply {
             requestMethod = method
             connectTimeout = 15000
