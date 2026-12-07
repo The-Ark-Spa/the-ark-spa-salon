@@ -3,6 +3,11 @@ name: Personal Admin Android Release
 on:
   workflow_dispatch:
   push:
+    branches:
+      - "owner-app/isolated-native-app-main"
+    paths:
+      - "personal-admin/native-android/**"
+      - ".github/workflows/personal-admin-android-release.yml"
     tags:
       - "personal-admin-v*"
 
@@ -75,34 +80,34 @@ jobs:
           echo "Keystore file integrity verified."
 
       - name: Run Android lint
-        run: gradle :app:lintRelease
+        run: gradle :app:lintOwnerTest
 
       - name: Run unit tests
         run: gradle :app:testDebugUnitTest
 
-      - name: Build signed release APK
+      - name: Build signed owner test APK
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/the-ark-spa-release.jks
           ANDROID_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
           ANDROID_RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
           ANDROID_RELEASE_STORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_STORE_PASSWORD }}
-        run: gradle :app:assembleRelease
+        run: gradle :app:assembleOwnerTest
 
       - name: Verify APK signature and calculate checksum
         run: |
           set -euo pipefail
-          APK="app/build/outputs/apk/release/app-release.apk"
+          APK="app/build/outputs/apk/ownerTest/app-ownerTest.apk"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
-          sha256sum "$APK" | tee app-release.apk.sha256
+          sha256sum "$APK" | tee app-ownerTest.apk.sha256
 
-      - name: Upload signed APK
+      - name: Upload signed owner test APK
         uses: actions/upload-artifact@v4
         with:
-          name: the-ark-spa-owner-release-apk
+          name: the-ark-spa-owner-test-signed-apk
           path: |
-            personal-admin/native-android/app/build/outputs/apk/release/app-release.apk
-            personal-admin/native-android/app-release.apk.sha256
+            personal-admin/native-android/app/build/outputs/apk/ownerTest/app-ownerTest.apk
+            personal-admin/native-android/app-ownerTest.apk.sha256
           if-no-files-found: error
           retention-days: 30
 
