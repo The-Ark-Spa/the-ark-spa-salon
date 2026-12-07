@@ -214,7 +214,25 @@
     const result=await ghWritePrivate(path,token,backup,null,'Create versioned private Ark owner-data backup');
     return {path,commit:result.commit,backup};
   };
-  async function ghVerifyWrite(token){const path='data/.ark-connection-check-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.txt';const created=await ghRequest(ghApiUrl+'/contents/'+path,token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Verify Ark Admin GitHub write access',content:ghEncode64('Temporary connection check; safe to delete.'),branch:GH_BRANCH})});if(!created||!created.content||!created.content.sha)throw new Error('GitHub did not confirm the write-permission check. No connection was saved.');try{await ghRequest(ghApiUrl+'/contents/'+path,token,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Remove temporary Ark connection check',sha:created.content.sha,branch:GH_BRANCH})})}catch(e){throw new Error('GitHub write access works, but the temporary permission-check file could not be removed: '+e.message+'. Please tell support; do not retry repeatedly.')}return true}
+  async function ghVerifyWrite(token){
+    const checkBranch='ark-public-connection-check-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
+    const base=await ghRequest(ghApiUrl+'/git/ref/heads/'+encodeURIComponent(GH_BRANCH),token);
+    if(!base||!base.object||!base.object.sha)throw new Error('Could not read the public repository main branch before the write-permission check.');
+    await ghRequest(ghApiUrl+'/git/refs',token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:'refs/heads/'+checkBranch,sha:base.object.sha})});
+    let writeError=null;
+    try{
+      const path='data/.ark-connection-check-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.txt';
+      const created=await ghRequest(ghApiUrl+'/contents/'+path,token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Verify Ark Admin GitHub write access on temporary branch',content:ghEncode64('Temporary public connection check; branch will be deleted.'),branch:checkBranch})});
+      if(!created||!created.content||!created.content.sha)throw new Error('GitHub did not confirm public repository write access.');
+    }catch(error){writeError=error}
+    try{
+      await ghRequest(ghApiUrl+'/git/refs/heads/'+encodeURIComponent(checkBranch),token,{method:'DELETE'});
+    }catch(cleanupError){
+      throw new Error((writeError?writeError.message+' ':'')+'Temporary public permission-check branch could not be removed: '+cleanupError.message+'. Inspect the public repository branches before retrying.');
+    }
+    if(writeError)throw writeError;
+    return true;
+  }
   window.arkGitHubConnect=async function(token){token=String(token||'').trim();if(!token)throw new Error('Paste a GitHub fine-grained token first.');const user=await ghRequest('https://api.github.com/user',token);const repoInfo=await ghRequest(ghApiUrl,token);if(repoInfo.permissions&&repoInfo.permissions.push===false)throw new Error('This GitHub account does not have write access to the public Ark repository.');const privateRepoInfo=await ghRequest(privateApiUrl,token);if(privateRepoInfo.permissions&&privateRepoInfo.permissions.push===false)throw new Error('This token has no write access to the private owner-data repository. Add that repository with Contents read/write permission.');await ghReadContent(token);await ghReadPrivate(PRIVATE_APPOINTMENTS_PATH,token);await ghReadPrivate(PRIVATE_SETTINGS_PATH,token);await ghVerifyWrite(token);await ghVerifyPrivateWrite(token);try{sessionStorage.setItem(GH_TOKEN_KEY,token);sessionStorage.setItem(GH_WRITE_VERIFIED_KEY,'1')}catch(e){throw new Error('This browser could not keep the GitHub connection for this session.')}return {login:user.login||'GitHub owner',writeVerified:true}};
   window.arkGitHubDisconnect=function(){try{sessionStorage.removeItem(GH_TOKEN_KEY);sessionStorage.removeItem(GH_WRITE_VERIFIED_KEY)}catch(e){}return true};
   window.arkGitHubStatus=function(){let writeVerified=false;try{writeVerified=sessionStorage.getItem(GH_WRITE_VERIFIED_KEY)==='1'}catch(e){}return {connected:!!ghToken(),writeVerified,storage:'session-only'}};
