@@ -6,6 +6,7 @@
     hero:{imageUrl:'',customImage:false,desktop:{x:50,y:50,zoom:100,fit:'default'},mobile:{x:72,y:50,zoom:100,fit:'default'},elements:{welcome:{desktop:{x:0,y:0},mobile:{x:0,y:0}},title:{desktop:{x:0,y:0},mobile:{x:0,y:0}},tagline:{desktop:{x:0,y:0},mobile:{x:0,y:0}},desc:{desktop:{x:0,y:0},mobile:{x:0,y:0}},buttons:{desktop:{x:0,y:0},mobile:{x:0,y:155}}}},
     social:{instagram:'',facebook:'',youtube:'',x:'',whatsapp:''},
     footer:{about:'Reducing Stress · Increasing Relaxation',copyright:'© 2026 The Ark Spa & Salon. All Rights Reserved.'},
+    hours:{open:'11:00 AM',close:'9:00 PM'},
     menu:[
       {category:'Full Body Massage',name:'Deep Tissue Massage',description:'A strong full body massage releasing deep, muscular soreness and tension.',duration:'60/90 minutes',rate:'₹3499/4499'},
       {category:'Full Body Massage',name:'Swedish Massage',description:'Traditional European full body massage techniques are applied to relax aching muscles, stimulate circulation and eliminate toxins so that you look great and feel even better.',duration:'60/90 minutes',rate:'₹3499/4499'},
@@ -50,7 +51,13 @@
     if(!Array.isArray(saved)||!saved.length) return JSON.parse(JSON.stringify(DEFAULT.menu));
     const byName=new Map(saved.map(x=>[String(x.name||'').trim(),x]));
     return DEFAULT.menu.map(d=>{
-      const s=byName.get(d.name); return s?{...d,rate:(s.rate===undefined||s.rate===null||String(s.rate).trim()==='')?d.rate:normalizeRateString(s.rate),duration:s.duration??d.duration,description:d.description}:d;
+      const s=byName.get(d.name);
+      if(!s)return d;
+      const defaultRate=normalizeRateString(s.defaultRate??s.rate??d.rate)||d.rate;
+      const manualEnabled=s.manualEnabled===true;
+      const manualRate=normalizeRateString(s.manualRate||'');
+      const effectiveRate=manualEnabled&&manualRate?manualRate:defaultRate;
+      return {...d,rate:effectiveRate,defaultRate,manualRate,manualEnabled,duration:s.duration??d.duration,description:d.description};
     });
   }
   const GALLERY_LIBRARY_MAX=20;
@@ -93,10 +100,11 @@
       phone:/^\d{10}$/.test(String(saved.phone||''))?String(saved.phone):DEFAULT.phone, whatsapp:/^\d{10}$/.test(String(saved.whatsapp||''))?String(saved.whatsapp):(/^\d{10}$/.test(String(saved.phone||''))?String(saved.phone):DEFAULT.whatsapp),
       address:saved.address||DEFAULT.address,
       bookingMode, bookingEnabled:whatsappBookingEnabled||websiteAppointmentsEnabled||appBookingEnabled, whatsappBookingEnabled, websiteBookingEnabled:websiteAppointmentsEnabled||appBookingEnabled, websiteAppointmentsEnabled, appBookingEnabled,
-      brand:{...DEFAULT.brand,logoUrl:customLogo||DEFAULT.brand.logoUrl},
+      brand:{...DEFAULT.brand,...(saved.brand||{}),logoUrl:customLogo||DEFAULT.brand.logoUrl},
       hero:(()=>{const h=saved.hero&&typeof saved.hero==='object'?saved.hero:{};const d=h.desktop&&typeof h.desktop==='object'?h.desktop:{};const m=h.mobile&&typeof h.mobile==='object'?h.mobile:{};const e=h.elements&&typeof h.elements==='object'?h.elements:{};const base=JSON.parse(JSON.stringify(DEFAULT.hero));const pick=(src,key,fallback)=>Number.isFinite(Number(src&&src[key]))?Number(src[key]):fallback;const el={};Object.keys(base.elements).forEach(k=>{el[k]={desktop:{x:pick(e[k]&&e[k].desktop,'x',base.elements[k].desktop.x),y:pick(e[k]&&e[k].desktop,'y',base.elements[k].desktop.y),scale:Math.max(.55,Math.min(1.8,pick(e[k]&&e[k].desktop,'scale',1)))},mobile:{x:pick(e[k]&&e[k].mobile,'x',base.elements[k].mobile.x),y:pick(e[k]&&e[k].mobile,'y',base.elements[k].mobile.y),scale:Math.max(.55,Math.min(1.8,pick(e[k]&&e[k].mobile,'scale',1)))}}});return {imageUrl:String(h.imageUrl||''),customImage:!!h.customImage,desktop:{x:pick(d,'x',base.desktop.x),y:pick(d,'y',base.desktop.y),zoom:Math.max(100,Math.min(180,pick(d,'zoom',base.desktop.zoom))),fit:h.customImage?'cover':'default'},mobile:{x:pick(m,'x',base.mobile.x),y:pick(m,'y',base.mobile.y),zoom:Math.max(100,Math.min(180,pick(m,'zoom',base.mobile.zoom))),fit:h.customImage?'cover':'default'},elements:el};})(),
       social:{...DEFAULT.social,...(saved.social||{})},
       footer:{...DEFAULT.footer,...(saved.footer||{})},
+      hours:{...DEFAULT.hours,...(saved.hours||{})},
       menu:mergeMenu(saved.menu),
       galleryDefaults:galleryLibrary.defaults,
       galleryLibrary:{version:1,maxImages:GALLERY_LIBRARY_MAX,images:galleryLibrary.images,defaults:galleryLibrary.defaults},
@@ -318,7 +326,7 @@
       test.onerror=()=>{if(el.dataset.logoPending===candidate&&el.dataset.logoLoaded!==fallback){el.src=fallback;el.dataset.logoLoaded=fallback;el.onerror=null}};
       test.src=candidate;
     });
-    document.querySelectorAll('[data-brand-name]').forEach(el=>el.textContent='THE ARK');
+    document.querySelectorAll('[data-brand-name]').forEach(el=>el.textContent=String(arkData.brand.name||'The Ark Spa & Salon'));
     document.querySelectorAll('[data-brand-tagline]').forEach(el=>el.textContent=arkData.brand.tagline);
   };
   let siteContentListener=null;
@@ -328,6 +336,8 @@
     document.querySelectorAll('[data-phone]').forEach(e=>e.textContent=arkData.phone);
     document.querySelectorAll('[data-address]').forEach(e=>e.textContent=arkData.address);
     document.querySelectorAll('[data-footer-about]').forEach(e=>e.textContent=arkData.footer.about);
+    document.querySelectorAll('[data-opening-hours]').forEach(e=>e.textContent=(arkData.hours.open||'11:00 AM')+' – '+(arkData.hours.close||'9:00 PM'));
+    document.querySelectorAll('[data-footer-copyright]').forEach(e=>e.textContent=arkData.footer.copyright||'');
     document.querySelectorAll('[data-socials]').forEach(renderSocials);
     document.querySelectorAll('[data-call]').forEach(a=>a.onclick=e=>{e.preventDefault();callArk()});
     document.querySelectorAll('[data-map]').forEach(a=>a.onclick=e=>{e.preventDefault();mapArk()});
@@ -344,14 +354,23 @@
   };
   window.toggleMobileNav=function(){document.getElementById('mobileDrawer')?.classList.toggle('show')};
   window.closeMobileNav=function(){document.getElementById('mobileDrawer')?.classList.remove('show')};
+  window.openBookingFormModal=function(){
+    const m=document.createElement('div');
+    m.className='modal show';
+    m.innerHTML=`<div class="modal-box booking-form-modal" role="dialog" aria-modal="true" aria-label="Book Your Appointment"><div class="booking-modal-head"><h3>Book Your Appointment</h3><button class="booking-modal-close" type="button" aria-label="Close appointment form">×</button></div><iframe src="appointment.html?popup=1" title="Appointment booking form"></iframe></div>`;
+    const close=()=>m.remove();
+    m.querySelector('.booking-modal-close').onclick=close;
+    m.addEventListener('click',e=>{if(e.target===m)close()});
+    document.body.appendChild(m);
+  };
   window.openBookingChooser=function(){
     const whatsappEnabled=arkData.whatsappBookingEnabled!==false;
     const formEnabled=arkData.websiteAppointmentsEnabled===true||arkData.appBookingEnabled===true;
     if(!whatsappEnabled&&!formEnabled){alert('Online booking is currently unavailable. Please call The Ark Spa & Salon.');return;}
     if(whatsappEnabled&&!formEnabled){wa(window.WA_BOOKING_MESSAGE);return;}
-    if(formEnabled&&!whatsappEnabled){location.href='appointment.html';return;}
+    if(formEnabled&&!whatsappEnabled){window.openBookingFormModal();return;}
     const m=document.createElement('div');m.className='modal show';m.innerHTML=`<div class="modal-box booking-choice"><button class="close">×</button><div class="choice-logo"><img src="${escapeAttr(arkData.brand.logoUrl||DEFAULT.brand.logoUrl)}" alt="The Ark logo"></div><h3>Book Your Appointment</h3><p>Choose how you would like to book.</p><div class="choice-grid"><button class="choice-card" data-choice="website"><span>📅</span><b>Website Appointment</b></button><button class="choice-card" data-choice="wa"><span>💬</span><b>WhatsApp Appointment</b></button></div></div>`;
-    m.querySelector('.close').onclick=()=>m.remove();m.addEventListener('click',e=>{const c=e.target.closest('[data-choice]');if(!c)return;m.remove();if(c.dataset.choice==='website')location.href='appointment.html';else wa(window.WA_BOOKING_MESSAGE)});document.body.appendChild(m);
+    m.querySelector('.close').onclick=()=>m.remove();m.addEventListener('click',e=>{const c=e.target.closest('[data-choice]');if(!c)return;m.remove();if(c.dataset.choice==='website')window.openBookingFormModal();else wa(window.WA_BOOKING_MESSAGE)});document.body.appendChild(m);
   };
   window.ARK_DEFAULT=DEFAULT;
 })();
