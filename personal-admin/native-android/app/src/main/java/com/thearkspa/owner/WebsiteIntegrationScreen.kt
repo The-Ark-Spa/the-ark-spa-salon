@@ -270,7 +270,7 @@ private fun FormsManagementEditor(data: JSONObject, onSave: (JSONObject) -> Unit
 }
 
 @Composable
-internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
+internal fun WebsiteIntegrationScreen(initialSection: String? = null, onOpenSettings: () -> Unit = {}) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val vault = remember { GitHubTokenVault(context.applicationContext) }
     val repository = remember { GitHubWebsiteRepository() }
@@ -464,9 +464,9 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
     ) {
         if (data == null) {
             if (selectedSection == null) {
-                ArkEditorCard("GITHUB CONNECTION REQUIRED", "Your Manage sections are available below. Connect GitHub in Settings when you want to load or save live website data.") {
+                ArkEditorCard(if (hasToken) "WEBSITE DATA NOT LOADED" else "CONNECT GITHUB ONCE", if (hasToken) "The saved GitHub connection could not load website data. Retry the read below; your selected management options remain available." else "Connect GitHub once in Settings. After verification, all eight Manage sections will load the same website data without repeating this connection prompt.") {
                     Text(if (busy) "Loading website data…" else status, color = IntegrationMuted, fontSize = 12.sp)
-                    Button(onClick = { load() }, enabled = hasToken && !busy) { Text("Refresh website data") }
+                    Button(onClick = { if (hasToken) load() else onOpenSettings() }, enabled = !busy) { Text(if (hasToken) "Retry website data" else "Open Settings") }
                 }
                 Text("WEBSITE MANAGEMENT", color = IntegrationGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Text("Choose a section", color = Color(0xFF073F2D), fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
@@ -495,9 +495,9 @@ internal fun WebsiteIntegrationScreen(initialSection: String? = null) {
                 }
             } else {
                 TextButton(onClick = { selectedSection = null }) { Text("← All management sections", color = IntegrationGold) }
-                ArkEditorCard("GITHUB CONNECTION REQUIRED", "Connect GitHub in Settings to open " + selectedSection + " with the latest website data. Your selected section remains available and has not been removed.") {
+                ArkEditorCard(if (hasToken) "WEBSITE DATA NOT LOADED" else "CONNECT GITHUB ONCE", if (hasToken) "The selected section is ready, but the latest website data has not loaded. Retry the authenticated read." else "The " + selectedSection + " editor needs the verified GitHub connection. Connect once in Settings; this same connection unlocks every Manage section.") {
                     Text(if (busy) "Loading website data…" else status, color = IntegrationMuted, fontSize = 12.sp)
-                    Button(onClick = { load() }, enabled = hasToken && !busy) { Text("Load this section") }
+                    Button(onClick = { if (hasToken) load() else onOpenSettings() }, enabled = !busy) { Text(if (hasToken) "Load this section" else "Open Settings") }
                 }
             }
         } else {
