@@ -6,7 +6,6 @@ const qs=new URLSearchParams(location.search);
 let selectedOfferName=qs.get('offer')||'', selectedServiceName=qs.get('service')||'';
 if(selectedOfferName||selectedServiceName){history.replaceState({},document.title,location.pathname+location.hash);}
 const phoneEl=document.getElementById('phone'), guestCountEl=document.getElementById('guestCount'), guestSelections=document.getElementById('guestSelections'), submitEl=document.getElementById('submitAppointment'), msgEl=document.getElementById('msg'), dateEl=document.getElementById('date'), timeEl=document.getElementById('time');
-let appBookingPending=false;
 const arkBookingReceiver = window.ArkBookingReceiver ? window.ArkBookingReceiver.create({
   transport: window.ArkBookingNative
     ? window.ArkBookingReceiver.createAndroidAdapter(window)
@@ -292,7 +291,7 @@ function updateSubmitState(){
   dateEl.disabled=!ready;
   timeEl.disabled=!ready;
   const complete=ready&&!!dateEl.value&&!!timeEl.value;
-  submitEl.disabled=!complete||appBookingPending;
+  submitEl.disabled=!complete;
   refreshSingleRate();
   if(n>1)refreshAllGuestRates();
 }
@@ -302,7 +301,6 @@ phoneEl.addEventListener('input',()=>{phoneEl.value=phoneEl.value.replace(/[^0-9
 [dateEl,timeEl].forEach(el=>el.addEventListener('change',()=>{updateSubmitState();}));
 document.getElementById('bookingForm').addEventListener('submit',async e=>{
   e.preventDefault();
-  if(appBookingPending && !window.ArkBookingNative){msgEl.textContent='Website booking is awaiting a secure receiver. No appointment has been saved.';return;}
   const mode=arkData.bookingMode||'both';
   if(mode==='none'){msgEl.textContent='Booking is currently unavailable.';return}
   if(!validPhone()){msgEl.textContent='Please enter a valid mobile number first.';phoneEl.focus();return}
@@ -361,5 +359,5 @@ document.getElementById('bookingForm').addEventListener('submit',async e=>{
     submitEl.disabled=false;
   }
 });
-async function init(){await initSite();const whatsappEnabled=arkData.whatsappBookingEnabled!==false;const websiteEnabled=arkData.websiteAppointmentsEnabled===true;const appEnabled=arkData.appBookingEnabled===true;const formEnabled=websiteEnabled||appEnabled;const bookingForm=document.getElementById('bookingForm');appBookingPending=false;bookingForm.classList.toggle('hidden',!formEnabled);waDirect.innerHTML='';if(formEnabled&&whatsappEnabled){intro.textContent='Complete the appointment form to continue with the enabled booking destination(s).';msgEl.textContent='';}else if(formEnabled){intro.textContent='Choose your therapy, preferred date and time, and enter your contact details.';msgEl.textContent='';}else if(whatsappEnabled){intro.textContent='WhatsApp Booking is active.';}else{intro.textContent='Online booking is currently unavailable.';msgEl.textContent='Please call The Ark Spa & Salon for assistance.';}renderGuestSelections();updateSubmitState()}init();
+async function init(){await initSite();const whatsappEnabled=arkData.whatsappBookingEnabled!==false;const websiteEnabled=arkData.websiteAppointmentsEnabled===true;const appEnabled=arkData.appBookingEnabled===true;const formEnabled=websiteEnabled||appEnabled;const bookingForm=document.getElementById('bookingForm');bookingForm.classList.toggle('hidden',!formEnabled);waDirect.innerHTML='';if(formEnabled&&whatsappEnabled){intro.textContent='Complete the appointment form to continue with the enabled booking destination(s).';msgEl.textContent='';}else if(formEnabled){intro.textContent='Choose your therapy, preferred date and time, and enter your contact details.';msgEl.textContent='';}else if(whatsappEnabled){intro.textContent='WhatsApp Booking is active.';}else{intro.textContent='Online booking is currently unavailable.';msgEl.textContent='Please call The Ark Spa & Salon for assistance.';}renderGuestSelections();updateSubmitState()}init();
 </script></body></html>
