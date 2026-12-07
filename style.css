@@ -1465,3 +1465,27 @@ body:not(.admin-body) .offers-strip .offer-mini .offer-btn{
     flex-shrink:0!important;
   }
 }
+
+/* MOBILE PUBLIC ACTION BAR — RESTORE COMPACT ORIGINAL HEIGHT ONLY */
+@media(max-width:760px){
+  body:not(.admin-body) .mobile-bottom-bar{
+    height:56px!important;
+    min-height:56px!important;
+    max-height:56px!important;
+    box-sizing:border-box!important;
+    align-items:stretch!important;
+    padding:0!important;
+  }
+  body:not(.admin-body) .mobile-bottom-bar a{
+    min-height:0!important;
+    height:100%!important;
+    box-sizing:border-box!important;
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    padding:0 5px!important;
+    margin:0!important;
+    line-height:1!important;
+    font-size:12px!important;
+  }
+}
