@@ -1450,9 +1450,8 @@ body:not(.admin-body) .offers-strip .offer-mini .offer-btn{
 }
 
 
-/* Mobile public pages: reserve exactly the fixed Call / WhatsApp / Book bar height.
-   This keeps the footer flush against the action bar instead of leaving a cream strip. */
+/* Mobile public pages: remove the trailing body spacer below the footer.
+   The fixed Call / WhatsApp / Book bar must not create a blank cream strip after page content. */
 @media(max-width:760px){
-  body:not(.admin-body){padding-bottom:64px!important}
-  body:not(.admin-body) .mobile-bottom-bar{min-height:64px!important;box-sizing:border-box}
+  body:not(.admin-body){padding-bottom:0!important}
 }
