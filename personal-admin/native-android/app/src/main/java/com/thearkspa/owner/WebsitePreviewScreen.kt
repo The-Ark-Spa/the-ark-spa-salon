@@ -281,6 +281,20 @@ private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
     popupUrl += (popupUrl.indexOf('?') >= 0 ? '&' : '?') + 'ownerAppPopup=1';
     openOwnerAppointmentPopup(popupUrl);
   },true);
+  // All direct service/therapy appointment links use the same centered popup.
+  document.addEventListener('click',function(event){
+    var target = event.target && event.target.nodeType === 1 ? event.target : event.target && event.target.parentElement;
+    var link = target && target.closest ? target.closest('a[href]') : null;
+    if (!link) return;
+    var destination;
+    try { destination = new URL(link.href, window.location.href); } catch (_) { return; }
+    if (destination.host !== window.location.host || !/\\/appointment\\.html$/.test(destination.pathname)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    var popupUrl = destination.href;
+    if (popupUrl.indexOf('ownerAppPopup=1') < 0) popupUrl += (popupUrl.indexOf('?') >= 0 ? '&' : '?') + 'ownerAppPopup=1';
+    openOwnerAppointmentPopup(popupUrl);
+  },true);
 
   if (window.__arkOwnerBookingBridgeAttached) return;
   window.__arkOwnerBookingBridgeAttached = true;
