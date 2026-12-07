@@ -402,7 +402,7 @@ private fun ArkOwnerApp(onLogout: () -> Unit) {
                     if (selectedTab != 0) OwnerSectionHeader()
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         if (selectedTab == 0) HomeScreen()
-                        if (selectedTab == 1) WebsiteIntegrationScreen()
+                        if (selectedTab == 1) WebsiteIntegrationScreen(onOpenSettings = { selectedTab = 3 })
                         if (selectedTab == 2) BookingManagementScreen()
                         if (selectedTab == 3) SettingsOverviewScreen(onLogout = onLogout)
                     }
