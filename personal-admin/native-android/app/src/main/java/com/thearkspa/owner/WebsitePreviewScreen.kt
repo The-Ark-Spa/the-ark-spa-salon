@@ -71,7 +71,7 @@ private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
   // The current published index.html has no location/map section at all.
   // Add the map only inside this owner-app WebView; never modify the public site.
   function isOwnerHomePage() {
-    return /\\/the-ark-spa\\/(?:index\\.html)?$/i.test(window.location.pathname || '');
+    var path = window.location.pathname || '';\n    return path === '/the-ark-spa/' || path === '/the-ark-spa/index.html';
   }
   function syncOwnerLocationVisibility() {
     var section = document.getElementById('ark-owner-location-section');
