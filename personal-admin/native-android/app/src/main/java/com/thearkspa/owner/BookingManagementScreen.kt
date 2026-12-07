@@ -170,7 +170,7 @@ internal fun BookingManagementScreen() {
                     wa && web -> "both"
                     wa -> "whatsapp"
                     web -> "website"
-                    else -> "off"
+                    else -> "none"
                 }
                 data.put("bookingMode", legacyMode)
                     .put("bookingEnabled", wa || web || app)
