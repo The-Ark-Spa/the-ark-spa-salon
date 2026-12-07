@@ -60,7 +60,7 @@ private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
     var ownerLayoutStyle = document.createElement('style');
     ownerLayoutStyle.id = ownerLayoutStyleId;
     ownerLayoutStyle.textContent = [
-      '.ark-location-section,.ark-location-card,.ark-location-map{display:block!important;visibility:visible!important;opacity:1!important}',
+      '.ark-location-card,.ark-location-map{display:block!important;visibility:visible!important;opacity:1!important}',
       '.ark-location-section{height:auto!important;min-height:0!important;overflow:visible!important}',
       '.ark-location-map{min-height:280px!important;height:clamp(280px,42vw,420px)!important}',
       '.ark-location-map iframe{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;height:100%!important;min-height:280px!important;border:0!important}',
@@ -70,8 +70,26 @@ private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
   }
   // The current published index.html has no location/map section at all.
   // Add the map only inside this owner-app WebView; never modify the public site.
+  function isOwnerHomePage() {
+    return /\\/the-ark-spa\\/(?:index\\.html)?$/i.test(window.location.pathname || '');
+  }
+  function syncOwnerLocationVisibility() {
+    var section = document.getElementById('ark-owner-location-section');
+    if (!section) return;
+    var modalOpen = !!document.querySelector('.modal.show, [role="dialog"][aria-modal="true"]') ||
+      (document.body && document.body.classList.contains('modal-open'));
+    section.style.setProperty('display', isOwnerHomePage() && !modalOpen ? 'block' : 'none', 'important');
+  }
   function ensureOwnerLocationMap() {
-    if (!document.body || document.getElementById('ark-owner-location-section')) return;
+    var existing = document.getElementById('ark-owner-location-section');
+    if (!isOwnerHomePage()) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (!document.body || existing) {
+      syncOwnerLocationVisibility();
+      return;
+    }
     var anchor = document.querySelector('.footer-info') || document.querySelector('footer');
     if (!anchor) return;
     var section = document.createElement('section');
@@ -102,6 +120,14 @@ private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
     section.appendChild(map);
     section.appendChild(directions);
     anchor.parentNode.insertBefore(section, anchor);
+    syncOwnerLocationVisibility();
+    if (document.body && !window.__arkOwnerMapObserver) {
+      window.__arkOwnerMapObserver = new MutationObserver(syncOwnerLocationVisibility);
+      window.__arkOwnerMapObserver.observe(document.body, {
+        childList: true, subtree: true, attributes: true,
+        attributeFilter: ['class', 'aria-hidden', 'aria-modal']
+      });
+    }
   }
   ensureOwnerLocationMap();
 
@@ -130,7 +156,7 @@ private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
   if (!document.getElementById(popupStyleId) && document.head) {
     var popupStyle = document.createElement('style');
     popupStyle.id = popupStyleId;
-    popupStyle.textContent = '.modal.show{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)} .modal.show .modal-box{filter:none;max-width:min(620px,calc(100vw - 32px));max-height:calc(100dvh - 40px);overflow:auto}';
+    popupStyle.textContent = '.modal.show{display:flex!important;align-items:center!important;justify-content:center!important;padding:8px!important;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)} .modal.show .modal-box{filter:none;width:min(760px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;height:min(90dvh,860px)!important;max-height:calc(100dvh - 16px)!important;overflow-y:auto!important;overscroll-behavior:contain;box-sizing:border-box}';
     document.head.appendChild(popupStyle);
   }
 
@@ -165,7 +191,7 @@ private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
         if (!frameWindow.document.getElementById('ark-owner-appointment-form-style')) {
           var formStyle = frameWindow.document.createElement('style');
           formStyle.id = 'ark-owner-appointment-form-style';
-          formStyle.textContent = 'header,.mobile-nav-drawer,footer{display:none!important}.page-hero{padding:14px 16px!important}.page-hero h1{font-size:22px!important;margin:0 0 4px!important}.page-hero p{font-size:12px!important}.section{padding:10px!important}.booking-box{max-width:none!important;width:100%!important;max-height:none!important;padding:15px!important}.booking-box .form{gap:10px!important}.booking-box .form input,.booking-box .form select,.booking-box .form textarea{padding:11px!important;font-size:14px!important}.booking-box .two{gap:9px!important}@media(max-width:520px){.booking-box .two{grid-template-columns:1fr!important}}';
+          formStyle.textContent = 'html,body{height:100%!important;min-height:100%!important;overflow-y:auto!important;overscroll-behavior:contain!important}body{margin:0!important}header,.mobile-nav-drawer,footer{display:none!important}.page-hero{padding:14px 16px!important}.page-hero h1{font-size:22px!important;margin:0 0 4px!important}.page-hero p{font-size:12px!important}.section{padding:10px!important}.booking-box{display:block!important;box-sizing:border-box!important;max-width:none!important;width:100%!important;min-height:100%!important;max-height:none!important;overflow:visible!important;padding:15px!important;margin:0!important}.booking-box .form{gap:10px!important}.booking-box .form input,.booking-box .form select,.booking-box .form textarea{padding:11px!important;font-size:14px!important}.booking-box .two{gap:9px!important}@media(max-width:520px){.booking-box .two{grid-template-columns:1fr!important}}';
           frameWindow.document.head.appendChild(formStyle);
         }
       } catch (_) {}
