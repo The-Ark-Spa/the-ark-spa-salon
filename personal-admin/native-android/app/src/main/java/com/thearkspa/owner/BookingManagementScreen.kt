@@ -229,11 +229,11 @@ internal fun BookingManagementScreen() {
                         TextButton(onClick = { showBookingControl = false }) { Text("Back") }
                     }
                     Text("Manage each booking channel independently.", color = BookingMuted, fontSize = 11.sp)
-                    BookingChannelSwitch("WhatsApp Booking", whatsappEnabled, { whatsappEnabled = it }, busy)
+                    BookingChannelSwitch("WhatsApp Booking", whatsappEnabled, { whatsappEnabled = it }, !busy)
                     Divider(color = Color(0x33C99A3A))
-                    BookingChannelSwitch("Website Appointment", websiteEnabled, { websiteEnabled = it }, busy)
+                    BookingChannelSwitch("Website Appointment", websiteEnabled, { websiteEnabled = it }, !busy)
                     Divider(color = Color(0x33C99A3A))
-                    BookingChannelSwitch("App Booking", appEnabled, { appEnabled = it }, busy)
+                    BookingChannelSwitch("App Booking", appEnabled, { appEnabled = it }, !busy)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Text(if (changed) "UNSAVED CHANGES" else "SAVED", color = if (changed) BookingGold else BookingMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         Button(onClick = { saveBookingSettings() }, enabled = changed && !busy && whatsappEnabled != null && websiteEnabled != null && appEnabled != null) { Text("Save") }
