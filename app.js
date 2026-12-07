@@ -48,48 +48,52 @@
     }).join('/');
   }
   function mergeMenu(saved){
-    if(!Array.isArray(saved)||!saved.length) return JSON.parse(JSON.stringify(DEFAULT.menu));
-    const byName=new Map(saved.map(x=>[String(x.name||'').trim(),x]));
-    return DEFAULT.menu.map(d=>{
-      const s=byName.get(d.name);
-      if(!s)return d;
-      const ratePolicy={};
-      ['defaultRate','manualRate','rateMode'].forEach(key=>{if(s[key]!==undefined)ratePolicy[key]=s[key]});
-      return {...d,...ratePolicy,rate:(s.rate===undefined||s.rate===null||String(s.rate).trim()==='')?d.rate:normalizeRateString(s.rate),duration:s.duration??d.duration,description:d.description};
+    if(!Array.isArray(saved)) return JSON.parse(JSON.stringify(DEFAULT.menu));
+    return saved.filter(s=>s&&typeof s==='object').map((s)=>{
+      const d=DEFAULT.menu.find(x=>String(x.name||'').trim()===String(s.name||'').trim())||{};
+      const rateMode=String(s.rateMode||'Default');
+      const defaultRate=s.defaultRate??(rateMode.toLowerCase()==='manual'?(d.defaultRate??d.rate??s.rate??''):(s.rate??d.rate??''));
+      const manualRate=s.manualRate??(rateMode.toLowerCase()==='manual'?(s.rate??''):'');
+      const currentRate=rateMode.toLowerCase()==='manual'&&String(manualRate).trim()?manualRate:defaultRate;
+      return {
+        ...d,...s,
+        defaultRate,manualRate,rateMode,
+        rate:normalizeRateString(currentRate),
+        duration:s.duration??d.duration??'',
+        description:s.description??d.description??'',
+        category:s.category??d.category??'Other',
+        benefits:s.benefits??d.benefits??'',
+        active:s.active!==false
+      };
     });
   }
   const GALLERY_LIBRARY_MAX=20;
-  const GALLERY_PLACEMENTS=[
-    {id:'gallery',label:'Gallery'},
-    {id:'homeGalleryPreview',label:'Home Gallery Preview'}
-  ];
   function galleryDefaultsFrom(saved){
-    if(Array.isArray(saved.galleryDefaults)&&saved.galleryDefaults.length)return saved.galleryDefaults.filter(Boolean);
-    if(Array.isArray(saved.gallery)&&saved.gallery.length)return saved.gallery.filter(Boolean);
+    if(Array.isArray(saved.galleryDefaults)&&saved.galleryDefaults.length) return saved.galleryDefaults.filter(x=>typeof x==='string'&&x.trim()).slice(0,GALLERY_LIBRARY_MAX);
+    if(Array.isArray(saved.gallery)&&saved.gallery.length) return saved.gallery.filter(x=>typeof x==='string'&&x.trim()).slice(0,GALLERY_LIBRARY_MAX);
     return JSON.parse(JSON.stringify(DEFAULT.gallery));
   }
   function normalizeGalleryLibrary(saved){
     const defaults=galleryDefaultsFrom(saved);
     const raw=saved.galleryLibrary&&Array.isArray(saved.galleryLibrary.images)?saved.galleryLibrary.images:[];
+    const images=[];
     const seen=new Set();
-    const images=raw.filter(x=>x&&x.url).map((x,i)=>{
-      const id=String(x.id||('gallery-'+i+'-'+String(x.url).slice(-12)));
-      if(seen.has(id))return null; seen.add(id);
-      const placements=Array.isArray(x.placements)?x.placements.filter(p=>GALLERY_PLACEMENTS.some(v=>v.id===p)):[];
-      return {id,url:String(x.url),name:String(x.name||('Image '+(i+1))),placements};
-    }).filter(Boolean).slice(0,GALLERY_LIBRARY_MAX);
-    return {version:1,maxImages:GALLERY_LIBRARY_MAX,images,defaults};
+    raw.forEach(item=>{
+      const url=typeof item==='string'?item:(item&&typeof item.url==='string'?item.url:'');
+      if(!url.trim()||seen.has(url)) return;
+      seen.add(url); images.push(url);
+    });
+    return {version:1,maxImages:GALLERY_LIBRARY_MAX,images:images.slice(0,100),defaults};
   }
-  function galleryUrls(lib,placement){
-    const defaults=Array.isArray(lib.defaults)?lib.defaults.filter(Boolean):JSON.parse(JSON.stringify(DEFAULT.gallery));
-    const custom=(lib.images||[]).filter(x=>Array.isArray(x.placements)&&x.placements.includes(placement)).map(x=>x.url).filter(Boolean);
-    return [...defaults,...custom];
+  function galleryUrls(lib,active){
+    const selected=Array.isArray(active)?active:lib.defaults;
+    return selected.filter(url=>typeof url==='string'&&url.trim()).filter((url,index,all)=>all.indexOf(url)===index).slice(0,GALLERY_LIBRARY_MAX);
   }
   function merge(saved){
     saved=saved||{};
     const customLogo=saved.brand&&saved.brand.logoUrl?saved.brand.logoUrl:'';
     const galleryLibrary=normalizeGalleryLibrary(saved);
-    const bookingMode=['both','whatsapp','website','whatsapp_app','none'].includes(saved.bookingMode)?saved.bookingMode:DEFAULT.bookingMode;
+    const bookingMode=['both','whatsapp','website','whatsapp_app','none','off'].includes(saved.bookingMode)?saved.bookingMode:DEFAULT.bookingMode;
     const whatsappBookingEnabled=typeof saved.whatsappBookingEnabled==='boolean'?saved.whatsappBookingEnabled:['both','whatsapp','whatsapp_app'].includes(bookingMode);
     const websiteAppointmentsEnabled=typeof saved.websiteAppointmentsEnabled==='boolean'?saved.websiteAppointmentsEnabled:(typeof saved.websiteBookingEnabled==='boolean'?saved.websiteBookingEnabled:['both','website','whatsapp_app'].includes(bookingMode));
     const appBookingEnabled=typeof saved.appBookingEnabled==='boolean'?saved.appBookingEnabled:bookingMode==='whatsapp_app';
@@ -103,11 +107,11 @@
       hero:(()=>{const h=saved.hero&&typeof saved.hero==='object'?saved.hero:{};const d=h.desktop&&typeof h.desktop==='object'?h.desktop:{};const m=h.mobile&&typeof h.mobile==='object'?h.mobile:{};const e=h.elements&&typeof h.elements==='object'?h.elements:{};const base=JSON.parse(JSON.stringify(DEFAULT.hero));const pick=(src,key,fallback)=>Number.isFinite(Number(src&&src[key]))?Number(src[key]):fallback;const el={};Object.keys(base.elements).forEach(k=>{el[k]={desktop:{x:pick(e[k]&&e[k].desktop,'x',base.elements[k].desktop.x),y:pick(e[k]&&e[k].desktop,'y',base.elements[k].desktop.y),scale:Math.max(.55,Math.min(1.8,pick(e[k]&&e[k].desktop,'scale',1)))},mobile:{x:pick(e[k]&&e[k].mobile,'x',base.elements[k].mobile.x),y:pick(e[k]&&e[k].mobile,'y',base.elements[k].mobile.y),scale:Math.max(.55,Math.min(1.8,pick(e[k]&&e[k].mobile,'scale',1)))}}});return {imageUrl:String(h.imageUrl||''),customImage:!!h.customImage,desktop:{x:pick(d,'x',base.desktop.x),y:pick(d,'y',base.desktop.y),zoom:Math.max(100,Math.min(180,pick(d,'zoom',base.desktop.zoom))),fit:h.customImage?'cover':'default'},mobile:{x:pick(m,'x',base.mobile.x),y:pick(m,'y',base.mobile.y),zoom:Math.max(100,Math.min(180,pick(m,'zoom',base.mobile.zoom))),fit:h.customImage?'cover':'default'},elements:el};})(),
       social:{...DEFAULT.social,...(saved.social||{})},
       footer:{...DEFAULT.footer,...(saved.footer||{})},
-      menu:mergeMenu(saved.menu),
+      menu:(/admin\.html$/i.test(location.pathname)?mergeMenu(saved.menu):mergeMenu(saved.menu).filter(x=>x.active!==false)),
       galleryDefaults:galleryLibrary.defaults,
       galleryLibrary:{version:1,maxImages:GALLERY_LIBRARY_MAX,images:galleryLibrary.images,defaults:galleryLibrary.defaults},
-      gallery:galleryUrls(galleryLibrary,'gallery'),
-      galleryHomePreview:galleryUrls(galleryLibrary,'homeGalleryPreview'),
+      gallery:galleryUrls(galleryLibrary,saved.gallery),
+      galleryHomePreview:galleryUrls(galleryLibrary,saved.galleryHomePreview||saved.gallery),
       offers:(Array.isArray(saved.offers)?saved.offers:(saved.offers&&typeof saved.offers==='object'?Object.values(saved.offers).filter(Boolean):[]))
     };
   }
@@ -127,6 +131,41 @@
     if(!data.hero||typeof data.hero!=='object'||Array.isArray(data.hero))throw new Error('Website hero must be an object.');
     if(!String(data.bookingMode||'').trim())throw new Error('Website booking mode is missing.');
     if(data.businessHours!==undefined){const h=data.businessHours,time=/^(0?[1-9]|1[0-2]):[0-5][0-9] ?([AaPp][Mm])$/;if(!h||typeof h!=='object'||Array.isArray(h)||!String(h.days||'').trim()||String(h.days).length>60||!time.test(String(h.openingTime||''))||!time.test(String(h.closingTime||'')))throw new Error('Business opening and closing times must use a valid 12-hour time such as 11:00 AM.');}
+    if(!['whatsapp','website','both','off','none','appointment'].includes(String(data.bookingMode||'')))throw new Error('Booking mode must be WhatsApp, Website, Both or Off.');
+    ['bookingEnabled','whatsappBookingEnabled','websiteAppointmentsEnabled','appBookingEnabled'].forEach(key=>{if(data[key]!==undefined&&typeof data[key]!=='boolean')throw new Error('Booking setting '+key+' must be true or false.')});
+    if(data.businessHours&&data.businessHours.isOpen!==undefined&&typeof data.businessHours.isOpen!=='boolean')throw new Error('Business open status must be true or false.');
+    if(data.email!==undefined&&String(data.email).trim()&&(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(data.email))||String(data.email).length>254))throw new Error('Contact email address is invalid.');
+    if(data.mapUrl!==undefined&&String(data.mapUrl).trim()&&!/^https?:\/\//i.test(String(data.mapUrl)))throw new Error('Google Maps link must be an HTTP or HTTPS URL.');
+    if(data.websiteContent!==undefined){
+      const pages=data.websiteContent;
+      if(!pages||typeof pages!=='object'||Array.isArray(pages))throw new Error('Website Content must be an object of page sections.');
+      const allowedPages=['home','aboutus','therapies','services','offers','contact','other'];
+      Object.entries(pages).forEach(([key,section])=>{
+        if(!allowedPages.includes(key)||!section||typeof section!=='object'||Array.isArray(section))throw new Error('Unsupported website content section: '+key);
+        ['heading','subheading','description','paragraphs','buttonText','buttonLink','imageUrl'].forEach(field=>{if(section[field]!==undefined&&String(section[field]).length>5000)throw new Error('Website content '+field+' is too long.')});
+        if(section.buttonLink&&!/^(https?:\/\/|\/|\.\/|#)/i.test(String(section.buttonLink)))throw new Error('Website content button link is not a safe URL.');
+        if(section.imageUrl&&!/^(https?:\/\/|assets\/)/i.test(String(section.imageUrl)))throw new Error('Website content image must be an HTTPS URL or an assets path.');
+      });
+    }
+    if(data.forms!==undefined){
+      const forms=data.forms;
+      if(!forms||typeof forms!=='object'||Array.isArray(forms))throw new Error('Forms settings must be an object.');
+      const form=forms.appointment;
+      if(form!==undefined){
+        if(!form||typeof form!=='object'||Array.isArray(form))throw new Error('Appointment form settings are invalid.');
+        ['title','instructions','submitText','successMessage','errorMessage'].forEach(field=>{if(form[field]!==undefined&&String(form[field]).length>1000)throw new Error('Appointment form '+field+' is too long.')});
+        ['labels','placeholders','required','options'].forEach(field=>{if(form[field]!==undefined&&(!form[field]||typeof form[field]!=='object'||Array.isArray(form[field])))throw new Error('Appointment form '+field+' settings are invalid.')});
+        if(form.required&&form.required.name!==undefined&&typeof form.required.name!=='boolean')throw new Error('Name required setting must be true or false.');
+        if(form.options&&form.options.guestCount!==undefined&&(!Array.isArray(form.options.guestCount)||!form.options.guestCount.length||form.options.guestCount.length>4||form.options.guestCount.some(x=>!['1','2','3','4'].includes(String(x)))))throw new Error('Guest count options must be selected from 1 to 4.');
+      }
+    }
+    if(data.footer!==undefined){
+      const footer=data.footer;
+      if(!footer||typeof footer!=='object'||Array.isArray(footer))throw new Error('Footer settings must be an object.');
+      ['heading','about','contactInfo','linksText','copyright'].forEach(field=>{if(footer[field]!==undefined&&String(footer[field]).length>2000)throw new Error('Footer '+field+' is too long.')});
+      String(footer.linksText||'').split(/\r?\n/).filter(Boolean).forEach(line=>{const parts=line.split('|');const href=String(parts[1]||parts[0]||'').trim();if(!/^(https?:\/\/|\/|\.\/|#)/i.test(href))throw new Error('Footer links must use HTTPS or a relative URL.')});
+    }
+    if(data.gallery.length>20)throw new Error('Gallery supports up to 20 active images.');
     data.menu.forEach((service,index)=>{if(!service||typeof service!=='object'||Array.isArray(service))throw new Error('Menu entry '+(index+1)+' must be a service object.');if(!String(service.name||'').trim())throw new Error('Menu service name is missing.');if(!String(service.category||'').trim())throw new Error('Menu service category is missing.')});
     data.gallery.forEach((image,index)=>{if(typeof image!=='string'||!image.trim())throw new Error('Gallery entry '+(index+1)+' must be a non-empty image path or URL.')});
     ['phone','whatsapp'].forEach(key=>{if(!/^[0-9]{10}$/.test(String(data[key]||'')))throw new Error('Website '+key+' number must contain exactly 10 digits.')});
@@ -369,16 +408,69 @@
     document.querySelectorAll('[data-brand-name]').forEach(el=>el.textContent='THE ARK');
     document.querySelectorAll('[data-brand-tagline]').forEach(el=>el.textContent=arkData.brand.tagline);
   };
+  function applyManagedContent(root,cfg){
+    if(!root||!cfg||typeof cfg!=='object')return;
+    const setText=(selector,key)=>{const node=root.querySelector(selector);const value=String(cfg[key]||'').trim();if(node&&value)node.textContent=value};
+    setText('[data-website-heading]','heading');
+    setText('[data-website-subheading]','subheading');
+    setText('[data-website-description]','description');
+    const paragraphs=String(cfg.paragraphs||'').trim();
+    const paragraphNode=root.querySelector('[data-website-paragraphs]');
+    if(paragraphNode&&paragraphs){paragraphNode.textContent=paragraphs;paragraphNode.style.whiteSpace='pre-line';}
+    const button=root.querySelector('[data-website-button]');
+    if(button){
+      if(String(cfg.buttonText||'').trim())button.textContent=cfg.buttonText;
+      if(String(cfg.buttonLink||'').trim()&&/^(https?:\/\/|\/|\.\/|#)/i.test(cfg.buttonLink)){
+        button.removeAttribute('data-call');
+        button.removeAttribute('data-wa');
+        button.onclick=null;
+        button.href=cfg.buttonLink;
+      }
+    }
+    const image=(root.nodeType===1&&root.matches('[data-website-image]'))?root:root.querySelector('[data-website-image]');
+    const imageUrl=String(cfg.imageUrl||'').trim();
+    if(image&&imageUrl&&(/^(https?:\/\/|assets\/)/i.test(imageUrl))){
+      if(image.tagName==='IMG')image.src=imageUrl;
+      else {image.style.backgroundImage='url("'+imageUrl.replace(/"/g,'')+'")';image.style.backgroundSize='cover';image.style.backgroundPosition='center';}
+    }
+  }
+  function applyManagedWebsiteContent(){
+    const file=(location.pathname.split('/').pop()||'index.html').toLowerCase();
+    const pageKey=({ 'index.html':'home','about.html':'aboutus','services.html':'services','offers.html':'offers','contact.html':'contact','gallery.html':'other' })[file];
+    const pages=arkData.websiteContent||{};
+    if(pageKey)applyManagedContent(document,pages[pageKey]);
+    const therapyRoot=document.querySelector('[data-website-section="therapies"]');
+    if(therapyRoot)applyManagedContent(therapyRoot,pages.therapies);
+  }
   let siteContentListener=null;
   window.applyArkSiteData=function(){
     renderBrand();
+    applyManagedWebsiteContent();
     try{renderHero();}catch(e){console.warn('Hero refresh skipped:',e)}
-    document.querySelectorAll('[data-phone]').forEach(e=>e.textContent=arkData.phone);
+    document.querySelectorAll('[data-phone]').forEach(e=>{e.textContent=arkData.phone;if(e.tagName==='A')e.href='tel:'+arkData.phone});
+    document.querySelectorAll('[data-email]').forEach(e=>{e.textContent=arkData.email||'';if(e.tagName==='A'&&arkData.email)e.href='mailto:'+arkData.email});
     document.querySelectorAll('[data-address]').forEach(e=>e.textContent=arkData.address);
     const hours=arkData.businessHours||DEFAULT.businessHours;
     document.querySelectorAll('[data-opening-days]').forEach(e=>e.textContent=hours.days||DEFAULT.businessHours.days);
-    document.querySelectorAll('[data-opening-label]').forEach(e=>e.textContent='Open '+(hours.days||DEFAULT.businessHours.days));
-    document.querySelectorAll('[data-opening-hours]').forEach(e=>e.textContent=(hours.openingTime||DEFAULT.businessHours.openingTime)+' – '+(hours.closingTime||DEFAULT.businessHours.closingTime));
+    document.querySelectorAll('[data-opening-label]').forEach(e=>e.textContent=hours.isOpen===false?'Closed':'Open '+(hours.days||DEFAULT.businessHours.days));
+    document.querySelectorAll('[data-opening-hours]').forEach(e=>e.textContent=hours.isOpen===false?(hours.specialHours||'Currently closed'):(hours.openingTime||DEFAULT.businessHours.openingTime)+' – '+(hours.closingTime||DEFAULT.businessHours.closingTime));
+    document.querySelectorAll('[data-special-hours]').forEach(e=>{e.textContent=hours.specialHours||'';e.hidden=!String(hours.specialHours||'').trim()});
+    document.querySelectorAll('[data-footer-heading]').forEach(e=>e.textContent=arkData.footer.heading||'The Ark Spa & Salon');
+    document.querySelectorAll('[data-footer-copyright]').forEach(e=>e.textContent=arkData.footer.copyright||'');
+    document.querySelectorAll('[data-footer-contact]').forEach(e=>{e.textContent=arkData.footer.contactInfo||'';e.hidden=!String(arkData.footer.contactInfo||'').trim()});
+    document.querySelectorAll('[data-footer-links]').forEach(container=>{
+      container.replaceChildren();
+      String(arkData.footer.linksText||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).forEach(line=>{
+        const parts=line.split('|');const label=(parts[0]||'').trim();const href=(parts[1]||parts[0]||'').trim();
+        if(!label||!href||!/^(https?:\/\/|\/|\.\/|#)/i.test(href))return;
+        const a=document.createElement('a');a.textContent=label;a.href=href;
+        if(/^https?:\/\//i.test(href)){a.target='_blank';a.rel='noopener noreferrer';}
+        container.appendChild(a);
+      });
+    });
+    document.querySelectorAll('[data-email]').forEach(e=>{const empty=!String(arkData.email||'').trim();if(e.parentElement&&e.parentElement.tagName==='P')e.parentElement.hidden=empty;else e.hidden=empty});
+    const mapUrl=String(arkData.mapUrl||'https://maps.app.goo.gl/U3sPNq8YrgPUK1789');
+    document.querySelectorAll('[data-map]').forEach(a=>{a.href=mapUrl;a.removeAttribute('onclick')});
     document.querySelectorAll('[data-footer-about]').forEach(e=>e.textContent=arkData.footer.about);
     document.querySelectorAll('[data-socials]').forEach(renderSocials);
     document.querySelectorAll('[data-call]').forEach(a=>a.onclick=e=>{e.preventDefault();callArk()});
@@ -398,10 +490,10 @@
   window.closeMobileNav=function(){document.getElementById('mobileDrawer')?.classList.remove('show')};
   window.openBookingChooser=function(){
     const whatsappEnabled=arkData.whatsappBookingEnabled!==false;
-    const formEnabled=arkData.websiteAppointmentsEnabled===true||arkData.appBookingEnabled===true;
+    const formEnabled=arkData.websiteAppointmentsEnabled===true||(window.__ARK_OWNER_APP__===true&&arkData.appBookingEnabled===true);
     if(!whatsappEnabled&&!formEnabled){alert('Online booking is currently unavailable. Please call The Ark Spa & Salon.');return;}
     if(whatsappEnabled&&!formEnabled){wa(window.WA_BOOKING_MESSAGE);return;}
-    if(formEnabled&&!whatsappEnabled){location.href='appointment.html';return;}
+    if(formEnabled&&!whatsappEnabled){if(window.__ARK_OWNER_APP__===true){window.dispatchEvent(new CustomEvent('ark:owner-open-appointment-popup',{detail:{url:'appointment.html?ownerAppPopup=1'}}));return;}location.href='appointment.html';return;}
     const m=document.createElement('div');m.className='modal show';m.innerHTML=`<div class="modal-box booking-choice"><button class="close">×</button><div class="choice-logo"><img src="${escapeAttr(arkData.brand.logoUrl||DEFAULT.brand.logoUrl)}" alt="The Ark logo"></div><h3>Book Your Appointment</h3><p>Choose how you would like to book.</p><div class="choice-grid"><button class="choice-card" data-choice="website"><span>📅</span><b>Website Appointment</b></button><button class="choice-card" data-choice="wa"><span>💬</span><b>WhatsApp Appointment</b></button></div></div>`;
     m.querySelector('.close').onclick=()=>m.remove();m.addEventListener('click',e=>{const c=e.target.closest('[data-choice]');if(!c)return;m.remove();if(c.dataset.choice==='website')location.href='appointment.html';else wa(window.WA_BOOKING_MESSAGE)});document.body.appendChild(m);
   };

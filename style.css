@@ -1448,3 +1448,7 @@ body:not(.admin-body) .offers-strip .offer-mini .offer-btn{
     font-size:11px !important;
   }
 }
+
+
+/* Owner-approved mobile footer finish: keep the final page area green, with no cream gap after the footer. */
+@media(max-width:760px){body:not(.admin-body){padding-bottom:0!important}body:not(.admin-body) footer{padding-bottom:70px}}
