@@ -42,6 +42,14 @@ android {
             manifestPlaceholders["appLabel"] = "ARK Test"
             buildConfigField("String", "DATA_BRANCH", "\"owner-app/integrated-completion\"")
         }
+        ownerTest {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".test"
+            manifestPlaceholders["appLabel"] = "ARK Test"
+            buildConfigField("String", "DATA_BRANCH", "\"owner-app/integrated-completion\"")
+            signingConfig = signingConfigs.getByName("release")
+            matchingFallbacks += listOf("debug")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
