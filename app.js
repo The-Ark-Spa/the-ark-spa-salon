@@ -214,6 +214,26 @@
     const result=await ghWritePrivate(path,token,backup,null,'Create versioned private Ark owner-data backup');
     return {path,commit:result.commit,backup};
   };
+
+  window.arkCreateFullGitHubBackup=async function(){
+    const token=ghToken();if(!token)throw new Error('Connect GitHub before creating a full GitHub backup.');
+    const [publicSnapshot,appointmentsSnapshot,settingsSnapshot]=await Promise.all([
+      window.arkGetPublicSnapshot(),window.arkPrivateLoadAppointments(),window.arkPrivateLoadSettings()
+    ]);
+    const [publicVerify,appointmentsVerify,settingsVerify]=await Promise.all([
+      ghReadContent(token),ghReadPrivate(PRIVATE_APPOINTMENTS_PATH,token),ghReadPrivate(PRIVATE_SETTINGS_PATH,token)
+    ]);
+    if(publicVerify.sha!==publicSnapshot.sha||appointmentsVerify.sha!==appointmentsSnapshot.sha||settingsVerify.sha!==settingsSnapshot.sha){
+      throw new Error('Website or private data changed while the backup was being prepared. Refresh and create the backup again.');
+    }
+    const createdAt=new Date().toISOString(),safeStamp=createdAt.replace(/[:.]/g,'-');
+    const privateData={format:'the-ark-spa-private-owner-backup',version:1,createdAt,source:{appointmentsSha:appointmentsSnapshot.sha,settingsSha:settingsSnapshot.sha},appointments:appointmentsSnapshot.document,ownerPrivateSettings:settingsSnapshot.document};
+    const backup={format:'the-ark-spa-owner-backup',schemaVersion:1,createdAt,repository:'The-Ark-Spa/the-ark-spa-salon',path:'data/site-content.json',sourceSha:publicSnapshot.sha,websiteContent:publicSnapshot.document,privateData};
+    const path='backups/full-owner-backup-'+safeStamp+'.json';
+    const result=await ghWritePrivate(path,token,backup,null,'Create full Ark website and private owner-data backup');
+    return {path,commit:result.commit,backup};
+  };
+
   async function ghVerifyWrite(token){
     const checkBranch='ark-public-connection-check-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
     const base=await ghRequest(ghApiUrl+'/git/ref/heads/'+encodeURIComponent(GH_BRANCH),token);
