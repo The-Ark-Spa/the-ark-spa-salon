@@ -6,7 +6,16 @@
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
-  if (root) root.ArkBookingReceiver = api;
+  if (root) {
+    root.ArkBookingReceiver = api;
+    // Install the shared browser receiver used by appointment.html and
+    // booking-private-bridge.js. The bridge resolves only after persistence.
+    if (typeof root.dispatchEvent === "function" && typeof root.CustomEvent === "function") {
+      root.arkBookingReceiver = api.create({
+        transport: api.createBrowserAdapter(root)
+      });
+    }
+  }
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
