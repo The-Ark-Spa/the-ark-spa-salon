@@ -168,7 +168,7 @@ private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
           var selections = [];
           var priceFor = function(element) {
             var raw = String(element && element.innerText || '').replace(/,/g, '');
-            var match = raw.match(/(?:₹\\s*)?([0-9]+(?:\\.[0-9]+)?)/);
+            var match = raw.match(/(?:₹\s*)?([0-9]+(?:\.[0-9]+)?)/);
             return match ? Number(match[1]) : null;
           };
           if (guestCount === 1) {
@@ -208,7 +208,7 @@ private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
             return;
           }
           var rawPhone = String((ownerForm.querySelector('[name="phone"]') || {}).value || '');
-          var phoneDigits = rawPhone.replace(/\\D/g, '');
+          var phoneDigits = rawPhone.replace(/\D/g, '');
           var phone = phoneDigits.length > 10 ? phoneDigits.slice(-10) : phoneDigits;
           if (!/^[6-9][0-9]{9}$/.test(phone)) {
             if (message) message.textContent = 'Please enter a valid 10-digit mobile number.';
