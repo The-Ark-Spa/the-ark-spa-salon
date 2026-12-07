@@ -3,6 +3,8 @@ package com.thearkspa.owner
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import org.json.JSONObject
+import java.security.MessageDigest
+import java.util.UUID
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -16,8 +18,17 @@ internal class OwnerBookingJavascriptBridge(
     private val repository: GitHubPrivateDataRepository = GitHubPrivateDataRepository(),
     private val executor: ExecutorService = Executors.newSingleThreadExecutor()
 ) {
+    val sessionNonce: String = UUID.randomUUID().toString().replace("-", "")
+
     @JavascriptInterface
-    fun submitBooking(payloadJson: String) {
+    fun submitBooking(payloadJson: String, nonce: String?) {
+        val suppliedNonce = nonce.orEmpty()
+        if (suppliedNonce.length != sessionNonce.length || !MessageDigest.isEqual(
+                sessionNonce.toByteArray(Charsets.UTF_8), suppliedNonce.toByteArray(Charsets.UTF_8)
+            )) {
+            publishResult(JSONObject().put("status", "failed").put("reason", "Owner booking bridge authorization failed."))
+            return
+        }
         if (payloadJson.length !in 2..32_768) {
             publishResult(JSONObject().put("status", "failed").put("reason", "Booking payload size is invalid."))
             return

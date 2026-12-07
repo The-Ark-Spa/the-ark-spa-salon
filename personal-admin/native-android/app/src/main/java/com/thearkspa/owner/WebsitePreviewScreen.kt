@@ -51,6 +51,7 @@ private fun isTrustedArkOrigin(url: String?): Boolean {
 private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
 (function () {
   window.__ARK_OWNER_APP__ = true;
+  window.__ARK_OWNER_BRIDGE_NONCE__ = '__ARK_OWNER_BRIDGE_NONCE__';
 
   // Owner-app-only layout corrections: hide an empty offers block and keep the
   // public Google Maps embed visible without changing the published website.
@@ -139,7 +140,7 @@ private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
         var destinations = payload.destinations || {};
         if (!destinations.website && !destinations.app) return;
         if (frameWindow.ArkOwnerBookingBridge && typeof frameWindow.ArkOwnerBookingBridge.submitBooking === 'function') {
-          frameWindow.ArkOwnerBookingBridge.submitBooking(JSON.stringify(payload));
+          frameWindow.ArkOwnerBookingBridge.submitBooking(JSON.stringify(payload), frameWindow.top.__ARK_OWNER_BRIDGE_NONCE__);
         } else {
           window.dispatchEvent(new CustomEvent('ark:booking-intake-result',{detail:{status:'failed',bookingId:payload.id||'',reason:'Secure owner bridge is unavailable.'}}));
         }
@@ -176,7 +177,7 @@ private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
     var destinations = payload.destinations || {};
     if (!destinations.website && !destinations.app) return;
     if (window.ArkOwnerBookingBridge && typeof window.ArkOwnerBookingBridge.submitBooking === 'function') {
-      window.ArkOwnerBookingBridge.submitBooking(JSON.stringify(payload));
+      window.ArkOwnerBookingBridge.submitBooking(JSON.stringify(payload), window.__ARK_OWNER_BRIDGE_NONCE__);
     } else {
       window.dispatchEvent(new CustomEvent('ark:booking-intake-result', {
         detail: { status: 'failed', bookingId: payload.id || '', reason: 'Secure owner bridge is unavailable in this browser.' }
@@ -289,10 +290,8 @@ fun WebsitePreviewScreen(onBack: (() -> Unit)? = null, modifier: Modifier = Modi
                     settings.builtInZoomControls = false
                     settings.displayZoomControls = false
                     webChromeClient = WebChromeClient()
-                    addJavascriptInterface(
-                        OwnerBookingJavascriptBridge(this, GitHubTokenVault(context.applicationContext)),
-                        "ArkOwnerBookingBridge"
-                    )
+                    val ownerBookingBridge = OwnerBookingJavascriptBridge(this, GitHubTokenVault(context.applicationContext))
+                    addJavascriptInterface(ownerBookingBridge, "ArkOwnerBookingBridge")
                     webViewClient = object : WebViewClient() {
                         override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
                             isLoading.value = true
@@ -307,7 +306,7 @@ fun WebsitePreviewScreen(onBack: (() -> Unit)? = null, modifier: Modifier = Modi
                             isLoading.value = false
                             if (isTrustedArkOrigin(url)) {
                                 pageMessage.value = "Live website · Secure owner booking bridge available"
-                                view?.evaluateJavascript(OWNER_BOOKING_BRIDGE_SCRIPT, null)
+                                view?.evaluateJavascript(OWNER_BOOKING_BRIDGE_SCRIPT.replace("__ARK_OWNER_BRIDGE_NONCE__", ownerBookingBridge.sessionNonce), null)
                             } else {
                                 pageMessage.value = "Blocked untrusted page"
                             }
