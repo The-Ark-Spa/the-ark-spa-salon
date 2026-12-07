@@ -288,7 +288,7 @@ private const val OWNER_BOOKING_BRIDGE_SCRIPT = """
     if (!link) return;
     var destination;
     try { destination = new URL(link.href, window.location.href); } catch (_) { return; }
-    if (destination.host !== window.location.host || !/\\/appointment\\.html$/.test(destination.pathname)) return;
+    if (destination.host !== window.location.host || !/\/appointment\.html$/.test(destination.pathname)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     var popupUrl = destination.href;
