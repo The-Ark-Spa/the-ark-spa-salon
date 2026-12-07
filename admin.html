@@ -1,16 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset
-<div class="admin-section-card" id="githubSyncCard" style="margin:12px 0;padding:14px 16px;border:1px solid var(--ark-line);border-radius:15px;background:#fffdf8">
- <button class="section-toggle" type="button" aria-expanded="false"><span><h2>GitHub · Public + Private Data Connection</h2><span class="sub">Connect both Ark repositories</span></span><span class="chev">⌄</span></button>
- <div class="admin-section-content">
-  <p class="admin-note" style="margin:5px 0 10px">Connect this browser to both Ark repositories. Use a fine-grained GitHub token with Contents: Read and write access to the public website repository and the private owner-data repository. The token is kept only in this browser session, never in website files.</p>
-  <div class="admin-actions" style="align-items:center;flex-wrap:wrap">
-   <input id="githubWriteToken" type="password" autocomplete="off" spellcheck="false" placeholder="Paste GitHub fine-grained token" style="flex:1 1 260px;min-width:0;padding:11px;border:1px solid var(--ark-line);border-radius:10px">
-   <button class="btn primary" id="connectGitHub" type="button">Connect GitHub</button>
-   <button class="btn" id="disconnectGitHub" type="button">Disconnect</button>
-  </div>
-  <div id="githubSyncStatus" class="admin-note" role="status" aria-live="polite" style="margin-top:8px">GitHub is not connected in this browser session. Save actions require a connection.</div>
- </div>
-</div>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin — The Ark Spa & Salon</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="admin-v2.css"><link rel="stylesheet" href="admin-rebuild.css"><link rel="preload" as="image" href="assets/ark-logo-reference.png"><script src="admin-local-auth.js"></script><script src="private-data-contract.js"></script><script src="app.js"></script><style id="gallery-library-ui">
 #mainPanel .admin-section-card:has(#galleryAdmin) .gallery-library-head{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap}
 #mainPanel .admin-section-card:has(#galleryAdmin) .gallery-library-head>div:first-child{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 #mainPanel .admin-section-card:has(#galleryAdmin) #galleryLibraryCount{font-size:15px;color:var(--green)}
@@ -408,9 +396,20 @@
 <div class="admin-section-card"><button class="section-toggle" type="button"><span><h2>Appointments</h2><span class="sub">Realtime list, status, view, copy, delete and export</span></span><span class="chev">⌄</span></button><div class="admin-section-content"><div class="admin-actions" style="justify-content:space-between;align-items:center"><div><strong id="appointmentCount" style="color:var(--green)">0 Appointments</strong><div class="admin-note">Private owner appointments shared with The Ark Spa Owner App.</div></div><div class="admin-actions"><button class="btn" id="refreshAppointments" type="button">Refresh</button><button class="btn primary" id="exportAppointments" type="button">Export</button></div></div><div class="appointments-list" id="appointmentRows" style="margin-top:15px"></div></div></div>
 </div>
 <div id="settingsPanel" class="admin-panel hidden">
-<div class="admin-section-card"><button class="section-toggle" type="button"><span><h2>Recovery &amp; Reset</h2><span class="sub">Backup current state and restore approved data safely</span></span><span class="chev">⌄</span></button><div class="admin-section-content">
+<div class="admin-section-card" id="githubSyncCard" style="margin:12px 0;padding:14px 16px;border:1px solid var(--ark-line);border-radius:15px;background:#fffdf8">
+ <button class="section-toggle" type="button" aria-expanded="false"><span><h2>GitHub · Public + Private Data Connection</h2><span class="sub">Connect both Ark repositories</span></span><span class="chev">⌄</span></button>
+ <div class="admin-section-content">
+  <p class="admin-note" style="margin:5px 0 10px">Connect this browser to both Ark repositories. Use a fine-grained GitHub token with Contents: Read and write access to the public website repository and the private owner-data repository. The token is kept only in this browser session, never in website files.</p>
+  <div class="admin-actions" style="align-items:center;flex-wrap:wrap">
+   <input id="githubWriteToken" type="password" autocomplete="off" spellcheck="false" placeholder="Paste GitHub fine-grained token" style="flex:1 1 260px;min-width:0;padding:11px;border:1px solid var(--ark-line);border-radius:10px">
+   <button class="btn primary" id="connectGitHub" type="button">Connect GitHub</button>
+   <button class="btn" id="disconnectGitHub" type="button">Disconnect</button>
+  </div>
+  <div id="githubSyncStatus" class="admin-note" role="status" aria-live="polite" style="margin-top:8px">GitHub is not connected in this browser session. Save actions require a connection.</div>
+ </div>
+</div>
 
-="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin — The Ark Spa & Salon</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="admin-v2.css"><link rel="stylesheet" href="admin-rebuild.css"><link rel="preload" as="image" href="assets/ark-logo-reference.png"><script src="admin-local-auth.js"></script><script src="private-data-contract.js"></script><script src="app.js"></script><style id="gallery-library-ui">
+<div class="admin-section-card"><button class="section-toggle" type="button"><span><h2>Recovery &amp; Reset</h2><span class="sub">Backup current state and restore approved data safely</span></span><span class="chev">⌄</span></button><div class="admin-section-content">
 
 
 <div class="admin-section-card" style="margin-top:16px"><button class="section-toggle" type="button"><span><h2>Private Owner Settings</h2><span class="sub">Owner-only settings shared with the Android app</span></span><span class="chev">⌄</span></button><div class="admin-section-content"><p class="admin-note">Stored only in the private owner-data repository. Saving checks the latest file SHA to prevent overwriting newer changes from the other Admin interface.</p><textarea id="privateSettingsJson" rows="8" spellcheck="false" style="width:100%;font-family:monospace;white-space:pre;resize:vertical" placeholder="{}"></textarea><div class="admin-actions" style="margin-top:10px"><button class="btn" id="refreshPrivateSettings" type="button">Refresh Private Settings</button><button class="btn primary" id="savePrivateSettings" type="button">Save Private Settings</button></div><div id="privateSettingsStatus" class="status hidden" style="margin-top:10px"></div></div></div>
