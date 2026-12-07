@@ -51,7 +51,7 @@ internal fun BookingManagementScreen() {
     val scope = rememberCoroutineScope()
     var whatsapp by rememberSaveable { mutableStateOf(false) }
     var website by rememberSaveable { mutableStateOf(false) }
-    var app by rememberSaveable { mutableStateOf(false) }
+    var app by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var loaded by rememberSaveable { mutableStateOf(false) }
     var dirty by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -75,7 +75,7 @@ internal fun BookingManagementScreen() {
                     else data.optBoolean("bookingEnabled", mode == "both" || mode == "whatsapp")
                 website = if (data.has("websiteAppointmentsEnabled")) data.optBoolean("websiteAppointmentsEnabled")
                     else data.optBoolean("websiteBookingEnabled", mode == "both" || mode == "website")
-                app = data.optBoolean("appBookingEnabled", false)
+                app = if (data.has("appBookingEnabled")) data.optBoolean("appBookingEnabled") else null
                 content = snapshot.content
                 sha = snapshot.sha
                 loaded = true
@@ -101,13 +101,13 @@ internal fun BookingManagementScreen() {
                     .put("bookingEnabled", whatsapp)
                     .put("websiteAppointmentsEnabled", website)
                     .put("websiteBookingEnabled", website)
-                    .put("appBookingEnabled", app)
                     .put("bookingMode", when {
                         whatsapp && website -> "both"
                         whatsapp -> "whatsapp"
                         website -> "website"
                         else -> "none"
                     })
+                if (app != null) data.put("appBookingEnabled", app)
                 val result = withContext(Dispatchers.IO) {
                     repository.publish(token, data.toString(2), sha)
                 }
@@ -144,7 +144,7 @@ internal fun BookingManagementScreen() {
                 BookingToggleRow("Website Appointment", "Website appointment option; actual submission depends on the website's supported flow.", website, loaded && !busy) {
                     website = it; dirty = true
                 }
-                BookingToggleRow("App Booking", "Booking channel inside the owner app.", app, loaded && !busy) {
+                BookingToggleRow("App Booking", if (app == null) "Not set yet — choose ON or OFF." else "Booking channel inside the owner app.", app == true, loaded && !busy) {
                     app = it; dirty = true
                 }
                 Button(onClick = { save() }, enabled = loaded && dirty && !busy, modifier = Modifier.fillMaxWidth()) {
