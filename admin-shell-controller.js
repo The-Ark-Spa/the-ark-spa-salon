@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const PANELS={main:'mainPanel',appointments:'appointmentsPanel',settings:'settingsPanel'};
-const SECTION_OWNER={'Rates':'main','Offers':'main','Hero':'main','Hero Section':'main','Gallery':'main','Logo':'main','Contact':'main','Social Media':'main','Booking Mode':'settings','Appointments':'appointments','Private Owner Settings':'settings','Backup & Recovery':'settings','Settings':'settings'};
+const SECTION_OWNER={'Rates':'main','Offers':'main','Hero':'main','Hero Section':'main','Gallery':'main','Logo':'main','Contact':'main','Social Media':'main','Booking Mode':'appointments','Appointments':'appointments','Private Owner Settings':'settings','Backup & Recovery':'settings','Settings':'settings'};
 const panel=n=>document.getElementById(PANELS[n]);
 function title(card){return(card.querySelector('.section-toggle h2')?.textContent||'').trim()}
 function enforce(){
