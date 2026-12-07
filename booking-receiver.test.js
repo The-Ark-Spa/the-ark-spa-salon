@@ -49,3 +49,35 @@ test("fails closed when no transport is connected", async () => {
   const receiver = Receiver.create();
   await assert.rejects(receiver.submit(valid), (error) => error.code === "RECEIVER_NOT_CONNECTED");
 });
+
+test("browser adapter forwards the receiver envelope to the private bridge event", async () => {
+  const listeners = new Map();
+  let dispatched = null;
+  const target = {
+    addEventListener(name, listener) { listeners.set(name, listener); },
+    dispatchEvent(event) {
+      dispatched = event;
+      const listener = listeners.get(event.type);
+      if (listener) listener(event);
+      return true;
+    }
+  };
+  const originalCustomEvent = global.CustomEvent;
+  global.CustomEvent = class CustomEvent {
+    constructor(type, init) { this.type = type; this.detail = init.detail; }
+  };
+  try {
+    target.addEventListener("ark:booking:receive", (event) => {
+      assert.equal(event.detail.envelope.schema, "ark.booking.v1");
+      event.detail.resolve({ ok: true, receipt: "private-commit-confirmed" });
+    });
+    const receiver = Receiver.create({ transport: Receiver.createBrowserAdapter(target) });
+    const result = await receiver.submit(valid, { source: "website", id: "browser-bridge-1" });
+    assert.equal(dispatched.type, "ark:booking:receive");
+    assert.equal(result.ok, true);
+    assert.equal(result.receipt, "private-commit-confirmed");
+  } finally {
+    if (originalCustomEvent === undefined) delete global.CustomEvent;
+    else global.CustomEvent = originalCustomEvent;
+  }
+});
