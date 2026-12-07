@@ -153,26 +153,12 @@
     return {document:JSON.parse(ghDecode64(file.content)),sha:file.sha};
   }
   function validatePrivateAppointments(document){
-    if(!document||document.schemaVersion!==1||!Array.isArray(document.appointments))throw new Error('Private appointments file has an invalid schema version or appointments list.');
-    const ids=new Set();
-    document.appointments.forEach((item,index)=>{
-      if(!item||typeof item!=='object'||Array.isArray(item))throw new Error('Private appointment '+(index+1)+' must be an object.');
-      const id=String(item.id||'').trim(),customer=item.customer,service=item.service,booking=item.booking;
-      if(!id||ids.has(id))throw new Error('Private appointment '+(index+1)+' has a missing or duplicate ID.');
-      ids.add(id);
-      if(!String(item.createdAt||'').trim())throw new Error('Private appointment '+(index+1)+' has no creation timestamp.');
-      if(!customer||!String(customer.name||'').trim()||! /^[0-9+() -]{7,20}$/.test(String(customer.phone||'')))throw new Error('Private appointment '+(index+1)+' has invalid customer details.');
-      if(!service||!String(service.name||'').trim())throw new Error('Private appointment '+(index+1)+' has no service name.');
-      if(!booking||!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(booking.date||''))||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(String(booking.time||'')))throw new Error('Private appointment '+(index+1)+' has invalid date or time.');
-      if(!['whatsapp','website','phone','walk_in'].includes(booking.channel))throw new Error('Private appointment '+(index+1)+' has an unsupported booking channel.');
-      if(!PRIVATE_APPOINTMENT_STATUSES.includes(item.status))throw new Error('Private appointment '+(index+1)+' has an unsupported status.');
-    });
-    return document;
+    if(!window.arkPrivateDataContract)throw new Error('Private data validation module is unavailable. Reload the Web Admin.');
+    return window.arkPrivateDataContract.validateAppointments(document);
   }
   function validatePrivateSettings(document){
-    if(!document||document.schemaVersion!==1||!document.settings||typeof document.settings!=='object'||Array.isArray(document.settings))throw new Error('Private owner settings file has an invalid schema version or settings object.');
-    if(Object.keys(document.settings).length>100)throw new Error('Private owner settings may contain at most 100 top-level entries.');
-    return document;
+    if(!window.arkPrivateDataContract)throw new Error('Private data validation module is unavailable. Reload the Web Admin.');
+    return window.arkPrivateDataContract.validateSettings(document);
   }
   async function ghWritePrivate(path,token,document,sha,message){
     const body={message,content:ghEncode64(JSON.stringify(document,null,2)+'\n'),branch:GH_BRANCH};
