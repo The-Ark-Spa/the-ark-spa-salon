@@ -121,8 +121,7 @@
     if(!document||typeof document!=='object'||Array.isArray(document))throw new Error('Website content backup is not a JSON object.');
     return {document,sha:file.sha};
   };
-  const GATEWAY_URL='https://the-ark-github-gateway.the-ark-spa-gateway.workers.dev',OWNER_AUTH_KEY='ark_owner_gateway_key_session_v1';
-  function ownerAuthKey(){try{return sessionStorage.getItem(OWNER_AUTH_KEY)||''}catch(e){return ''}}
+  const GATEWAY_URL='https://the-ark-github-gateway.the-ark-spa-gateway.workers.dev';
   const PRIVATE_APPOINTMENTS_PATH='data/appointments.json',PRIVATE_SETTINGS_PATH='data/owner-private-settings.json';
   function validatePrivateAppointments(document){
     if(!window.arkPrivateDataContract)throw new Error('Private data validation module is unavailable. Reload the Web Admin.');
@@ -133,26 +132,25 @@
     return window.arkPrivateDataContract.validateSettings(document);
   }
   async function gatewayRequest(path,token,options){
-    const ownerKey=ownerAuthKey();if(!ownerKey)throw new Error('Sign in with the Cloudflare Owner password before accessing private data.');
-    const response=await fetch(GATEWAY_URL+path,{...(options||{}),headers:{'Content-Type':'application/json','X-Ark-Admin-Key':ownerKey,...((options||{}).headers||{})}});
+    const response=await fetch(GATEWAY_URL+path,{...(options||{}),headers:{'Content-Type':'application/json','X-Ark-Admin-Key':String(token||''),...((options||{}).headers||{})}});
     let body={};try{body=await response.json()}catch(e){}
     if(!response.ok||body.success===false)throw new Error(body.error||('Private Gateway request failed ('+response.status+').'));
     return body;
   }
   window.arkPrivateLoadAppointments=async function(){
-    const token=ownerAuthKey();if(!token)throw new Error('Sign in with the Cloudflare Owner password before opening private appointments.');
+    const token=ghToken();if(!token)throw new Error('Connect GitHub in Settings before opening private appointments.');
     const result=await gatewayRequest('/api/admin/appointments',token);
     if(!result.document||!result.sha)throw new Error('Private Gateway returned an incomplete appointments document.');
     validatePrivateAppointments(result.document);return {document:result.document,sha:result.sha};
   };
   window.arkPrivateLoadSettings=async function(){
-    const token=ownerAuthKey();if(!token)throw new Error('Sign in with the Cloudflare Owner password before loading private owner settings.');
+    const token=ghToken();if(!token)throw new Error('Connect GitHub in Settings before loading private owner settings.');
     const result=await gatewayRequest('/api/admin/settings',token);
     if(!result.document||!result.sha)throw new Error('Private Gateway returned incomplete owner settings.');
     validatePrivateSettings(result.document);return {document:result.document,sha:result.sha};
   };
   window.arkPrivateMutateAppointments=async function(mutator,message,expectedSha){
-    const token=ownerAuthKey();if(!token)throw new Error('Sign in with the Cloudflare Owner password before changing private appointments.');
+    const token=ghToken();if(!token)throw new Error('Connect GitHub in Settings before changing private appointments.');
     const current=await window.arkPrivateLoadAppointments();
     if(expectedSha&&current.sha!==expectedSha)throw new Error('Private appointments changed in another Admin interface. Refresh before saving.');
     const next=mutator(JSON.parse(JSON.stringify(current.document)));
@@ -161,7 +159,7 @@
     return {sha:result.sha,commit:result.commit};
   };
   window.arkPrivateMutateSettings=async function(mutator,message,expectedSha){
-    const token=ownerAuthKey();if(!token)throw new Error('Sign in with the Cloudflare Owner password before changing private owner settings.');
+    const token=ghToken();if(!token)throw new Error('Connect GitHub in Settings before changing private owner settings.');
     const current=await window.arkPrivateLoadSettings();
     if(expectedSha&&current.sha!==expectedSha)throw new Error('Private owner settings changed in another Admin interface. Refresh before saving.');
     const next=mutator(JSON.parse(JSON.stringify(current.document)));
@@ -170,7 +168,7 @@
     return {sha:result.sha,commit:result.commit};
   };
   window.arkPrivateCreateBackup=async function(){
-    const token=ownerAuthKey();if(!token)throw new Error('Sign in with the Cloudflare Owner password before creating a private backup.');
+    const token=ghToken();if(!token)throw new Error('Connect GitHub in Settings before creating a private backup.');
     return gatewayRequest('/api/admin/backups',token,{method:'POST',body:'{}'});
   };
   window.arkBuildFullBackup=async function(){
