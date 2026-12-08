@@ -123,6 +123,14 @@
   };
   const GATEWAY_URL='https://the-ark-github-gateway.the-ark-spa-gateway.workers.dev';
   const PRIVATE_APPOINTMENTS_PATH='data/appointments.json',PRIVATE_SETTINGS_PATH='data/owner-private-settings.json';
+  function validatePrivateAppointments(document){
+    if(!window.arkPrivateDataContract)throw new Error('Private data validation module is unavailable. Reload the Web Admin.');
+    return window.arkPrivateDataContract.validateAppointments(document);
+  }
+  function validatePrivateSettings(document){
+    if(!window.arkPrivateDataContract)throw new Error('Private data validation module is unavailable. Reload the Web Admin.');
+    return window.arkPrivateDataContract.validateSettings(document);
+  }
   async function gatewayRequest(path,token,options){
     const response=await fetch(GATEWAY_URL+path,{...(options||{}),headers:{'Content-Type':'application/json','X-Ark-Admin-Key':String(token||''),...((options||{}).headers||{})}});
     let body={};try{body=await response.json()}catch(e){}
