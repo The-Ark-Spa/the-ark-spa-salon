@@ -84,7 +84,7 @@ const server=http.createServer(async(req,res)=>{
   if(req.method==='GET'||req.method==='HEAD'){
     try{
       const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
-      const relative=pathname==='/'?'index.html':pathname.replace(/^\\/+/, '');
+      const relative=pathname==='/'?'index.html':pathname.slice(1);
       if(relative.split('/').some(part=>!part||part.startsWith('.')||part==='receiver'||part==='node_modules'))throw new Error('Not found.');
       const file=path.resolve(WEB_ROOT,relative);
       if(!file.startsWith(WEB_ROOT+path.sep))throw new Error('Not found.');
