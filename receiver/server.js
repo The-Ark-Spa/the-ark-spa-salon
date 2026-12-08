@@ -74,9 +74,11 @@ async function persist(record){
 }
 const server=http.createServer(async(req,res)=>{
   const origin=req.headers.origin||'';
-  if(origin!==ALLOWED_ORIGIN){send(res,403,{error:'Origin not allowed.'},ALLOWED_ORIGIN);return;}
-  res.setHeader('Access-Control-Allow-Origin',ALLOWED_ORIGIN);
-  res.setHeader('Vary','Origin');
+  if(req.method==='OPTIONS'||(req.method==='POST'&&req.url==='/api/bookings')){
+    if(origin!==ALLOWED_ORIGIN){send(res,403,{error:'Origin not allowed.'},ALLOWED_ORIGIN);return;}
+    res.setHeader('Access-Control-Allow-Origin',ALLOWED_ORIGIN);
+    res.setHeader('Vary','Origin');
+  }
   if(req.method==='OPTIONS'){res.writeHead(204,{'Access-Control-Allow-Methods':'POST, GET, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600'});res.end();return;}
   if(req.method==='GET'&&req.url==='/health'){send(res,200,{ok:true,service:'ark-booking-test-receiver'},ALLOWED_ORIGIN);return;}
   if(req.method==='GET'||req.method==='HEAD'){
