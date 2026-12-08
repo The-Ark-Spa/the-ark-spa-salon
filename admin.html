@@ -329,7 +329,7 @@
   if(window.adminAuth&&typeof window.adminAuth.getCurrentAdmin==='function')return window.adminAuth;
   await new Promise((resolve,reject)=>{
    const script=document.createElement('script');
-   script.src='./admin-local-auth.js?v=20261207-auth-fix-1';
+   script.src='./admin-local-auth.js?v=20261208-cloudflare-owner-auth-1';
    script.onload=resolve;
    script.onerror=()=>reject(new Error('Admin login module could not be loaded. Refresh the page and try again.'));
    document.head.appendChild(script);
