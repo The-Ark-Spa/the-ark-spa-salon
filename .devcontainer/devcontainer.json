@@ -1,0 +1,14 @@
+{
+  "name": "Ark Booking Test",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-20-bookworm",
+  "forwardPorts": [
+    3000
+  ],
+  "portsAttributes": {
+    "3000": {
+      "label": "Ark Test Website + Booking Receiver",
+      "onAutoForward": "openBrowser",
+      "visibility": "public"
+    }
+  }
+}
