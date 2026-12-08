@@ -1,22 +1,25 @@
 # Ark booking test receiver (GitHub Codespaces)
 
-This is a temporary test bridge for the existing public appointment form and private appointments inbox. It is not a production hosting setup.
+This branch contains an isolated test copy of the Ark website, a temporary Node.js receiver, and the Admin Panel connection. It does not change the live website or its deployment.
 
-## Start in GitHub Codespaces
-1. Open this branch in a GitHub Codespace.
-2. Add a Codespaces secret named `ARK_GITHUB_TOKEN` with write access to the private repository `The-Ark-Spa/the-ark-spa-private-data`. Do not put the token in website files or chat.
-3. In the Codespace terminal run `cd receiver && npm start`.
-4. Forward port `3000` and set its visibility to **Public** for this test.
-5. Open the forwarded URL plus `/health`; it should return `{"ok":true,...}`.
-6. Put the forwarded base URL into `booking-test-config.js` as `window.ARK_BOOKING_RECEIVER_URL`, commit that config change to this test branch, and wait for the GitHub Pages test-branch deployment.
-7. In Admin Panel, connect GitHub and refresh Appointments. Submit a clearly labelled test booking from the matching test website page.
+## Start the test environment
+1. Open this branch in GitHub Codespaces.
+2. Add a Codespaces secret named `ARK_GITHUB_TOKEN` with permission to read and write `The-Ark-Spa/the-ark-spa-private-data`. Never put the token in website files or chat.
+3. In the Codespace terminal run:
+   ```sh
+   cd receiver
+   npm start
+   ```
+4. Open the forwarded port `3000`. It serves the isolated test website and the receiver from the same URL. Check `/health` for the receiver status.
+5. Open `/appointment.html` from that same URL. Open `/admin.html` separately and connect the Admin Panel to GitHub.
+6. Submit a clearly labelled test booking. Refresh Admin → Appointments. A booking is reported successful only after GitHub confirms the commit to the private repository.
 
-## Codespaces environment
-- `ARK_GITHUB_TOKEN` (required; Codespaces secret)
-- `ARK_PRIVATE_REPO_OWNER` (default `The-Ark-Spa`)
-- `ARK_PRIVATE_REPO_NAME` (default `the-ark-spa-private-data`)
-- `ARK_PRIVATE_REPO_BRANCH` (default `main`; test records are written here so the existing Admin inbox can read them)
-- `ARK_ALLOWED_ORIGIN` (default `https://the-ark-spa.github.io`)
-- `PORT` (default `3000`)
+## Configuration
+- `ARK_GITHUB_TOKEN`: required Codespaces secret; private-repo write permission.
+- `ARK_PRIVATE_REPO_OWNER`: default `The-Ark-Spa`.
+- `ARK_PRIVATE_REPO_NAME`: default `the-ark-spa-private-data`.
+- `ARK_PRIVATE_REPO_BRANCH`: default `main`, so the existing Admin inbox can read test records.
+- `ARK_ALLOWED_ORIGIN`: optional; Codespaces origin is detected automatically.
+- `PORT`: default `3000`.
 
-Every successful response is returned only after GitHub confirms the private-repository commit. Test records are marked by their source in the commit message. Delete test records from the Admin Panel after validation.
+Test bookings are written to the private appointments document with status `new`. Remove test records from Admin after testing. This temporary Codespaces environment must remain running during the test; it is not a permanent production receiver.
