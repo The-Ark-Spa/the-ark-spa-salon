@@ -1,6 +1,8 @@
 'use strict';
 const http = require('node:http');
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const PORT = Number(process.env.PORT || 3000);
 const TOKEN = process.env.ARK_GITHUB_TOKEN;
@@ -8,7 +10,9 @@ const OWNER = process.env.ARK_PRIVATE_REPO_OWNER || 'The-Ark-Spa';
 const REPO = process.env.ARK_PRIVATE_REPO_NAME || 'the-ark-spa-private-data';
 const BRANCH = process.env.ARK_PRIVATE_REPO_BRANCH || 'main';
 const FILE = 'data/appointments.json';
-const ALLOWED_ORIGIN = process.env.ARK_ALLOWED_ORIGIN || 'https://the-ark-spa.github.io';
+const CODESPACE_ORIGIN = process.env.CODESPACE_NAME && process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN ? 'https://'+process.env.CODESPACE_NAME+'-'+PORT+'.'+process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN : '';
+const ALLOWED_ORIGIN = process.env.ARK_ALLOWED_ORIGIN || CODESPACE_ORIGIN || 'http://localhost:'+PORT;
+const WEB_ROOT = path.resolve(__dirname, '..');
 const WINDOW_MS = 60_000, MAX_REQUESTS = 12, MAX_BODY = 32_768;
 const rates = new Map();
 
@@ -75,6 +79,21 @@ const server=http.createServer(async(req,res)=>{
   res.setHeader('Vary','Origin');
   if(req.method==='OPTIONS'){res.writeHead(204,{'Access-Control-Allow-Methods':'POST, GET, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600'});res.end();return;}
   if(req.method==='GET'&&req.url==='/health'){send(res,200,{ok:true,service:'ark-booking-test-receiver'},ALLOWED_ORIGIN);return;}
+  if(req.method==='GET'||req.method==='HEAD'){
+    try{
+      const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+      const relative=pathname==='/'?'index.html':pathname.replace(/^\\/+/, '');
+      if(relative.split('/').some(part=>!part||part.startsWith('.')||part==='receiver'||part==='node_modules'))throw new Error('Not found.');
+      const file=path.resolve(WEB_ROOT,relative);
+      if(!file.startsWith(WEB_ROOT+path.sep))throw new Error('Not found.');
+      const stat=await fs.promises.stat(file);
+      if(!stat.isFile())throw new Error('Not found.');
+      const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.ico':'image/x-icon'};
+      res.writeHead(200,{'Content-Type':types[path.extname(file).toLowerCase()]||'application/octet-stream','Cache-Control':'no-store'});
+      if(req.method==='HEAD'){res.end();return;}
+      fs.createReadStream(file).pipe(res);return;
+    }catch{send(res,404,{error:'Not found.'},ALLOWED_ORIGIN);return;}
+  }
   if(req.method!=='POST'||req.url!='/api/bookings'){send(res,404,{error:'Not found.'},ALLOWED_ORIGIN);return;}
   if(!TOKEN){send(res,503,{error:'Receiver GitHub token is not configured.'},ALLOWED_ORIGIN);return;}
   if(!rateLimit(req.socket.remoteAddress||'unknown')){send(res,429,{error:'Too many test submissions. Try again shortly.'},ALLOWED_ORIGIN);return;}
