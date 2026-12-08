@@ -16,9 +16,9 @@ function send(res, status, body, origin) {
   res.writeHead(status, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Access-Control-Allow-Origin':origin || ALLOWED_ORIGIN,'Vary':'Origin'});
   res.end(JSON.stringify(body));
 }
-function validDate(v){if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(v||'')))return false;const d=new Date(v+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v;}
-function validTime(v){return /^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(String(v||''));}
-function parseDuration(value){const m=String(value||'').match(/(\\d+(?:\\.\\d+)?)/);return m?Number(m[1]):null;}
+function validDate(v){if(!/^\d{4}-\d{2}-\d{2}$/.test(String(v||'')))return false;const d=new Date(v+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v;}
+function validTime(v){return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(v||''));}
+function parseDuration(value){const m=String(value||'').match(/(\d+(?:\.\d+)?)/);return m?Number(m[1]):null;}
 function rateLimit(ip){const now=Date.now(),entry=rates.get(ip);if(!entry||now-entry.start>WINDOW_MS){rates.set(ip,{start:now,count:1});return true;}entry.count++;return entry.count<=MAX_REQUESTS;}
 async function github(path, options={}) {
   const response=await fetch('https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/'+path,{
@@ -35,7 +35,7 @@ function buildRecord(input){
   const date=String(input.date||'');
   const time=String(input.time||'');
   const people=Array.isArray(input.people)?input.people.slice(0,4):[];
-  if(!/^[6-9]\\d{9}$/.test(phone.replace(/\\D/g,'')))throw new Error('Enter a valid Indian mobile number.');
+  if(!/^[6-9]\d{9}$/.test(phone.replace(/\D/g,'')))throw new Error('Enter a valid Indian mobile number.');
   if(!validDate(date)||!validTime(time))throw new Error('Choose a valid appointment date and time.');
   if(people.length<1||people.length>4||people.some(p=>!String(p.service||'').trim()||!String(p.duration||'').trim()))throw new Error('Select a therapy and duration for every person.');
   const total=Number(input.totalAmount);
@@ -59,7 +59,7 @@ async function persist(record){
     try{document=JSON.parse(Buffer.from(current.content,'base64').toString('utf8'));}catch{throw new Error('Private appointments JSON could not be parsed.');}
     if(!document||document.schemaVersion!==1||!Array.isArray(document.appointments))throw new Error('Private appointments document has an unsupported schema.');
     document.appointments.push(record);document.updatedAt=new Date().toISOString();
-    const content=Buffer.from(JSON.stringify(document,null,2)+'\\n').toString('base64');
+    const content=Buffer.from(JSON.stringify(document,null,2)+'\n').toString('base64');
     try{
       const saved=await github(FILE,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Add test website appointment '+record.id,content,branch:BRANCH,sha:current.sha})});
       if(!saved.content||!saved.content.sha)throw new Error('GitHub did not confirm the private booking commit.');
@@ -85,4 +85,4 @@ const server=http.createServer(async(req,res)=>{
     send(res,201,{persisted:true,id:record.id,commit},ALLOWED_ORIGIN);
   }catch(error){send(res,400,{persisted:false,error:error.message||'Booking could not be saved.'},ALLOWED_ORIGIN);}
 });
-server.listen(PORT,'0.0.0.0',()=>process.stdout.write('Ark test booking receiver listening on '+PORT+'\\n'));
+server.listen(PORT,'0.0.0.0',()=>process.stdout.write('Ark test booking receiver listening on '+PORT+'\n'));
