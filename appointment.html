@@ -336,7 +336,8 @@ document.getElementById('bookingForm').addEventListener('submit',async e=>{
   if(!receiverUrl){msgEl.textContent='Test receiver is not connected yet. No appointment was saved.';submitEl.disabled=false;return;}
   submitEl.disabled=true;msgEl.textContent='Submitting appointment…';
   try{
-    const response=await fetch(receiverUrl.replace(/\\/$/,'')+'/api/bookings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    const endpoint=receiverUrl.endsWith('/')?receiverUrl.slice(0,-1):receiverUrl;
+    const response=await fetch(endpoint+'/api/bookings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
     const result=await response.json().catch(()=>({}));
     if(!response.ok||result.persisted!==true)throw new Error(result.error||'Receiver did not confirm the private repository save.');
     msgEl.textContent='✓ Test booking received and saved. Reference: '+String(result.id||'');
