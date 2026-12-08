@@ -2,6 +2,8 @@
   "phone": "9584885121",
   "whatsapp": "9584885121",
   "address": "Shop no. 30, 2nd Floor, Malhar Mall, Vijay Nagar, Indore",
+  "openingTime": "11:00 AM",
+  "closingTime": "9:00 PM",
   "bookingMode": "whatsapp",
   "bookingEnabled": true,
   "websiteAppointmentsEnabled": false,
@@ -89,6 +91,14 @@
   "footer": {
     "about": "Reducing Stress · Increasing Relaxation",
     "copyright": "© 2026 The Ark Spa & Salon. All Rights Reserved."
+  },
+  "forms": {
+    "booking": {
+      "title": "Book Your Appointment",
+      "fields": ["Full Name (Optional)", "Mobile Number * (+91)", "Therapy *", "Preferred Date *", "Preferred Time *"],
+      "submitText": "Submit Appointment",
+      "successMessage": "WhatsApp opened with your appointment details. Please send the message to submit your request."
+    }
   },
   "menu": [
     {
