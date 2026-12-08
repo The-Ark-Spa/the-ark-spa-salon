@@ -775,10 +775,11 @@ async function restoreSiteBackup(){
     await arkSave(restored);publicCommitted=true;await arkLoad();await hydrate();
     let message=' Private data was not changed because this backup contains no private snapshot.';
     if(privateData){
+      const preRestoreBackup=await window.arkPrivateCreateBackup();
       const [currentAppointments,currentSettings]=await Promise.all([window.arkPrivateLoadAppointments(),window.arkPrivateLoadSettings()]);
       await window.arkPrivateMutateAppointments(document=>{document.appointments=privateData.appointments.appointments;document.updatedAt=new Date().toISOString();return document;},'Restore private Ark appointments from Web Admin backup',currentAppointments.sha);appointmentsCommitted=true;
       await window.arkPrivateMutateSettings(document=>{document.settings=privateData.ownerPrivateSettings.settings;return document;},'Restore private Ark owner settings from Web Admin backup',currentSettings.sha);
-      message=' Private appointments and owner settings were restored to the private repository.';await loadAppointments();await loadPrivateSettings();
+      message=' Private appointments and owner settings were restored to the private repository. Pre-restore backup: '+String(preRestoreBackup.path||'created')+'.';await loadAppointments();await loadPrivateSettings();
     }
     input.value='';recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='✓ Backup restore completed. Current booking controls were preserved.'+message;
   }catch(e){recoveryMsg.classList.remove('hidden');recoveryMsg.textContent='Backup restore failed: '+(publicCommitted?'Website restore committed. '+(appointmentsCommitted?'Private appointments also committed. ':''):'')+(e&&e.message?e.message:String(e));}
