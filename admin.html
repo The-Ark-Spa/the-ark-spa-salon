@@ -1109,8 +1109,12 @@ function resetAdminView(){document.querySelectorAll('.admin-section-card.open').
   window.addEventListener('resize',function(){
     document.querySelectorAll('#appointmentsPanel .appointment-more-actions[open]').forEach(positionAppointmentMoreMenu);
   },{passive:true});
-  window.addEventListener('scroll',function(){
-    document.querySelectorAll('#appointmentsPanel .appointment-more-actions[open]').forEach(positionAppointmentMoreMenu);
+  window.addEventListener('scroll',function(event){
+    if(event.target===document.querySelector('.appointment-more-list'))return;
+    document.querySelectorAll('#appointmentsPanel .appointment-more-actions[open]').forEach(function(details){
+      details.open=false;
+      restoreMenu(details);
+    });
   },{passive:true,capture:true});
   document.addEventListener('keydown',function(event){
     if(event.key==='Escape')document.querySelectorAll('#appointmentsPanel .appointment-more-actions').forEach(restoreMenu);
