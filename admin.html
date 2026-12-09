@@ -339,6 +339,15 @@
  };
  const boot=async()=>{
   try{
+   const serverToken=sessionStorage.getItem('ark_server_admin_session_v1')||'';
+   if(serverToken){
+    try{
+     const response=await fetch('https://the-ark-github-gateway.the-ark-spa-gateway.workers.dev/api/admin/auth/account',{headers:{'X-Ark-Admin-Key':serverToken}});
+     const data=await response.json();
+     if(response.ok&&data.success){window.__arkAdminAuthorized=true;dashboard.hidden=false;login.hidden=true;return {id:data.adminId,server:true};}
+    }catch(e){}
+    sessionStorage.removeItem('ark_server_admin_session_v1');
+   }
    const auth=await ensureAdminAuth();
    const current=await auth.getCurrentAdmin();
    if(current){window.__arkAdminAuthorized=true;dashboard.hidden=false;login.hidden=true;return current;}
@@ -355,14 +364,28 @@
  form.addEventListener('submit',async e=>{
   e.preventDefault();message.textContent='';button.disabled=true;button.textContent='Please wait…';
   try{
+   let serverLoginError=null;
+   try{await window.arkServerAdminLogin(id.value.trim(),password.value);window.__arkAdminAuthorized=true;login.hidden=true;dashboard.hidden=false;window.location.reload();return;}
+   catch(error){serverLoginError=error;}
    const auth=await ensureAdminAuth();
    const setup=!auth.hasSavedCredential();
    if(setup)await auth.createLocalAdmin(id.value,password.value,confirm.value);
    else await auth.signInWithEmailAndPassword(id.value,password.value);
    window.__arkAdminAuthorized=true;login.hidden=true;dashboard.hidden=false;
    window.location.reload();
-  }catch(error){message.textContent=error&&error.message?error.message:'Login failed.';password.value='';confirm.value='';button.disabled=false;button.textContent=window.adminAuth&&window.adminAuth.hasSavedCredential()?'Login to Admin':'Create Admin Login';}
+  }catch(error){message.textContent=error&&error.message?error.message:'Login failed.';password.value='';confirm.value='';button.disabled=false;button.textContent=window.adminAuth&&window.adminAuth.hasSavedCredential()?'Login to Admin':'Create Local Admin Login';}
  });
+
+ const serverStatus=document.getElementById('serverAdminAccountStatus');
+ const serverField=id=>document.getElementById(id);
+ const showServerStatus=(message,error)=>{if(!serverStatus)return;serverStatus.textContent=message;serverStatus.classList.remove('hidden');serverStatus.style.color=error?'#a52c35':'#08734c';};
+ const serverRefresh=async()=>{try{const result=await window.arkServerAdminGetAccount();serverField('serverAdminCurrentId').value=result.adminId||'';showServerStatus('Server Admin account is configured. ID: '+result.adminId,false);return result}catch(e){serverField('serverAdminCurrentId').value='Not configured or not signed in';showServerStatus(e.message||'Server account could not be loaded.',true);return null}};
+ serverField('serverAdminRefresh')?.addEventListener('click',serverRefresh);
+ serverField('serverAdminCreate')?.addEventListener('click',async()=>{const idValue=serverField('serverAdminNewId').value.trim()||serverField('serverAdminCurrentId').value.trim(),pw=serverField('serverAdminNewPassword').value,confirmPw=serverField('serverAdminConfirmPassword').value;try{if(!idValue||!pw)throw new Error('Enter the new Server Admin ID and password.');if(pw!==confirmPw)throw new Error('New passwords do not match.');await window.arkServerAdminSetup(idValue,pw);serverField('serverAdminNewPassword').value='';serverField('serverAdminConfirmPassword').value='';showServerStatus('Server Admin account created and saved in the private repository. You can now use this ID and password from the website login.',false);await serverRefresh()}catch(e){showServerStatus(e.message||'Server account could not be created.',true)}});
+ serverField('serverAdminUpdate')?.addEventListener('click',async()=>{const currentPassword=serverField('serverAdminCurrentPassword').value,newId=serverField('serverAdminNewId').value.trim(),newPassword=serverField('serverAdminNewPassword').value,confirmPw=serverField('serverAdminConfirmPassword').value;try{if(!currentPassword)throw new Error('Enter your current Server Password.');if(!newId&&!newPassword)throw new Error('Enter a new Admin ID or new Password.');if(newPassword&&newPassword!==confirmPw)throw new Error('New passwords do not match.');const changes={currentPassword};if(newId)changes.adminId=newId;if(newPassword)changes.password=newPassword;await window.arkServerAdminUpdateAccount(changes);window.arkServerAdminLogout();showServerStatus('Server Admin credentials updated. Please log in again with the new credentials. Server and private-data connections are unchanged.',false);serverField('serverAdminCurrentPassword').value='';serverField('serverAdminNewPassword').value='';serverField('serverAdminConfirmPassword').value='';}catch(e){showServerStatus(e.message||'Server credentials could not be updated.',true)}});
+ serverField('serverAdminRecover')?.addEventListener('click',async()=>{const idValue=serverField('serverAdminNewId').value.trim(),pw=serverField('serverAdminNewPassword').value,confirmPw=serverField('serverAdminConfirmPassword').value,token=serverField('serverAdminRecoveryToken').value.trim();try{if(!idValue||!pw)throw new Error('Enter the replacement Admin ID and password.');if(pw!==confirmPw)throw new Error('New passwords do not match.');await window.arkServerAdminRecover(idValue,pw,token);window.arkServerAdminLogout();serverField('serverAdminRecoveryToken').value='';showServerStatus('Server Admin account recovered. Sign in again using the replacement credentials. Existing Local Login is unchanged.',false);}catch(e){showServerStatus(e.message||'Server account recovery failed.',true)}});
+ document.getElementById('logoutBtn')?.addEventListener('click',()=>window.arkServerAdminLogout());
+
  window.__arkAdminAuthReady=boot();
 })();
 </script><div class="admin-top">
@@ -410,6 +433,8 @@
 <div class="admin-section-card"><button class="section-toggle" type="button"><span><h2>Appointments</h2><span class="sub">Realtime list, status, view, copy, delete and export</span></span><span class="chev">⌄</span></button><div class="admin-section-content"><div class="admin-actions" style="justify-content:space-between;align-items:center"><div><strong id="appointmentCount" style="color:var(--green)">0 Appointments</strong><div class="admin-note">Private owner appointments shared with The Ark Spa Owner App.</div></div><div class="admin-actions"><button class="btn" id="refreshAppointments" type="button">Refresh</button><button class="btn primary" id="exportAppointments" type="button">Export</button></div></div><div class="appointments-list" id="appointmentRows" style="margin-top:15px"></div></div></div>
 </div>
 <div id="settingsPanel" class="admin-panel hidden">
+<div id="serverAdminAccountCard" class="admin-section-card"><button class="section-toggle" type="button"><span><h2>Server Admin Account</h2><span class="sub">Manage Cloudflare Server Login ID and Password only</span></span><span class="chev">⌄</span></button><div class="admin-section-content"><p class="admin-note">This account is stored in the private owner-data repository. It does not change Local Storage Login or disconnect the Cloudflare Gateway, GitHub connection, or private-data route.</p><div style="display:grid;gap:10px;max-width:620px"><div><label for="serverAdminCurrentId">Current Server Admin ID</label><input id="serverAdminCurrentId" type="text" autocomplete="username" placeholder="Refresh account to view"></div><div><label for="serverAdminCurrentPassword">Current Server Password (for changes)</label><input id="serverAdminCurrentPassword" type="password" autocomplete="current-password" placeholder="Current Server Password"></div><div><label for="serverAdminNewId">New Admin ID (optional for password-only change)</label><input id="serverAdminNewId" type="text" autocomplete="username" placeholder="New Admin ID"></div><div><label for="serverAdminNewPassword">New Password (leave blank to keep current)</label><input id="serverAdminNewPassword" type="password" autocomplete="new-password" placeholder="At least 10 characters"></div><div><label for="serverAdminConfirmPassword">Confirm New Password</label><input id="serverAdminConfirmPassword" type="password" autocomplete="new-password" placeholder="Re-enter new password"></div><div class="admin-actions"><button class="btn" id="serverAdminRefresh" type="button">Refresh Account</button><button class="btn primary" id="serverAdminCreate" type="button">Create Server Account</button><button class="btn primary" id="serverAdminUpdate" type="button">Save ID / Password</button></div><div style="border-top:1px solid rgba(7,63,45,.12);padding-top:12px"><strong>Forgot Password / Recovery</strong><p class="admin-note">Recovery requires the owner GitHub token already connected in this browser, or entered below. The token is used for this request only and is not saved here.</p><label for="serverAdminRecoveryToken">Owner GitHub Token (only if not already connected)</label><input id="serverAdminRecoveryToken" type="password" autocomplete="off" placeholder="GitHub fine-grained token"><div class="admin-actions" style="margin-top:8px"><button class="btn danger" id="serverAdminRecover" type="button">Recover / Reset Server Account</button></div></div><div id="serverAdminAccountStatus" class="status hidden" role="status" aria-live="polite"></div></div></div></div>
+
 
 <div class="admin-section-card"><button class="section-toggle" type="button"><span><h2>Recovery &amp; Reset</h2><span class="sub">Backup current state and restore approved data safely</span></span><span class="chev">⌄</span></button><div class="admin-section-content">
 
