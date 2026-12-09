@@ -375,6 +375,7 @@
   }catch(error){message.textContent=error&&error.message?error.message:'Login failed.';password.value='';confirm.value='';button.disabled=false;button.textContent=window.adminAuth&&window.adminAuth.hasSavedCredential()?'Login to Admin':'Create Local Admin Login';}
  });
 
+ document.addEventListener('DOMContentLoaded',()=>{
  const serverStatus=document.getElementById('serverAdminAccountStatus');
  const serverField=id=>document.getElementById(id);
  const showServerStatus=(message,error)=>{if(!serverStatus)return;serverStatus.textContent=message;serverStatus.classList.remove('hidden');serverStatus.style.color=error?'#a52c35':'#08734c';};
@@ -384,6 +385,7 @@
  serverField('serverAdminUpdate')?.addEventListener('click',async()=>{const currentPassword=serverField('serverAdminCurrentPassword').value,newId=serverField('serverAdminNewId').value.trim(),newPassword=serverField('serverAdminNewPassword').value,confirmPw=serverField('serverAdminConfirmPassword').value;try{if(!currentPassword)throw new Error('Enter your current Server Password.');if(!newId&&!newPassword)throw new Error('Enter a new Admin ID or new Password.');if(newPassword&&newPassword!==confirmPw)throw new Error('New passwords do not match.');const changes={currentPassword};if(newId)changes.adminId=newId;if(newPassword)changes.password=newPassword;await window.arkServerAdminUpdateAccount(changes);window.arkServerAdminLogout();showServerStatus('Server Admin credentials updated. Please log in again with the new credentials. Server and private-data connections are unchanged.',false);serverField('serverAdminCurrentPassword').value='';setTimeout(()=>window.location.reload(),1200);serverField('serverAdminNewPassword').value='';serverField('serverAdminConfirmPassword').value='';}catch(e){showServerStatus(e.message||'Server credentials could not be updated.',true)}});
  serverField('serverAdminRecover')?.addEventListener('click',async()=>{const idValue=serverField('serverAdminNewId').value.trim(),pw=serverField('serverAdminNewPassword').value,confirmPw=serverField('serverAdminConfirmPassword').value;try{if(!idValue||!pw)throw new Error('Enter the replacement Admin ID and password.');if(pw!==confirmPw)throw new Error('New passwords do not match.');await window.arkServerAdminRecover(idValue,pw);window.arkServerAdminLogout();showServerStatus('Server Admin account recovered. Sign in again using the replacement credentials. Existing Local Login is unchanged.',false);setTimeout(()=>window.location.reload(),1200);}catch(e){showServerStatus(e.message||'Server account recovery failed.',true)}});
  serverRefresh();
+ });
  // This bootstrap script runs before the dashboard controls are parsed; bind them after DOMContentLoaded.
  document.addEventListener('DOMContentLoaded',()=>{
   const githubStatus=serverField('githubSyncStatus');
