@@ -66,3 +66,28 @@ jobs:
           console.log('PASS: live Worker health, allowed-origin CORS, and unauthenticated login rejection');
           console.log('PASS: smoke test did not create or modify any account or private data.');
           NODE
+      - name: Smoke test deployed GitHub Gateway connection routes
+        run: |
+          node --input-type=module <<'NODE'
+          const base = 'https://the-ark-github-gateway.the-ark-spa-gateway.workers.dev';
+          const origin = 'https://the-ark-spa.github.io';
+          const health = await (await fetch(base + '/api/health/check', { headers: { Origin: origin } })).json();
+          if (!health.success || health.worker !== 'PASS' || typeof health.githubTokenConfigured !== 'boolean') throw new Error('GitHub Gateway health response is invalid');
+          const readStatus = async () => {
+            const response = await fetch(base + '/api/admin/github/status', { headers: { Origin: origin } });
+            const body = await response.json();
+            if (!response.ok || body.success !== true || typeof body.connected !== 'boolean') throw new Error('GitHub connection status endpoint failed');
+            return body.connected;
+          };
+          const before = await readStatus();
+          const rejected = await fetch(base + '/api/admin/github/connect', {
+            method: 'POST',
+            headers: { Origin: origin, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: 'invalid-github-token-smoke-test' })
+          });
+          const rejectedBody = await rejected.json();
+          if (rejected.status !== 401 || rejectedBody.success !== false) throw new Error('Gateway did not safely reject an invalid GitHub token');
+          const after = await readStatus();
+          if (after !== before) throw new Error('Invalid token attempt unexpectedly changed the stored connection state');
+          console.log('PASS: live GitHub Gateway health, connection status, invalid-token rejection, and no-mutation check.');
+          NODE
