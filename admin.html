@@ -865,7 +865,8 @@ async function copyAppointmentPhone(id,button){const a=(window.appointmentsData|
 function requestAppointmentAction(id,status,button){
   const appointment=(window.appointmentsData||[]).find(x=>String(x.id)===String(id));
   if(!appointment)return;
-  if(button&&button.closest)button.closest('details')?.removeAttribute('open');
+  const menuOwner=button?.closest?.('details')||button?.closest?.('.appointment-more-list')?.__arkMoreMenuOwner;
+  if(menuOwner)menuOwner.open=false;
   const messages={
     Confirmed:{title:'Confirm Appointment?',body:'This appointment will move from Pending to Confirmed.'},
     Completed:{title:'Complete Appointment?',body:'This appointment will move to the Completed section.'},
@@ -1051,6 +1052,7 @@ function resetAdminView(){document.querySelectorAll('.admin-section-card.open').
     if(!menu||!placeholder)return;
     placeholder.parentNode?.insertBefore(menu,placeholder);
     placeholder.remove();
+    menu.__arkMoreMenuOwner=null;
     details.__arkMoreMenu=null;
     details.__arkMoreMenuPlaceholder=null;
     menu.style.removeProperty('position');
@@ -1071,6 +1073,7 @@ function resetAdminView(){document.querySelectorAll('.admin-section-card.open').
       menu.parentNode.insertBefore(placeholder,menu);
       details.__arkMoreMenu=menu;
       details.__arkMoreMenuPlaceholder=placeholder;
+      menu.__arkMoreMenuOwner=details;
       document.body.appendChild(menu);
     }
     const anchor=summary.getBoundingClientRect();
