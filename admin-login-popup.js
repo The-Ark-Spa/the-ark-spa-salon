@@ -14,12 +14,8 @@ function ready(){
   try{
    const raw=id.value.trim();
    let serverError=null,serverOK=false;
-   try{
-    const response=await fetch('https://the-ark-github-gateway.the-ark-spa-gateway.workers.dev/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({adminId:raw,password:pass.value})});
-    const data=await response.json();
-    if(response.ok&&data.success&&data.token){sessionStorage.setItem('ark_server_admin_session_v1',data.token);serverOK=true}
-    else serverError=new Error(data.error||'Server Admin login failed.');
-   }catch(error){serverError=error}
+   try{await window.arkServerAdminLogin(raw,pass.value);serverOK=true}
+   catch(error){serverError=error}
    if(!serverOK){
     if(!window.adminAuth)throw serverError||new Error('Admin login is not ready. Refresh and try again.');
     const result=await window.adminAuth.signInWithEmailAndPassword(raw,pass.value);
