@@ -1045,39 +1045,65 @@ function resetAdminView(){document.querySelectorAll('.admin-section-card.open').
   </div>
 </div><script id="appointment-more-menu-viewport-position">
 (function(){
+  function restoreMenu(details){
+    const menu=details&&details.__arkMoreMenu;
+    const placeholder=details&&details.__arkMoreMenuPlaceholder;
+    if(!menu||!placeholder)return;
+    placeholder.parentNode?.insertBefore(menu,placeholder);
+    placeholder.remove();
+    details.__arkMoreMenu=null;
+    details.__arkMoreMenuPlaceholder=null;
+    menu.style.removeProperty('position');
+    menu.style.removeProperty('top');
+    menu.style.removeProperty('left');
+    menu.style.removeProperty('right');
+    menu.style.removeProperty('z-index');
+    menu.style.removeProperty('display');
+  }
   function positionAppointmentMoreMenu(details){
-    if(!details || !details.matches('#appointmentsPanel .appointment-more-actions')) return;
-    const menu=details.querySelector('.appointment-more-list');
+    if(!details||!details.matches('#appointmentsPanel .appointment-more-actions'))return;
+    const menu=details.querySelector('.appointment-more-list')||details.__arkMoreMenu;
     const summary=details.querySelector('summary');
-    if(!menu || !summary) return;
-    if(!details.open){
-      menu.style.removeProperty('position');
-      menu.style.removeProperty('top');
-      menu.style.removeProperty('left');
-      menu.style.removeProperty('right');
-      return;
+    if(!menu||!summary)return;
+    if(!details.open){restoreMenu(details);return;}
+    if(!details.__arkMoreMenu){
+      const placeholder=document.createComment('appointment-more-menu-position');
+      menu.parentNode.insertBefore(placeholder,menu);
+      details.__arkMoreMenu=menu;
+      details.__arkMoreMenuPlaceholder=placeholder;
+      document.body.appendChild(menu);
     }
     const anchor=summary.getBoundingClientRect();
-    const box=menu.getBoundingClientRect();
-    const width=box.width || Math.min(270,window.innerWidth-24);
-    const height=box.height || 180;
+    const width=Math.min(menu.querySelectorAll('.smallbtn').length===1?170:270,window.innerWidth-24);
+    menu.style.position='fixed';
+    menu.style.display='grid';
+    menu.style.zIndex='10020';
+    menu.style.width=width+'px';
+    menu.style.maxWidth='calc(100vw - 24px)';
+    menu.style.maxHeight='min(230px, calc(100dvh - 24px))';
+    menu.style.overflowY='auto';
+    const height=menu.getBoundingClientRect().height||180;
     const left=Math.max(12,Math.min(anchor.right-width,window.innerWidth-width-12));
     const below=window.innerHeight-anchor.bottom-8;
-    const top=below>=height || below>=Math.min(height,120)
-      ? anchor.bottom+8
-      : Math.max(12,anchor.top-height-8);
-    menu.style.position='fixed';
+    const top=below>=Math.min(height,120)?anchor.bottom+8:Math.max(12,anchor.top-height-8);
     menu.style.left=left+'px';
     menu.style.right='auto';
-    menu.style.top=Math.min(top,window.innerHeight-height-12)+'px';
+    menu.style.top=Math.max(12,Math.min(top,window.innerHeight-height-12))+'px';
   }
   document.addEventListener('toggle',function(event){
-    positionAppointmentMoreMenu(event.target);
+    if(event.target&&event.target.matches?.('#appointmentsPanel .appointment-more-actions')){
+      positionAppointmentMoreMenu(event.target);
+    }
   },true);
   window.addEventListener('resize',function(){
-    const opened=document.querySelector('#appointmentsPanel .appointment-more-actions[open]');
-    if(opened) positionAppointmentMoreMenu(opened);
+    document.querySelectorAll('#appointmentsPanel .appointment-more-actions[open]').forEach(positionAppointmentMoreMenu);
   },{passive:true});
+  window.addEventListener('scroll',function(){
+    document.querySelectorAll('#appointmentsPanel .appointment-more-actions[open]').forEach(positionAppointmentMoreMenu);
+  },{passive:true,capture:true});
+  document.addEventListener('keydown',function(event){
+    if(event.key==='Escape')document.querySelectorAll('#appointmentsPanel .appointment-more-actions').forEach(restoreMenu);
+  });
 })();
 </script>
 </body></html>
