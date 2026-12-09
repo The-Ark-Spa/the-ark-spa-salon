@@ -136,6 +136,7 @@
     if(!response.ok||result.success===false)throw new Error(result.error||('Server Admin request failed ('+response.status+').'));
     return result;
   }
+  window.arkServerAdminStatus=async function(){return serverAdminRequest('/api/admin/auth/status','GET',undefined,'','X-Ark-Admin-Key')};
   window.arkServerAdminLogin=async function(adminId,password){
     const result=await serverAdminRequest('/api/auth/login','POST',{adminId,password},'');
     if(!result.token)throw new Error('Server did not return a login session.');
