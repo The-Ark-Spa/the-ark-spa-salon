@@ -57,17 +57,19 @@ for (const file of cssFiles) {
 
 const scanFiles = [...htmlFiles, ...jsFiles, ...cssFiles];
 const approvedPrivateDataGateway = 'https://the-ark-github-gateway.the-ark-spa-gateway.workers.dev';
+const approvedServerAdminAuth = 'https://the-ark-server-admin-auth.the-ark-spa-gateway.workers.dev';
 for (const file of scanFiles) {
   const full = path.join(root, file);
   if (!fs.existsSync(full)) continue;
   const source = fs.readFileSync(full, 'utf8');
-  const checkedSource = source.split(approvedPrivateDataGateway).join('');
+  const checkedSource = source.split(approvedPrivateDataGateway).join('').split(approvedServerAdminAuth).join('');
   if (/supabase|cloudflare|workers\.dev|arkApi/i.test(checkedSource)) failures.push(file + ': unapproved external-backend reference found');
 }
 for (const file of ['app.js', 'appointment.html']) {
   const source = fs.readFileSync(path.join(root, file), 'utf8');
   if (!source.includes(approvedPrivateDataGateway)) failures.push(file + ': approved private-data Gateway endpoint is missing');
 }
+if (!fs.readFileSync(path.join(root, 'app.js'), 'utf8').includes(approvedServerAdminAuth)) failures.push('app.js: approved Server Admin Auth endpoint is missing');
 
 const authSource = fs.readFileSync(path.join(root, 'admin-local-auth.js'), 'utf8');
 if (!authSource.includes("const isDirectAdminPage=()=>/\\/admin\\.html$/i.test(window.location.pathname)") ||
