@@ -375,9 +375,9 @@
   }catch(error){message.textContent=error&&error.message?error.message:'Login failed.';password.value='';confirm.value='';button.disabled=false;button.textContent=window.adminAuth&&window.adminAuth.hasSavedCredential()?'Login to Admin':'Create Local Admin Login';}
  });
 
+ const serverField=id=>document.getElementById(id);
  document.addEventListener('DOMContentLoaded',()=>{
  const serverStatus=document.getElementById('serverAdminAccountStatus');
- const serverField=id=>document.getElementById(id);
  const showServerStatus=(message,error)=>{if(!serverStatus)return;serverStatus.textContent=message;serverStatus.classList.remove('hidden');serverStatus.style.color=error?'#a52c35':'#08734c';};
  const serverRefresh=async()=>{const currentFields=serverField('serverAdminCurrentFields'),create=serverField('serverAdminCreate'),update=serverField('serverAdminUpdate');try{const state=await window.arkServerAdminStatus();if(!state.configured){currentFields.hidden=true;update.hidden=true;create.hidden=false;serverField('serverAdminCurrentId').value='';showServerStatus('Server Admin account is not created. Enter a new ID and password below.',false);return state;}create.hidden=true;try{const result=await window.arkServerAdminGetAccount();currentFields.hidden=false;update.hidden=false;serverField('serverAdminCurrentId').value=result.adminId||'';showServerStatus('Server Admin account is configured. ID: '+result.adminId,false);return result}catch(e){currentFields.hidden=true;update.hidden=true;showServerStatus('Server Admin account already exists. Sign in with Server Admin Login to change credentials, or use Forgot Password / Recovery.',false);return null}}catch(e){currentFields.hidden=true;update.hidden=true;showServerStatus(e.message||'Server account status could not be loaded.',true);return null}};
  serverField('serverAdminRefresh')?.addEventListener('click',serverRefresh);
