@@ -1062,7 +1062,6 @@ function resetAdminView(){document.querySelectorAll('.admin-section-card.open').
     menu.style.removeProperty('z-index');
     menu.style.removeProperty('display');
     menu.style.removeProperty('grid-template-columns');
-    menu.style.removeProperty('--appointment-more-button-width');
     menu.style.removeProperty('--appointment-more-button-height');
   }
   function positionAppointmentMoreMenu(details){
@@ -1089,7 +1088,6 @@ function resetAdminView(){document.querySelectorAll('.admin-section-card.open').
     menu.style.display='grid';
     menu.style.zIndex='10020';
     menu.style.gridTemplateColumns='repeat('+columns+','+buttonWidth+'px)';
-    menu.style.setProperty('--appointment-more-button-width',buttonWidth+'px');
     menu.style.setProperty('--appointment-more-button-height',buttonHeight+'px');
     menu.style.width=width+'px';
     menu.style.maxWidth='calc(100vw - 24px)';
