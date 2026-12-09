@@ -21,6 +21,7 @@ jobs:
           node --check admin-login-popup.js
           node --check admin-local-auth.js
           node --check cloudflare/the-ark-github-gateway/worker.js
+          node --check cloudflare/the-ark-server-admin-auth/worker.js
       - name: Check inline scripts in HTML
         run: |
           node <<'NODE'
