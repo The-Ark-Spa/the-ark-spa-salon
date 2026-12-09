@@ -319,10 +319,10 @@
 #appointmentsPanel .appointment-section-option strong{min-width:23px;text-align:center}
 #appointmentsPanel .appointment-actions{display:flex!important;align-items:center;justify-content:flex-start;align-self:center;width:100%;min-width:0;max-width:100%;box-sizing:border-box;gap:8px;flex-wrap:wrap;overflow:visible!important}
 #appointmentsPanel .appointment-primary-actions{display:flex;align-items:center;gap:7px;flex:0 1 auto;min-width:0;max-width:100%;flex-wrap:wrap}
-#appointmentsPanel .appointment-more-actions{display:inline-flex;position:relative;flex:0 1 auto;flex-wrap:wrap;min-width:0;max-width:100%;margin-left:0;z-index:20}
+#appointmentsPanel .appointment-more-actions{display:inline-flex;position:relative;flex:0 1 auto;flex-wrap:wrap;min-width:0;max-width:100%;align-self:center;margin-left:0;z-index:20}
 #appointmentsPanel .appointment-more-actions>summary{max-width:100%;box-sizing:border-box}
 #appointmentsPanel .appointment-more-actions[open]{z-index:30}
-#appointmentsPanel .appointment-more-actions>summary{list-style:none;display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+#appointmentsPanel .appointment-more-actions>summary{list-style:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;white-space:nowrap;min-width:0;max-width:100%;min-height:38px!important;height:38px;padding:6px 9px!important;font-size:12px!important;line-height:1.1;box-sizing:border-box;flex:0 1 auto}
 
 #appointmentsPanel .appointment-more-list{display:none;position:absolute;top:calc(100% + 8px);left:auto;right:0;z-index:40;width:min(270px,calc(100vw - 40px));max-width:calc(100vw - 40px);max-height:min(230px,calc(100dvh - 140px));overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0;padding:8px;border:1px solid var(--line);border-radius:12px;background:#fffdf8;box-shadow:0 10px 24px rgba(7,63,45,.14);box-sizing:border-box}
 #appointmentsPanel .appointment-more-actions[open] .appointment-more-list{display:grid}
