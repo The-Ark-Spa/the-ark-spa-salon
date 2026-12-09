@@ -123,6 +123,31 @@
   };
   const GATEWAY_URL='https://the-ark-github-gateway.the-ark-spa-gateway.workers.dev';
   const PRIVATE_APPOINTMENTS_PATH='data/appointments.json',PRIVATE_SETTINGS_PATH='data/owner-private-settings.json';
+  const SERVER_ADMIN_SESSION_KEY='ark_server_admin_session_v1';
+  function serverAdminToken(){try{return sessionStorage.getItem(SERVER_ADMIN_SESSION_KEY)||''}catch(e){return ''}}
+  function gatewayCredential(){return serverAdminToken()||ghToken()}
+  async function serverAdminRequest(path,method,body,credential){
+    const key=credential===undefined?(serverAdminToken()||ghToken()):credential;
+    const response=await fetch(GATEWAY_URL+path,{method:method||'GET',headers:{'Content-Type':'application/json','X-Ark-Admin-Key':String(key||'')},body:body===undefined?undefined:JSON.stringify(body)});
+    let result={};try{result=await response.json()}catch(e){}
+    if(!response.ok||result.success===false)throw new Error(result.error||('Server Admin request failed ('+response.status+').'));
+    return result;
+  }
+  window.arkServerAdminLogin=async function(adminId,password){
+    const result=await serverAdminRequest('/api/auth/login','POST',{adminId,password},'');
+    if(!result.token)throw new Error('Server did not return a login session.');
+    sessionStorage.setItem(SERVER_ADMIN_SESSION_KEY,result.token);return result;
+  };
+  window.arkServerAdminSetup=async function(adminId,password,credential){
+    return serverAdminRequest('/api/admin/auth/setup','POST',{adminId,password},credential||ghToken());
+  };
+  window.arkServerAdminRecover=async function(adminId,password,credential){
+    return serverAdminRequest('/api/admin/auth/recover','POST',{adminId,password},credential||ghToken());
+  };
+  window.arkServerAdminGetAccount=async function(){return serverAdminRequest('/api/admin/auth/account','GET')};
+  window.arkServerAdminUpdateAccount=async function(changes){return serverAdminRequest('/api/admin/auth/account','PUT',changes)};
+  window.arkServerAdminLogout=function(){try{sessionStorage.removeItem(SERVER_ADMIN_SESSION_KEY)}catch(e){}return true};
+
   function validatePrivateAppointments(document){
     if(!window.arkPrivateDataContract)throw new Error('Private data validation module is unavailable. Reload the Web Admin.');
     return window.arkPrivateDataContract.validateAppointments(document);
@@ -138,19 +163,19 @@
     return body;
   }
   window.arkPrivateLoadAppointments=async function(){
-    const token=ghToken();if(!token)throw new Error('Connect GitHub in Settings before opening private appointments.');
+    const token=gatewayCredential();if(!token)throw new Error('Sign in to Admin or connect GitHub in Settings before opening private appointments.');
     const result=await gatewayRequest('/api/admin/appointments',token);
     if(!result.document||!result.sha)throw new Error('Private Gateway returned an incomplete appointments document.');
     validatePrivateAppointments(result.document);return {document:result.document,sha:result.sha};
   };
   window.arkPrivateLoadSettings=async function(){
-    const token=ghToken();if(!token)throw new Error('Connect GitHub in Settings before loading private owner settings.');
+    const token=gatewayCredential();if(!token)throw new Error('Sign in to Admin or connect GitHub in Settings before loading private owner settings.');
     const result=await gatewayRequest('/api/admin/settings',token);
     if(!result.document||!result.sha)throw new Error('Private Gateway returned incomplete owner settings.');
     validatePrivateSettings(result.document);return {document:result.document,sha:result.sha};
   };
   window.arkPrivateMutateAppointments=async function(mutator,message,expectedSha){
-    const token=ghToken();if(!token)throw new Error('Connect GitHub in Settings before changing private appointments.');
+    const token=gatewayCredential();if(!token)throw new Error('Sign in to Admin or connect GitHub in Settings before changing private appointments.');
     const current=await window.arkPrivateLoadAppointments();
     if(expectedSha&&current.sha!==expectedSha)throw new Error('Private appointments changed in another Admin interface. Refresh before saving.');
     const next=mutator(JSON.parse(JSON.stringify(current.document)));
@@ -159,7 +184,7 @@
     return {sha:result.sha,commit:result.commit};
   };
   window.arkPrivateMutateSettings=async function(mutator,message,expectedSha){
-    const token=ghToken();if(!token)throw new Error('Connect GitHub in Settings before changing private owner settings.');
+    const token=gatewayCredential();if(!token)throw new Error('Sign in to Admin or connect GitHub in Settings before changing private owner settings.');
     const current=await window.arkPrivateLoadSettings();
     if(expectedSha&&current.sha!==expectedSha)throw new Error('Private owner settings changed in another Admin interface. Refresh before saving.');
     const next=mutator(JSON.parse(JSON.stringify(current.document)));
@@ -168,7 +193,7 @@
     return {sha:result.sha,commit:result.commit};
   };
   window.arkPrivateCreateBackup=async function(){
-    const token=ghToken();if(!token)throw new Error('Connect GitHub in Settings before creating a private backup.');
+    const token=gatewayCredential();if(!token)throw new Error('Sign in to Admin or connect GitHub in Settings before creating a private backup.');
     return gatewayRequest('/api/admin/backups',token,{method:'POST',body:'{}'});
   };
   window.arkBuildFullBackup=async function(){

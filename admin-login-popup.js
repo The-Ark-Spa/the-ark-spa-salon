@@ -12,9 +12,19 @@ function ready(){
  form.addEventListener('submit',async e=>{
   e.preventDefault();if(msg)msg.textContent='';if(btn){btn.disabled=true;btn.textContent='Signing in…'}
   try{
-   if(!window.adminAuth)throw new Error('Admin login is not ready. Refresh and try again.');
-   const raw=id.value.trim(),result=await window.adminAuth.signInWithEmailAndPassword(raw,pass.value);
-   if(!result||!result.user)throw new Error('Admin login could not be verified.');
+   const raw=id.value.trim();
+   let serverError=null,serverOK=false;
+   try{
+    const response=await fetch('https://the-ark-github-gateway.the-ark-spa-gateway.workers.dev/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({adminId:raw,password:pass.value})});
+    const data=await response.json();
+    if(response.ok&&data.success&&data.token){sessionStorage.setItem('ark_server_admin_session_v1',data.token);serverOK=true}
+    else serverError=new Error(data.error||'Server Admin login failed.');
+   }catch(error){serverError=error}
+   if(!serverOK){
+    if(!window.adminAuth)throw serverError||new Error('Admin login is not ready. Refresh and try again.');
+    const result=await window.adminAuth.signInWithEmailAndPassword(raw,pass.value);
+    if(!result||!result.user)throw serverError||new Error('Admin login could not be verified.');
+   }
    window.location.href='admin.html';
   }catch(error){if(msg)msg.textContent=error&&error.message?error.message:'Login failed.';if(btn){btn.disabled=false;btn.textContent='Login to Admin'}if(pass)pass.value=''}
  });
