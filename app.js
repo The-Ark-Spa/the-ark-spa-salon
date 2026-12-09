@@ -106,18 +106,17 @@
     };
   }
 
-  const GH_OWNER='The-Ark-Spa',GH_REPO='the-ark-spa-salon',GH_BRANCH='main',GH_PATH='data/site-content.json',GH_TOKEN_KEY='ark_github_write_token_session_v1',GH_WRITE_VERIFIED_KEY='ark_github_write_verified_session_v1';
-  const ghApiUrl='https://api.github.com/repos/'+GH_OWNER+'/'+GH_REPO;
-  function ghToken(){try{return sessionStorage.getItem(GH_TOKEN_KEY)||''}catch(e){return ''}}
+  const GH_BRANCH='main',GH_PATH='data/site-content.json';
+  function ghToken(){return ''}
   function ghDecode64(value){const binary=atob(String(value||'').replace(/\s/g,''));const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));return new TextDecoder().decode(bytes)}
   function ghEncode64(value){const bytes=new TextEncoder().encode(String(value));let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(binary)}
   async function ghRequest(url,token,options){let response;const method=String((options||{}).method||'GET').toUpperCase();let stage='GitHub request';if(url==='https://api.github.com/user')stage='GitHub account verification';else if(url===ghApiUrl)stage='Ark repository access check';else if(url.includes('/contents/'))stage=method==='GET'?'website content read':method==='PUT'?'temporary content write test':method==='DELETE'?'temporary test-file cleanup':'website content update';try{response=await fetch(url,{...(options||{}),headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,...((options||{}).headers||{})}})}catch(e){throw new Error('GitHub could not be reached. Check your internet connection and try again.')}let body={};try{body=await response.json()}catch(e){}if(!response.ok){if(response.status===401){try{sessionStorage.removeItem(GH_TOKEN_KEY)}catch(e){}try{window.dispatchEvent(new Event('ark:github-auth-lost'))}catch(e){}throw new Error('GitHub token is invalid, expired, or revoked. Reconnect with a valid token.')}if(response.status===403){const required=response.headers&&response.headers.get('X-Accepted-GitHub-Permissions');throw new Error(stage+' failed (403): '+(body.message||'Insufficient permission.')+(required?' Required permission: '+required+'.':'')+' Check that this fine-grained token includes the Ark repository and the required permission.')}if(response.status===409)throw new Error('GitHub content changed during this save. Reload the Admin Panel and try again.');throw new Error(stage+' failed ('+response.status+'): '+(body.message||'GitHub request failed.'))}return body}
-  async function ghReadContent(token){return ghRequest(ghApiUrl+'/contents/'+GH_PATH+'?ref='+encodeURIComponent(GH_BRANCH),token)}
+  async function ghReadContent(){const result=await gatewayRequest('/api/admin/public-content',gatewayCredential());return {document:result.document,sha:result.sha}}
   window.arkGetPublicSnapshot=async function(){
-    const token=ghToken();if(!token)throw new Error('Connect GitHub before creating a full backup.');
-    const file=await ghReadContent(token);
-    if(!file||!file.content||!file.sha)throw new Error('Could not read the current public website content for backup.');
-    const document=JSON.parse(ghDecode64(file.content));
+    const token=serverAdminToken();if(!token)throw new Error('Sign in with Server Admin before creating a full backup.');
+    const file=await ghReadContent();
+    if(!file||!file.document||!file.sha)throw new Error('Could not read the current public website content for backup.');
+    const document=file.document;
     if(!document||typeof document!=='object'||Array.isArray(document))throw new Error('Website content backup is not a JSON object.');
     return {document,sha:file.sha};
   };
@@ -126,9 +125,9 @@
   const PRIVATE_APPOINTMENTS_PATH='data/appointments.json',PRIVATE_SETTINGS_PATH='data/owner-private-settings.json';
   const SERVER_ADMIN_SESSION_KEY='ark_server_admin_session_v1';
   function serverAdminToken(){try{return sessionStorage.getItem(SERVER_ADMIN_SESSION_KEY)||''}catch(e){return ''}}
-  function gatewayCredential(){return serverAdminToken()||ghToken()}
+  function gatewayCredential(){return serverAdminToken()}
   async function serverAdminRequest(path,method,body,credential,headerName){
-    const key=credential===undefined?(serverAdminToken()||ghToken()):credential;
+    const key=credential===undefined?serverAdminToken():credential;
     const headers={'Content-Type':'application/json'};
     headers[headerName||'X-Ark-Admin-Key']=String(key||'');
     const response=await fetch(AUTH_URL+path,{method:method||'GET',headers,body:body===undefined?undefined:JSON.stringify(body)});
@@ -142,13 +141,13 @@
     if(!result.token)throw new Error('Server did not return a login session.');
     sessionStorage.setItem(SERVER_ADMIN_SESSION_KEY,result.token);return result;
   };
-  window.arkServerAdminSetup=async function(adminId,password,credential){
-    const result=await serverAdminRequest('/api/admin/auth/setup','POST',{adminId,password},credential||ghToken(),'X-Ark-Admin-Recovery');
+  window.arkServerAdminSetup=async function(adminId,password){
+    const result=await serverAdminRequest('/api/admin/auth/setup','POST',{adminId,password},'','X-Ark-Admin-Recovery');
     if(result.token)sessionStorage.setItem(SERVER_ADMIN_SESSION_KEY,result.token);
     return result;
   };
-  window.arkServerAdminRecover=async function(adminId,password,credential){
-    const result=await serverAdminRequest('/api/admin/auth/recover','POST',{adminId,password},credential||ghToken(),'X-Ark-Admin-Recovery');
+  window.arkServerAdminRecover=async function(adminId,password){
+    const result=await serverAdminRequest('/api/admin/auth/recover','POST',{adminId,password},'','X-Ark-Admin-Recovery');
     if(result.token)sessionStorage.setItem(SERVER_ADMIN_SESSION_KEY,result.token);
     return result;
   };
@@ -205,12 +204,12 @@
     return gatewayRequest('/api/admin/backups',token,{method:'POST',body:'{}'});
   };
   window.arkBuildFullBackup=async function(){
-    const token=ghToken();if(!token)throw new Error('Connect GitHub in Settings before creating a full backup.');
+    const token=serverAdminToken();if(!token)throw new Error('Sign in with Server Admin before creating a full backup.');
     const [publicSnapshot,appointmentsSnapshot,settingsSnapshot]=await Promise.all([
       window.arkGetPublicSnapshot(),window.arkPrivateLoadAppointments(),window.arkPrivateLoadSettings()
     ]);
     const [publicVerify,appointmentsVerify,settingsVerify]=await Promise.all([
-      ghReadContent(token),window.arkPrivateLoadAppointments(),window.arkPrivateLoadSettings()
+      ghReadContent(),window.arkPrivateLoadAppointments(),window.arkPrivateLoadSettings()
     ]);
     if(publicVerify.sha!==publicSnapshot.sha||appointmentsVerify.sha!==appointmentsSnapshot.sha||settingsVerify.sha!==settingsSnapshot.sha){
       throw new Error('Website or private data changed while the backup was being prepared. Refresh and create the backup again.');
@@ -220,37 +219,18 @@
     return {format:'the-ark-spa-owner-backup',schemaVersion:1,createdAt,repository:'The-Ark-Spa/the-ark-spa-salon',path:'data/site-content.json',sourceSha:publicSnapshot.sha,websiteContent:publicSnapshot.document,privateData};
   };
   window.arkCreateFullGitHubBackup=async function(){
-    const token=ghToken();if(!token)throw new Error('Connect GitHub in Settings before creating a full GitHub backup.');
+    const token=serverAdminToken();if(!token)throw new Error('Sign in with Server Admin before creating a full GitHub backup.');
     const backup=await window.arkBuildFullBackup();
     const result=await gatewayRequest('/api/admin/full-backup',token,{method:'POST',body:JSON.stringify(backup)});
     if(!result.path||!result.commit)throw new Error('Gateway did not confirm the full backup commit.');
     return {path:result.path,commit:result.commit,backup};
   };
 
-  async function ghVerifyWrite(token){
-    const checkBranch='ark-public-connection-check-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
-    const base=await ghRequest(ghApiUrl+'/git/ref/heads/'+encodeURIComponent(GH_BRANCH),token);
-    if(!base||!base.object||!base.object.sha)throw new Error('Could not read the public repository main branch before the write-permission check.');
-    await ghRequest(ghApiUrl+'/git/refs',token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:'refs/heads/'+checkBranch,sha:base.object.sha})});
-    let writeError=null;
-    try{
-      const path='data/.ark-connection-check-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.txt';
-      const created=await ghRequest(ghApiUrl+'/contents/'+path,token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Verify Ark Admin GitHub write access on temporary branch',content:ghEncode64('Temporary public connection check; branch will be deleted.'),branch:checkBranch})});
-      if(!created||!created.content||!created.content.sha)throw new Error('GitHub did not confirm public repository write access.');
-    }catch(error){writeError=error}
-    try{
-      await ghRequest(ghApiUrl+'/git/refs/heads/'+encodeURIComponent(checkBranch),token,{method:'DELETE'});
-    }catch(cleanupError){
-      throw new Error((writeError?writeError.message+' ':'')+'Temporary public permission-check branch could not be removed: '+cleanupError.message+'. Inspect the public repository branches before retrying.');
-    }
-    if(writeError)throw writeError;
-    return true;
-  }
-  window.arkGitHubConnect=async function(token){token=String(token||'').trim();if(!token)throw new Error('Paste your existing GitHub fine-grained token first.');const user=await ghRequest('https://api.github.com/user',token);const repoInfo=await ghRequest(ghApiUrl,token);if(repoInfo.permissions&&repoInfo.permissions.push===false)throw new Error('This GitHub account does not have write access to the public Ark repository.');await ghReadContent(token);await ghVerifyWrite(token);await gatewayRequest('/api/admin/appointments',token);await gatewayRequest('/api/admin/settings',token);try{sessionStorage.setItem(GH_TOKEN_KEY,token);sessionStorage.setItem(GH_WRITE_VERIFIED_KEY,'1')}catch(e){throw new Error('This browser could not keep the GitHub connection for this session.')}return {login:user.login||'GitHub owner',writeVerified:true}};
-  window.arkGitHubDisconnect=function(){try{sessionStorage.removeItem(GH_TOKEN_KEY);sessionStorage.removeItem(GH_WRITE_VERIFIED_KEY)}catch(e){}return true};
-  window.arkGitHubStatus=function(){let writeVerified=false;try{writeVerified=sessionStorage.getItem(GH_WRITE_VERIFIED_KEY)==='1'}catch(e){}return {connected:!!ghToken(),writeVerified,storage:'session-only'}};
-  window.arkLoad=async function(){const token=ghToken();if(token){try{const file=await ghReadContent(token);const published=JSON.parse(ghDecode64(file.content));window.arkData=merge(published);window.arkStorageSource='github-api';return window.arkData}catch(e){console.warn('GitHub live content read failed; trying the published site copy.',e)}}try{const response=await fetch(new URL('data/site-content.json',document.baseURI),{cache:'no-store'});if(response.ok){const published=await response.json();window.arkData=merge(published);window.arkStorageSource='github-published';return window.arkData}}catch(e){console.warn('Published GitHub content unavailable; using built-in defaults.',e)}window.arkData=merge(window.arkData||{});window.arkStorageSource='built-in-defaults';return window.arkData};
-  window.arkSave=async function(patch){const token=ghToken();if(!token)throw new Error('GitHub is disconnected in this browser session. Connect GitHub before saving.');let lastConflict=null;for(let attempt=0;attempt<3;attempt++){const current=await ghReadContent(token);if(!current||!current.content||!current.sha)throw new Error('Could not read the current GitHub content file. Nothing was saved.');let latest;try{latest=JSON.parse(ghDecode64(current.content))}catch(e){throw new Error('The saved GitHub content is not valid JSON. Nothing was changed.')}const next={...latest,...patch};const content=JSON.stringify(next,null,2)+'\n';try{const result=await ghRequest(ghApiUrl+'/contents/'+GH_PATH,token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Update Ark website content from Admin Panel',content:ghEncode64(content),sha:current.sha,branch:GH_BRANCH})});if(!result||!result.commit||!result.commit.sha)throw new Error('GitHub did not confirm the save. Please reload and verify before trying again.');window.arkData=merge(next);window.arkStorageSource='github-api';return window.arkData}catch(error){if(!String(error&&error.message||error).includes('GitHub content changed during this save')||attempt===2)throw error;lastConflict=error;await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));}}throw lastConflict||new Error('GitHub content changed repeatedly. Reload the Admin Panel and try again.')};
+  window.arkGitHubConnect=async function(token){token=String(token||'').trim();if(!token)throw new Error('Paste your existing GitHub token first.');return gatewayRequest('/api/admin/github/connect','',{method:'POST',body:JSON.stringify({token})})};
+  window.arkGitHubDisconnect=async function(){const token=serverAdminToken();if(!token)throw new Error('Sign in with Server Admin before disconnecting GitHub.');return gatewayRequest('/api/admin/github/disconnect',token,{method:'POST',body:'{}'})};
+  window.arkGitHubStatus=async function(){return gatewayRequest('/api/admin/github/status','')};
+  window.arkLoad=async function(){const token=serverAdminToken();if(token){try{const file=await ghReadContent();window.arkData=merge(file.document);window.arkStorageSource='github-api';return window.arkData}catch(e){console.warn('GitHub live content read failed; trying the published site copy.',e)}}try{const response=await fetch(new URL('data/site-content.json',document.baseURI),{cache:'no-store'});if(response.ok){const published=await response.json();window.arkData=merge(published);window.arkStorageSource='github-published';return window.arkData}}catch(e){console.warn('Published GitHub content unavailable; using built-in defaults.',e)}window.arkData=merge(window.arkData||{});window.arkStorageSource='built-in-defaults';return window.arkData};
+  window.arkSave=async function(patch){const token=serverAdminToken();if(!token)throw new Error('Sign in with Server Admin before saving website content.');const current=await ghReadContent();if(!current||!current.document||!current.sha)throw new Error('Could not read the current GitHub content file. Nothing was saved.');const next={...current.document,...patch};const result=await gatewayRequest('/api/admin/public-content',token,{method:'PUT',body:JSON.stringify({document:next,expectedSha:current.sha})});if(!result||!result.commit)throw new Error('GitHub did not confirm the save. Please reload and verify before trying again.');window.arkData=merge(next);window.arkStorageSource='github-api';return window.arkData};
     window.escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   window.escapeAttr=s=>escapeHtml(s).replace(/`/g,'&#96;');
   window.formatMoney=n=>'₹'+Number(n||0).toLocaleString('en-IN',{useGrouping:false,maximumFractionDigits:2});
