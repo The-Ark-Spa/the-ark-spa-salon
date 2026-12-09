@@ -165,19 +165,19 @@
     return body;
   }
   window.arkPrivateLoadAppointments=async function(){
-    const token=gatewayCredential();if(!token)throw new Error('Sign in to Admin or connect GitHub in Settings before opening private appointments.');
+    const token=gatewayCredential();if(!token)throw new Error('Sign in with Server Admin before opening private appointments.');
     const result=await gatewayRequest('/api/admin/appointments',token);
     if(!result.document||!result.sha)throw new Error('Private Gateway returned an incomplete appointments document.');
     validatePrivateAppointments(result.document);return {document:result.document,sha:result.sha};
   };
   window.arkPrivateLoadSettings=async function(){
-    const token=gatewayCredential();if(!token)throw new Error('Sign in to Admin or connect GitHub in Settings before loading private owner settings.');
+    const token=gatewayCredential();if(!token)throw new Error('Sign in with Server Admin before loading private owner settings.');
     const result=await gatewayRequest('/api/admin/settings',token);
     if(!result.document||!result.sha)throw new Error('Private Gateway returned incomplete owner settings.');
     validatePrivateSettings(result.document);return {document:result.document,sha:result.sha};
   };
   window.arkPrivateMutateAppointments=async function(mutator,message,expectedSha){
-    const token=gatewayCredential();if(!token)throw new Error('Sign in to Admin or connect GitHub in Settings before changing private appointments.');
+    const token=gatewayCredential();if(!token)throw new Error('Sign in with Server Admin before changing private appointments.');
     const current=await window.arkPrivateLoadAppointments();
     if(expectedSha&&current.sha!==expectedSha)throw new Error('Private appointments changed in another Admin interface. Refresh before saving.');
     const next=mutator(JSON.parse(JSON.stringify(current.document)));
@@ -186,7 +186,7 @@
     return {sha:result.sha,commit:result.commit};
   };
   window.arkPrivateMutateSettings=async function(mutator,message,expectedSha){
-    const token=gatewayCredential();if(!token)throw new Error('Sign in to Admin or connect GitHub in Settings before changing private owner settings.');
+    const token=gatewayCredential();if(!token)throw new Error('Sign in with Server Admin before changing private owner settings.');
     const current=await window.arkPrivateLoadSettings();
     if(expectedSha&&current.sha!==expectedSha)throw new Error('Private owner settings changed in another Admin interface. Refresh before saving.');
     const next=mutator(JSON.parse(JSON.stringify(current.document)));
@@ -195,7 +195,7 @@
     return {sha:result.sha,commit:result.commit};
   };
   window.arkPrivateCreateBackup=async function(){
-    const token=gatewayCredential();if(!token)throw new Error('Sign in to Admin or connect GitHub in Settings before creating a private backup.');
+    const token=gatewayCredential();if(!token)throw new Error('Sign in with Server Admin before creating a private backup.');
     return gatewayRequest('/api/admin/backups',token,{method:'POST',body:'{}'});
   };
   window.arkBuildFullBackup=async function(){
