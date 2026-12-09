@@ -1,0 +1,41 @@
+name: Server Admin Auth Checks
+on:
+  push:
+    branches:
+      - feature/server-admin-auth-20261209
+  pull_request:
+    branches:
+      - main
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check admin-login-popup.js
+          node --check admin-local-auth.js
+          node --check cloudflare/the-ark-github-gateway/worker.js
+      - name: Check inline scripts in HTML
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          for (const file of ['admin.html', 'index.html']) {
+            const html = fs.readFileSync(file, 'utf8');
+            const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+            let checked = 0;
+            for (const match of scripts) {
+              const attrs = match[1] || '';
+              const code = match[2] || '';
+              if (!code.trim() || /\bsrc\s*=/.test(attrs)) continue;
+              if (/application\/ld\+json|application\/json/i.test(attrs)) continue;
+              new vm.Script(code, { filename: file + ':inline-' + (++checked) });
+            }
+            console.log(file + ': ' + checked + ' inline scripts parsed');
+          }
+          NODE
