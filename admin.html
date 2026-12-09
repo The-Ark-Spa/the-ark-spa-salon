@@ -333,7 +333,7 @@
 #appointmentsPanel .appointment-more-list{display:none;position:absolute;top:calc(100% + 8px);left:auto;right:0;z-index:40;width:min(270px,calc(100vw - 40px));max-width:calc(100vw - 40px);max-height:min(230px,calc(100dvh - 140px));overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0;padding:8px;border:1px solid var(--line);border-radius:12px;background:#fffdf8;box-shadow:0 10px 24px rgba(7,63,45,.14);box-sizing:border-box}
 #appointmentsPanel .appointment-more-actions[open] .appointment-more-list{display:grid}
 #appointmentsPanel .appointment-more-list:has(>.smallbtn:only-child){grid-template-columns:minmax(0,1fr);width:min(170px,calc(100vw - 40px))}
-#appointmentsPanel .appointment-more-list .smallbtn{width:100%;white-space:normal}
+#appointmentsPanel .appointment-more-list .smallbtn{width:100%;height:var(--appointment-more-button-height,38px);min-height:var(--appointment-more-button-height,38px);box-sizing:border-box;white-space:normal}
 #appointmentsPanel .appointment-row{overflow:visible!important}
 #appointmentActionConfirmModal{z-index:10010}
 #appointmentActionConfirmModal .appointment-action-confirm-card{width:min(460px,100%);max-height:min(86vh,620px)}
@@ -1061,6 +1061,8 @@ function resetAdminView(){document.querySelectorAll('.admin-section-card.open').
     menu.style.removeProperty('right');
     menu.style.removeProperty('z-index');
     menu.style.removeProperty('display');
+    menu.style.removeProperty('grid-template-columns');
+    menu.style.removeProperty('--appointment-more-button-height');
   }
   function positionAppointmentMoreMenu(details){
     if(!details||!details.matches('#appointmentsPanel .appointment-more-actions'))return;
@@ -1077,10 +1079,16 @@ function resetAdminView(){document.querySelectorAll('.admin-section-card.open').
       document.body.appendChild(menu);
     }
     const anchor=summary.getBoundingClientRect();
-    const width=Math.min(menu.querySelectorAll('.smallbtn').length===1?170:270,window.innerWidth-24);
+    const actionButtons=menu.querySelectorAll('.smallbtn');
+    const columns=actionButtons.length===1?1:2;
+    const buttonWidth=Math.round(anchor.width);
+    const buttonHeight=Math.round(anchor.height);
+    const width=Math.min(columns*buttonWidth+(columns-1)*7+18,window.innerWidth-24);
     menu.style.position='fixed';
     menu.style.display='grid';
     menu.style.zIndex='10020';
+    menu.style.gridTemplateColumns='repeat('+columns+','+buttonWidth+'px)';
+    menu.style.setProperty('--appointment-more-button-height',buttonHeight+'px');
     menu.style.width=width+'px';
     menu.style.maxWidth='calc(100vw - 24px)';
     menu.style.maxHeight='min(230px, calc(100dvh - 24px))';
