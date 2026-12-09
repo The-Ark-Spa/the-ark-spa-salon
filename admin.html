@@ -342,11 +342,10 @@
    const serverToken=sessionStorage.getItem('ark_server_admin_session_v1')||'';
    if(serverToken){
     try{
-     const response=await fetch('https://the-ark-github-gateway.the-ark-spa-gateway.workers.dev/api/admin/auth/account',{headers:{'X-Ark-Admin-Key':serverToken}});
-     const data=await response.json();
-     if(response.ok&&data.success){window.__arkAdminAuthorized=true;dashboard.hidden=false;login.hidden=true;return {id:data.adminId,server:true};}
+     const data=await window.arkServerAdminGetAccount();
+     if(data&&data.success){window.__arkAdminAuthorized=true;dashboard.hidden=false;login.hidden=true;return {id:data.adminId,server:true};}
     }catch(e){}
-    sessionStorage.removeItem('ark_server_admin_session_v1');
+    window.arkServerAdminLogout();
    }
    const auth=await ensureAdminAuth();
    const current=await auth.getCurrentAdmin();
