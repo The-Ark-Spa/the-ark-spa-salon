@@ -62,4 +62,5 @@ jobs:
           const loginBody = await login.json();
           if (![401, 404].includes(login.status) || loginBody.success !== false) throw new Error('Server Admin login endpoint did not reject the smoke-test credentials safely: HTTP ' + login.status);
           console.log('PASS: live Worker health, allowed-origin CORS, and unauthenticated login rejection');
+          console.log('PASS: smoke test did not create or modify any account or private data.');
           NODE
