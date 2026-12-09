@@ -122,13 +122,16 @@
     return {document,sha:file.sha};
   };
   const GATEWAY_URL='https://the-ark-github-gateway.the-ark-spa-gateway.workers.dev';
+  const AUTH_URL='https://the-ark-server-admin-auth.the-ark-spa-gateway.workers.dev';
   const PRIVATE_APPOINTMENTS_PATH='data/appointments.json',PRIVATE_SETTINGS_PATH='data/owner-private-settings.json';
   const SERVER_ADMIN_SESSION_KEY='ark_server_admin_session_v1';
   function serverAdminToken(){try{return sessionStorage.getItem(SERVER_ADMIN_SESSION_KEY)||''}catch(e){return ''}}
   function gatewayCredential(){return serverAdminToken()||ghToken()}
-  async function serverAdminRequest(path,method,body,credential){
+  async function serverAdminRequest(path,method,body,credential,headerName){
     const key=credential===undefined?(serverAdminToken()||ghToken()):credential;
-    const response=await fetch(GATEWAY_URL+path,{method:method||'GET',headers:{'Content-Type':'application/json','X-Ark-Admin-Key':String(key||'')},body:body===undefined?undefined:JSON.stringify(body)});
+    const headers={'Content-Type':'application/json'};
+    headers[headerName||'X-Ark-Admin-Key']=String(key||'');
+    const response=await fetch(AUTH_URL+path,{method:method||'GET',headers,body:body===undefined?undefined:JSON.stringify(body)});
     let result={};try{result=await response.json()}catch(e){}
     if(!response.ok||result.success===false)throw new Error(result.error||('Server Admin request failed ('+response.status+').'));
     return result;
@@ -139,10 +142,14 @@
     sessionStorage.setItem(SERVER_ADMIN_SESSION_KEY,result.token);return result;
   };
   window.arkServerAdminSetup=async function(adminId,password,credential){
-    return serverAdminRequest('/api/admin/auth/setup','POST',{adminId,password},credential||ghToken());
+    const result=await serverAdminRequest('/api/admin/auth/setup','POST',{adminId,password},credential||ghToken(),'X-Ark-Admin-Recovery');
+    if(result.token)sessionStorage.setItem(SERVER_ADMIN_SESSION_KEY,result.token);
+    return result;
   };
   window.arkServerAdminRecover=async function(adminId,password,credential){
-    return serverAdminRequest('/api/admin/auth/recover','POST',{adminId,password},credential||ghToken());
+    const result=await serverAdminRequest('/api/admin/auth/recover','POST',{adminId,password},credential||ghToken(),'X-Ark-Admin-Recovery');
+    if(result.token)sessionStorage.setItem(SERVER_ADMIN_SESSION_KEY,result.token);
+    return result;
   };
   window.arkServerAdminGetAccount=async function(){return serverAdminRequest('/api/admin/auth/account','GET')};
   window.arkServerAdminUpdateAccount=async function(changes){return serverAdminRequest('/api/admin/auth/account','PUT',changes)};
