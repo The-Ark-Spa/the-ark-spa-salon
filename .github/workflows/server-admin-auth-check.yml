@@ -2,6 +2,7 @@ name: Server Admin Auth Checks
 on:
   push:
     branches:
+      - main
       - feature/server-admin-auth-20261209
   pull_request:
     branches:
