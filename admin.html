@@ -357,21 +357,21 @@
   #appointmentActionConfirmModal .appointment-action-confirm-card{padding:16px}
 }
 </style><style id="completed-appointment-actions-stack">
-/* Completed bookings only: stack View above More Actions and center both within the existing action column. */
+/* Completed only: stack View above More Actions while preserving the normal action-column starting edge. */
 #appointmentsPanel .appointment-row.appointment-status-completed .appointment-actions{
   display:flex!important;
   flex-direction:column!important;
-  align-items:center!important;
-  justify-content:center!important;
+  align-items:flex-start!important;
+  justify-content:flex-start!important;
   gap:7px!important;
 }
 #appointmentsPanel .appointment-row.appointment-status-completed .appointment-primary-actions{
   display:flex!important;
-  width:100%!important;
-  justify-content:center!important;
+  width:auto!important;
+  justify-content:flex-start!important;
 }
 #appointmentsPanel .appointment-row.appointment-status-completed .appointment-more-actions{
-  align-self:center!important;
+  align-self:flex-start!important;
   margin-left:0!important;
 }
 </style></head><body class="admin-body">
