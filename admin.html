@@ -356,6 +356,24 @@
   #appointmentActionConfirmModal{padding:10px}
   #appointmentActionConfirmModal .appointment-action-confirm-card{padding:16px}
 }
+</style><style id="completed-appointment-actions-stack">
+/* Completed bookings only: stack View above More Actions and center both within the existing action column. */
+#appointmentsPanel .appointment-row.appointment-status-completed .appointment-actions{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:7px!important;
+}
+#appointmentsPanel .appointment-row.appointment-status-completed .appointment-primary-actions{
+  display:flex!important;
+  width:100%!important;
+  justify-content:center!important;
+}
+#appointmentsPanel .appointment-row.appointment-status-completed .appointment-more-actions{
+  align-self:center!important;
+  margin-left:0!important;
+}
 </style></head><body class="admin-body">
 <div id="adminLocalLogin" class="admin-local-login" hidden>
  <form id="adminLocalLoginForm" class="admin-local-login-card" novalidate>
@@ -796,7 +814,7 @@ function renderAppointmentRows(){
       canChangeActiveStatus?'<button class="smallbtn danger" type="button" data-appointment-action="requestAppointmentAction" data-appointment-id="'+id+'" data-status="Cancelled">Cancel</button>':'',
       '<button class="smallbtn danger" type="button" data-appointment-action="requestAppointmentAction" data-appointment-id="'+id+'" data-status="Delete">Delete</button>'
     ].filter(Boolean).join('');
-    return '<div class="appointment-row">'+
+    return '<div class="appointment-row appointment-status-'+statusKey+'">'+
       '<div class="appointment-no">'+(index+1)+'</div>'+
       '<div><span class="appointment-label">BOOKED ON</span><strong>'+formatBookedOn(a.createdAt)+'</strong></div>'+
       '<div><span class="appointment-label">APPOINTMENT DATE</span><strong>'+escapeHtml(a.date||'—')+'</strong></div>'+
