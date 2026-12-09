@@ -45,7 +45,8 @@ function init(){
   document.addEventListener('pointercancel',e=>e.target.closest?.('button')?.classList.remove('pressed'),{passive:true});
   document.addEventListener('click',e=>{
     if(!e.target.closest?.('.appointment-section-picker'))document.querySelectorAll('.appointment-section-picker[open]').forEach(x=>x.open=false);
-    if(!e.target.closest?.('.appointment-more-actions'))document.querySelectorAll('.appointment-more-actions[open]').forEach(x=>x.open=false);
+    const insideAppointmentPortalMenu=!!e.target.closest?.('.appointment-more-list');
+    if(!e.target.closest?.('.appointment-more-actions')&&!insideAppointmentPortalMenu)document.querySelectorAll('.appointment-more-actions[open]').forEach(x=>x.open=false);
     if(e.target&&e.target.id==='appointmentActionConfirmModal'){window.cancelPendingAppointmentAction?.();return}
     const appointmentSection=e.target.closest?.('[data-appointment-section]');
     if(appointmentSection){e.preventDefault();window.setAppointmentSection?.(appointmentSection.dataset.appointmentSection,appointmentSection);return}
