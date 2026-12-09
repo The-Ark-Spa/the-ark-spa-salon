@@ -782,10 +782,11 @@ function renderAppointmentRows(){
     const statusKey=appointmentStatusKey(status);
     const people=Array.isArray(a.people)?a.people:[];
     const confirmButton=statusKey==='pending'?'<button class="smallbtn" type="button" data-appointment-action="requestAppointmentAction" data-appointment-id="'+id+'" data-status="Confirmed">Confirm</button>':'';
+    const canChangeActiveStatus=statusKey==='pending'||statusKey==='confirmed';
     const moreActions=[
-      statusKey!=='completed'?'<button class="smallbtn" type="button" data-appointment-action="requestAppointmentAction" data-appointment-id="'+id+'" data-status="Completed">Complete</button>':'',
-      statusKey!=='no-show'?'<button class="smallbtn" type="button" data-appointment-action="requestAppointmentAction" data-appointment-id="'+id+'" data-status="No Show">No Show</button>':'',
-      statusKey!=='cancelled'?'<button class="smallbtn danger" type="button" data-appointment-action="requestAppointmentAction" data-appointment-id="'+id+'" data-status="Cancelled">Cancel</button>':'',
+      canChangeActiveStatus?'<button class="smallbtn" type="button" data-appointment-action="requestAppointmentAction" data-appointment-id="'+id+'" data-status="Completed">Complete</button>':'',
+      canChangeActiveStatus?'<button class="smallbtn" type="button" data-appointment-action="requestAppointmentAction" data-appointment-id="'+id+'" data-status="No Show">No Show</button>':'',
+      canChangeActiveStatus?'<button class="smallbtn danger" type="button" data-appointment-action="requestAppointmentAction" data-appointment-id="'+id+'" data-status="Cancelled">Cancel</button>':'',
       '<button class="smallbtn danger" type="button" data-appointment-action="requestAppointmentAction" data-appointment-id="'+id+'" data-status="Delete">Delete</button>'
     ].filter(Boolean).join('');
     return '<div class="appointment-row">'+
