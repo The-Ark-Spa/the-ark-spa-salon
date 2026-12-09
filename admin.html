@@ -308,20 +308,22 @@
 #appointmentsPanel .appointment-toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;min-width:0}
 #appointmentsPanel .appointment-count-block{min-width:0;flex:1 1 auto}
 #appointmentsPanel .appointment-toolbar-actions{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;min-width:0}
-#appointmentsPanel .appointment-section-picker{position:relative;min-width:0}
+#appointmentsPanel .appointment-section-picker{position:relative;min-width:0;z-index:20}
+#appointmentsPanel .appointment-section-picker[open]{z-index:30}
 #appointmentsPanel .appointment-section-picker>summary{list-style:none;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;white-space:nowrap}
 #appointmentsPanel .appointment-section-picker>summary::-webkit-details-marker,#appointmentsPanel .appointment-more-actions>summary::-webkit-details-marker{display:none}
-#appointmentsPanel .appointment-section-options{display:none;min-width:205px;max-height:230px;overflow-y:auto;margin-top:8px;padding:6px;border:1px solid var(--line);border-radius:13px;background:#fffdf8;box-shadow:0 10px 24px rgba(7,63,45,.14)}
+#appointmentsPanel .appointment-section-options{display:none;position:absolute;top:calc(100% + 8px);left:0;z-index:40;min-width:205px;max-height:230px;overflow-y:auto;margin:0;padding:6px;border:1px solid var(--line);border-radius:13px;background:#fffdf8;box-shadow:0 10px 24px rgba(7,63,45,.14);box-sizing:border-box}
 #appointmentsPanel .appointment-section-picker[open] .appointment-section-options{display:grid;gap:5px}
 #appointmentsPanel .appointment-section-option{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:9px 10px;border:1px solid rgba(7,63,45,.14);border-radius:10px;background:linear-gradient(180deg,#fffdf8 0%,#eee4cf 100%);color:var(--green);font-weight:800;text-align:left;cursor:pointer}
 #appointmentsPanel .appointment-section-option.selected{border-color:var(--gold);background:linear-gradient(180deg,#fffaf0 0%,#f4e8c9 100%);box-shadow:inset 0 0 0 1px rgba(201,154,58,.22)}
 #appointmentsPanel .appointment-section-option strong{min-width:23px;text-align:center}
 #appointmentsPanel .appointment-actions{display:flex!important;align-items:center;gap:8px;flex-wrap:wrap;overflow:visible!important}
 #appointmentsPanel .appointment-primary-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-#appointmentsPanel .appointment-more-actions{display:inline-flex;flex-wrap:wrap;min-width:0}
+#appointmentsPanel .appointment-more-actions{display:inline-flex;position:relative;flex-wrap:wrap;min-width:0;z-index:20}
+#appointmentsPanel .appointment-more-actions[open]{z-index:30}
 #appointmentsPanel .appointment-more-actions>summary{list-style:none;display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
-#appointmentsPanel .appointment-more-actions[open]{flex:1 0 100%}
-#appointmentsPanel .appointment-more-list{display:none;width:100%;max-height:210px;overflow-y:auto;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:12px;background:#fffdf8}
+
+#appointmentsPanel .appointment-more-list{display:none;position:absolute;top:calc(100% + 8px);right:0;z-index:40;width:min(270px,calc(100vw - 40px));max-height:210px;overflow-y:auto;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0;padding:8px;border:1px solid var(--line);border-radius:12px;background:#fffdf8;box-shadow:0 10px 24px rgba(7,63,45,.14);box-sizing:border-box}
 #appointmentsPanel .appointment-more-actions[open] .appointment-more-list{display:grid}
 #appointmentsPanel .appointment-more-list .smallbtn{width:100%;white-space:normal}
 #appointmentsPanel .appointment-row{overflow:visible!important}
