@@ -44,6 +44,11 @@ function init(){
   document.addEventListener('pointerup',e=>e.target.closest?.('button')?.classList.remove('pressed'),{passive:true});
   document.addEventListener('pointercancel',e=>e.target.closest?.('button')?.classList.remove('pressed'),{passive:true});
   document.addEventListener('click',e=>{
+    if(!e.target.closest?.('.appointment-section-picker'))document.querySelectorAll('.appointment-section-picker[open]').forEach(x=>x.open=false);
+    if(!e.target.closest?.('.appointment-more-actions'))document.querySelectorAll('.appointment-more-actions[open]').forEach(x=>x.open=false);
+    if(e.target&&e.target.id==='appointmentActionConfirmModal'){window.cancelPendingAppointmentAction?.();return}
+    const appointmentSection=e.target.closest?.('[data-appointment-section]');
+    if(appointmentSection){e.preventDefault();window.setAppointmentSection?.(appointmentSection.dataset.appointmentSection,appointmentSection);return}
     const tab=e.target.closest?.('.admin-tab[data-tab]');if(tab){e.preventDefault();showTab(tab.dataset.tab);return}
     const sec=e.target.closest?.('.admin-section-card>.section-toggle');if(sec){e.preventDefault();toggle(sec);return}
     const logout=e.target.closest?.('#logoutBtn');if(logout){e.preventDefault();if(logout.dataset.busy==='1')return;busy(logout,'Logging out…',async()=>{if(window.adminAuth?.signOut)await window.adminAuth.signOut();window.location.replace('index.html')});return}
@@ -54,7 +59,7 @@ function init(){
     const rateItem=e.target.closest?.('[data-rate-name]');if(rateItem){e.preventDefault();window.selectRate?.(rateItem.dataset.rateName);return}
     const offer=e.target.closest?.('[data-offer-action]');if(offer){e.preventDefault();const fn=window[offer.dataset.offerAction];if(typeof fn==='function')busy(offer,'Updating…',()=>fn(offer.dataset.offerType));return}
     const g=e.target.closest?.('[data-gallery-action]');if(g){e.preventDefault();const fn=window[g.dataset.galleryAction];if(typeof fn!=='function')return;const id=g.dataset.galleryId,p=g.dataset.galleryPlacement;busy(g,'Working…',()=>g.dataset.galleryAction==='toggleGallerySelection'?fn(id):g.dataset.galleryAction==='openGalleryLocationModal'?fn(id):g.dataset.galleryAction==='openGalleryPlacementImages'?fn(p):g.dataset.galleryAction==='removeGalleryFromPlacement'?fn(id,p):fn(g));return}
-    const ap=e.target.closest?.('[data-appointment-action]');if(ap){e.preventDefault();const fn=window[ap.dataset.appointmentAction];if(typeof fn!=='function')return;const id=ap.dataset.appointmentId,status=ap.dataset.status;busy(ap,'Working…',()=>status?fn(id,status):fn(id,ap));return}
+    const ap=e.target.closest?.('[data-appointment-action]');if(ap){e.preventDefault();const fn=window[ap.dataset.appointmentAction];if(typeof fn!=='function')return;const id=ap.dataset.appointmentId,status=ap.dataset.status;busy(ap,'Working…',()=>status?fn(id,status,ap):fn(id,ap));return}
     if(e.target.closest?.('.gallery-image-preview-close')){window.closeGalleryImagePreview?.();return}
   },true);
   document.addEventListener('change',e=>{
@@ -64,7 +69,7 @@ function init(){
     if(e.target.id==='heroImageFile')window.heroChooseImage?.(e);
     if(e.target.id==='heroAdjustModeSwitch'){const n=Number(e.target.value);window.heroModalSetMode?.(n===0?'text':n===2?'image':'normal')}
   });
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'){const h=document.getElementById('heroAdjustModal');if(h?.classList.contains('open'))window.heroCloseAdjust?.();const g=document.getElementById('galleryLocationModal');if(g&&!g.classList.contains('hidden'))g.classList.add('hidden');const a=document.getElementById('appointmentViewModal');if(a&&!a.classList.contains('hidden'))window.closeAppointmentView?.()}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){const h=document.getElementById('heroAdjustModal');if(h?.classList.contains('open'))window.heroCloseAdjust?.();const g=document.getElementById('galleryLocationModal');if(g&&!g.classList.contains('hidden'))g.classList.add('hidden');const a=document.getElementById('appointmentViewModal');if(a&&!a.classList.contains('hidden'))window.closeAppointmentView?.();const ac=document.getElementById('appointmentActionConfirmModal');if(ac&&!ac.classList.contains('hidden'))window.cancelPendingAppointmentAction?.();document.querySelectorAll('.appointment-section-picker[open],.appointment-more-actions[open]').forEach(x=>x.open=false)}});
   if(typeof window.bindGalleryLibrary==='function')window.bindGalleryLibrary();
   if(typeof window.bindGalleryImagePreview==='function')window.bindGalleryImagePreview();
   showTab('main');window.__arkAdminControllerReady=true;
