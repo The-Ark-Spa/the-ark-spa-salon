@@ -43,11 +43,11 @@ jobs:
       - name: Smoke test deployed Server Admin Worker endpoints
         run: |
           node --input-type=module <<'NODE'
-          const base = 'https://the-ark-github-gateway.the-ark-spa-gateway.workers.dev';
+          const base = 'https://the-ark-server-admin-auth.the-ark-spa-gateway.workers.dev';
           const healthResponse = await fetch(base + '/health');
           if (!healthResponse.ok) throw new Error('Gateway health endpoint returned ' + healthResponse.status);
           const health = await healthResponse.json();
-          if (!health.success || health.service !== 'the-ark-github-gateway') throw new Error('Gateway health response is invalid');
+          if (!health.success || health.service !== 'the-ark-server-admin-auth' || !health.storageConfigured) throw new Error('Server Admin Auth Worker health response is invalid');
           const origin = 'https://the-ark-spa.github.io';
           const preflight = await fetch(base + '/api/auth/login', {
             method: 'OPTIONS',
@@ -60,10 +60,7 @@ jobs:
             body: JSON.stringify({ adminId: '__invalid_smoke_test__', password: 'invalid-smoke-test-password' })
           });
           const loginBody = await login.json();
-          const diagnosticResponse = await fetch(base + '/api/health/check', { headers: { Origin: origin } });
-          const diagnostic = await diagnosticResponse.json();
           console.log('Server Admin dummy-login response:', login.status, JSON.stringify(loginBody));
-          console.log('Gateway private-data diagnostic:', JSON.stringify(diagnostic));
           if (![401, 404].includes(login.status) || loginBody.success !== false) throw new Error('Server Admin login endpoint did not reject the smoke-test credentials safely: HTTP ' + login.status);
           console.log('PASS: live Worker health, allowed-origin CORS, and unauthenticated login rejection');
           console.log('PASS: smoke test did not create or modify any account or private data.');
