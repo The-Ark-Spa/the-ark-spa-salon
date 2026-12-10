@@ -121,6 +121,7 @@
   const SERVER_ADMIN_SESSION_KEY='ark_server_admin_session_v1';
   function serverAdminToken(){try{return sessionStorage.getItem(SERVER_ADMIN_SESSION_KEY)||''}catch(e){return ''}}
   function gatewayCredential(){return serverAdminToken()}
+  function appointmentGatewayCredential(){try{return sessionStorage.getItem('ark_local_browser_gateway_session_v1')||serverAdminToken()}catch(e){return serverAdminToken()}}
   async function serverAdminRequest(path,method,body,credential,headerName){
     const key=credential===undefined?serverAdminToken():credential;
     const headers={'Content-Type':'application/json'};
@@ -161,29 +162,157 @@
   async function gatewayRequest(path,token,options){
     const response=await fetch(GATEWAY_URL+path,{...(options||{}),headers:{'Content-Type':'application/json','X-Ark-Admin-Key':String(token||''),...((options||{}).headers||{})}});
     let body={};try{body=await response.json()}catch(e){}
-    if(!response.ok||body.success===false)throw new Error(body.error||('Private Gateway request failed ('+response.status+').'));
+    if(!response.ok||body.success===false){const error=new Error(body.error||('Private Gateway request failed ('+response.status+').'));error.status=response.status;throw error;}
     return body;
   }
-  window.arkPrivateLoadAppointments=async function(){
-    const token=gatewayCredential();if(!token)throw new Error('Sign in with Server Admin before opening private appointments.');
+
+  // Appointment-only browser copy. This stores appointment data and queued admin changes,
+  // never credentials or GitHub tokens.
+  const APPOINTMENT_LOCAL_STATE_KEY='ark_private_appointments_local_state_v1';
+  function cloneAppointmentValue(value){return value==null?value:JSON.parse(JSON.stringify(value))}
+  function readAppointmentLocalState(){
+    try{
+      const state=JSON.parse(localStorage.getItem(APPOINTMENT_LOCAL_STATE_KEY)||'null');
+      if(!state||state.version!==1)return {version:1,cache:null,pending:[]};
+      return {version:1,cache:state.cache&&state.cache.document?state.cache:null,pending:Array.isArray(state.pending)?state.pending:[]};
+    }catch(e){return {version:1,cache:null,pending:[]}}
+  }
+  function writeAppointmentLocalState(state){
+    try{localStorage.setItem(APPOINTMENT_LOCAL_STATE_KEY,JSON.stringify(state));return true}
+    catch(e){console.warn('Local appointment copy could not be saved in this browser:',e);return false}
+  }
+  function stableAppointmentValue(value){
+    if(value===null||typeof value!=='object')return JSON.stringify(value);
+    if(Array.isArray(value))return '['+value.map(stableAppointmentValue).join(',')+']';
+    return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+stableAppointmentValue(value[key])).join(',')+'}';
+  }
+  function sameAppointmentRecord(a,b){return stableAppointmentValue(a==null?null:a)===stableAppointmentValue(b==null?null:b)}
+  function cacheAppointmentDocument(document,sha,pending){
+    const state=readAppointmentLocalState();
+    state.cache={document:cloneAppointmentValue(document),sha:String(sha||state.cache?.sha||''),cachedAt:new Date().toISOString()};
+    if(Array.isArray(pending))state.pending=pending;
+    writeAppointmentLocalState(state);
+    return state.cache;
+  }
+  function overlayPendingAppointmentChanges(document,pending){
+    const visible=cloneAppointmentValue(document);
+    visible.appointments=Array.isArray(visible.appointments)?visible.appointments:[];
+    (pending||[]).forEach(change=>{
+      const index=visible.appointments.findIndex(item=>String(item.id)===String(change.id));
+      if(change.nextRecord==null){if(index>=0)visible.appointments.splice(index,1)}
+      else if(index>=0)visible.appointments[index]=cloneAppointmentValue(change.nextRecord);
+      else visible.appointments.push(cloneAppointmentValue(change.nextRecord));
+    });
+    return visible;
+  }
+  function queueAppointmentDocumentChanges(before,after,message,sha){
+    const state=readAppointmentLocalState(),pending=state.pending.slice();
+    const beforeRows=Array.isArray(before.appointments)?before.appointments:[],afterRows=Array.isArray(after.appointments)?after.appointments:[];
+    const ids=new Set([...beforeRows,...afterRows].map(item=>String(item.id||'' )).filter(Boolean));
+    ids.forEach(id=>{
+      const oldRecord=beforeRows.find(item=>String(item.id)===id)||null;
+      const nextRecord=afterRows.find(item=>String(item.id)===id)||null;
+      if(sameAppointmentRecord(oldRecord,nextRecord))return;
+      const existingIndex=pending.findIndex(item=>String(item.id)===id);
+      const original=existingIndex>=0?pending[existingIndex].baseRecord:oldRecord;
+      if(sameAppointmentRecord(original,nextRecord)){if(existingIndex>=0)pending.splice(existingIndex,1);return}
+      const entry={id,baseRecord:cloneAppointmentValue(original),nextRecord:cloneAppointmentValue(nextRecord),message:String(message||'Update appointment'),queuedAt:new Date().toISOString()};
+      if(existingIndex>=0)pending[existingIndex]=entry;else pending.push(entry);
+    });
+    state.pending=pending;
+    state.cache={document:cloneAppointmentValue(after),sha:String(sha||state.cache?.sha||''),cachedAt:new Date().toISOString()};
+    if(!writeAppointmentLocalState(state))throw new Error('This browser could not save the offline appointment change. Free some browser storage and try again.');
+    return pending;
+  }
+  async function fetchRemoteAppointmentSnapshot(token){
     const result=await gatewayRequest('/api/admin/appointments',token);
     if(!result.document||!result.sha)throw new Error('Private Gateway returned an incomplete appointments document.');
-    validatePrivateAppointments(result.document);return {document:result.document,sha:result.sha};
+    validatePrivateAppointments(result.document);
+    return {document:result.document,sha:result.sha};
+  }
+  async function syncQueuedAppointmentChanges(token,remoteSnapshot){
+    const state=readAppointmentLocalState(),pending=state.pending.slice();
+    if(!pending.length){cacheAppointmentDocument(remoteSnapshot.document,remoteSnapshot.sha,[]);return {...remoteSnapshot,source:'gateway',pendingCount:0}}
+    const nextDocument=cloneAppointmentValue(remoteSnapshot.document);
+    nextDocument.appointments=Array.isArray(nextDocument.appointments)?nextDocument.appointments:[];
+    const remaining=[];let changed=false;
+    pending.forEach(change=>{
+      const current=nextDocument.appointments.find(item=>String(item.id)===String(change.id))||null;
+      if(sameAppointmentRecord(current,change.nextRecord))return;
+      if(sameAppointmentRecord(current,change.baseRecord)){
+        const index=nextDocument.appointments.findIndex(item=>String(item.id)===String(change.id));
+        if(change.nextRecord==null){if(index>=0)nextDocument.appointments.splice(index,1)}
+        else if(index>=0)nextDocument.appointments[index]=cloneAppointmentValue(change.nextRecord);
+        else nextDocument.appointments.push(cloneAppointmentValue(change.nextRecord));
+        changed=true;
+      }else remaining.push(change);
+    });
+    let sha=remoteSnapshot.sha,commit='';
+    if(changed){
+      nextDocument.updatedAt=new Date().toISOString();validatePrivateAppointments(nextDocument);
+      const saved=await gatewayRequest('/api/admin/appointments',token,{method:'PUT',body:JSON.stringify({document:nextDocument,expectedSha:remoteSnapshot.sha})});
+      sha=saved.sha||sha;commit=saved.commit||'';
+    }
+    const visible=overlayPendingAppointmentChanges(nextDocument,remaining);
+    validatePrivateAppointments(visible);
+    const updatedState=readAppointmentLocalState();
+    updatedState.pending=remaining;
+    updatedState.cache={document:visible,sha:String(sha||''),cachedAt:new Date().toISOString()};
+    if(!writeAppointmentLocalState(updatedState))console.warn('Appointment sync succeeded, but the refreshed browser copy could not be saved.');
+    return {document:visible,sha,source:remaining.length?'local-pending':'gateway',pendingCount:remaining.length,commit};
+  }
+  // Appointment endpoints use the Gateway's server-held GitHub token.
+  // The existing Local Browser Admin gate controls access to this panel; do not
+  // require or alter the separate Server Admin login for Appointment viewing.
+  window.arkPrivateLoadAppointments=async function(){
+    const token=appointmentGatewayCredential()||'';
+    try{
+      const remote=await fetchRemoteAppointmentSnapshot(token);
+      return await syncQueuedAppointmentChanges(token,remote);
+    }catch(error){
+      const state=readAppointmentLocalState();
+      if(state.cache)return {document:cloneAppointmentValue(state.cache.document),sha:state.cache.sha||'',source:'local-cache',pendingCount:state.pending.length};
+      throw error;
+    }
+  };
+  window.arkPrivateSyncAppointments=async function(){
+    const token=appointmentGatewayCredential()||'';
+    const remote=await fetchRemoteAppointmentSnapshot(token);
+    return syncQueuedAppointmentChanges(token,remote);
+  };
+  window.arkPrivateMutateAppointments=async function(mutator,message,expectedSha){
+    const token=appointmentGatewayCredential()||'';let current=null,canWrite=false;
+    try{
+      const remote=await fetchRemoteAppointmentSnapshot(token);
+      current=await syncQueuedAppointmentChanges(token,remote);
+      canWrite=readAppointmentLocalState().pending.length===0;
+    }catch(error){
+      const state=readAppointmentLocalState();
+      if(state.cache)current={...state.cache,document:cloneAppointmentValue(state.cache.document)};
+      else throw error;
+    }
+    if(!current)throw new Error('No saved appointment copy is available in this browser yet.');
+    if(canWrite&&expectedSha&&current.sha&&expectedSha!==current.sha)throw new Error('Private appointments changed in another Admin interface. Refresh before saving.');
+    const before=cloneAppointmentValue(current.document),next=mutator(cloneAppointmentValue(before));
+    if(!next||typeof next!=='object'||!Array.isArray(next.appointments))throw new Error('The appointment change produced an invalid document.');
+    next.updatedAt=new Date().toISOString();validatePrivateAppointments(next);
+    if(canWrite){
+      try{
+        const saved=await gatewayRequest('/api/admin/appointments',token,{method:'PUT',body:JSON.stringify({document:next,expectedSha:current.sha})});
+        cacheAppointmentDocument(next,saved.sha||current.sha,[]);
+        return {sha:saved.sha,commit:saved.commit,queued:false};
+      }catch(error){if(error.status===409)throw error}
+    }
+    const pending=queueAppointmentDocumentChanges(before,next,message,current.sha);
+    const visible=overlayPendingAppointmentChanges(next,pending);
+    cacheAppointmentDocument(visible,current.sha,pending);
+    return {sha:current.sha,queued:true,pendingCount:pending.length};
   };
   window.arkPrivateLoadSettings=async function(){
     const token=gatewayCredential();if(!token)throw new Error('Sign in with Server Admin before loading private owner settings.');
     const result=await gatewayRequest('/api/admin/settings',token);
     if(!result.document||!result.sha)throw new Error('Private Gateway returned incomplete owner settings.');
     validatePrivateSettings(result.document);return {document:result.document,sha:result.sha};
-  };
-  window.arkPrivateMutateAppointments=async function(mutator,message,expectedSha){
-    const token=gatewayCredential();if(!token)throw new Error('Sign in with Server Admin before changing private appointments.');
-    const current=await window.arkPrivateLoadAppointments();
-    if(expectedSha&&current.sha!==expectedSha)throw new Error('Private appointments changed in another Admin interface. Refresh before saving.');
-    const next=mutator(JSON.parse(JSON.stringify(current.document)));
-    next.updatedAt=new Date().toISOString();validatePrivateAppointments(next);
-    const result=await gatewayRequest('/api/admin/appointments',token,{method:'PUT',body:JSON.stringify({document:next,expectedSha:current.sha})});
-    return {sha:result.sha,commit:result.commit};
   };
   window.arkPrivateMutateSettings=async function(mutator,message,expectedSha){
     const token=gatewayCredential();if(!token)throw new Error('Sign in with Server Admin before changing private owner settings.');
@@ -359,5 +488,22 @@
     const m=document.createElement('div');m.className='modal show';m.innerHTML=`<div class="modal-box booking-choice"><button class="close">×</button><div class="choice-logo"><img src="${escapeAttr(arkData.brand.logoUrl||DEFAULT.brand.logoUrl)}" alt="The Ark logo"></div><h3>Book Your Appointment</h3><p>Choose how you would like to book.</p><div class="choice-grid"><button class="choice-card" data-choice="website"><span>📅</span><b>Website Appointment</b></button><button class="choice-card" data-choice="wa"><span>💬</span><b>WhatsApp Appointment</b></button></div></div>`;
     m.querySelector('.close').onclick=()=>m.remove();m.addEventListener('click',e=>{const c=e.target.closest('[data-choice]');if(!c)return;m.remove();if(c.dataset.choice==='website')location.href='appointment.html';else wa(window.WA_BOOKING_MESSAGE)});document.body.appendChild(m);
   };
+  // Recheck the Appointment section automatically after reconnect/focus and while it is open.
+  document.addEventListener('DOMContentLoaded',()=>{
+    if(!document.getElementById('appointmentsPanel'))return;
+    let refreshing=false;
+    const refreshAppointments=async()=>{
+      const panel=document.getElementById('appointmentsPanel');
+      if(refreshing||document.visibilityState==='hidden'||!panel||!panel.classList.contains('active'))return;
+      if(typeof window.loadAppointments!=='function')return;
+      refreshing=true;
+      try{await window.loadAppointments()}catch(e){console.warn('Automatic appointment refresh skipped:',e)}
+      finally{refreshing=false}
+    };
+    window.addEventListener('online',refreshAppointments);
+    window.addEventListener('focus',refreshAppointments);
+    document.addEventListener('visibilitychange',refreshAppointments);
+    setInterval(refreshAppointments,45000);
+  });
   window.ARK_DEFAULT=DEFAULT;
 })();

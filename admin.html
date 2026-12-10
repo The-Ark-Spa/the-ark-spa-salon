@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin — The Ark Spa & Salon</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="admin-v2.css"><link rel="stylesheet" href="admin-rebuild.css"><link rel="preload" as="image" href="assets/ark-logo-reference.png"><script src="./admin-local-auth.js?v=20261207-auth-fix-1"></script><script src="private-data-contract.js"></script><script src="app.js?v=20261209-server-admin-5"></script><style id="gallery-library-ui">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin — The Ark Spa & Salon</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="admin-v2.css"><link rel="stylesheet" href="admin-rebuild.css"><link rel="preload" as="image" href="assets/ark-logo-reference.png"><script src="./admin-local-auth.js?v=20261210-local-browser-gateway-1"></script><script src="private-data-contract.js"></script><script src="app.js?v=20261210-appointment-local-copy-1"></script><style id="gallery-library-ui">
 #mainPanel .admin-section-card:has(#galleryAdmin) .gallery-library-head{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap}
 #mainPanel .admin-section-card:has(#galleryAdmin) .gallery-library-head>div:first-child{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 #mainPanel .admin-section-card:has(#galleryAdmin) #galleryLibraryCount{font-size:15px;color:var(--green)}
@@ -721,6 +721,7 @@ async function loadAppointments(){
     const records=Array.isArray(snapshot.document.appointments)?snapshot.document.appointments:[];
     window.privateAppointmentsDocument=snapshot.document;window.privateAppointmentsSha=snapshot.sha||'';
     renderAppointments(records.map(normalizePrivateAppointment));
+    if(snapshot.pendingCount&&window.appointmentCount)appointmentCount.textContent+=' · '+snapshot.pendingCount+' change'+(snapshot.pendingCount===1?'':'s')+' waiting to sync';
   }catch(error){
     window.privateAppointmentsDocument=null;window.privateAppointmentsSha='';
     if(window.appointmentCount)appointmentCount.textContent='Private inbox unavailable';
