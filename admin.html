@@ -295,14 +295,110 @@
 #githubSyncCard .admin-actions{display:flex!important;align-items:center!important;gap:10px!important}
 #githubSyncCard #githubWriteToken{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:3!important;flex:1 1 260px!important;width:100%!important;min-width:0!important;min-height:48px!important;box-sizing:border-box!important;background:#fff!important;color:#073f2d!important;border:2px solid #b99a58!important;border-radius:12px!important;padding:12px 14px!important;font-size:15px!important}
 #githubSyncCard #githubWriteToken::placeholder{color:#65716b!important;opacity:1!important}
-#githubSyncCard #githubSyncStatus{visibility:visible!important;opacity:1!important;position:relative!important;z-index:3!important;padding:10px 12px!important;border:1px solid rgba(7,63,45,.22)!important;border-radius:10px!important;background:#fffdf7!important;line-height:1.5!important}#githubSyncCard #githubSyncStatus[hidden],#githubSyncCard #githubSyncStatus.hidden{display:none!important}
+#githubSyncCard #githubSyncStatus{position:relative!important;z-index:3!important;display:block!important;width:fit-content!important;max-width:100%!important;box-sizing:border-box!important;margin-top:10px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;line-height:1.5!important}#githubSyncCard #githubSyncStatus[hidden],#githubSyncCard #githubSyncStatus.hidden{display:none!important}
 #githubSyncCard button{position:relative!important;z-index:3!important;min-height:46px!important;opacity:1}
+ #githubSyncCard #connectGitHub:not(.is-connected){background:linear-gradient(180deg,#fffdf8 0%,#eee4cf 100%)!important;color:var(--green)!important;border:1px solid rgba(7,63,45,.30)!important;box-shadow:0 4px 0 rgba(7,63,45,.16),0 8px 14px rgba(7,63,45,.10),inset 0 1px 0 rgba(255,255,255,.95)!important;opacity:1!important} #githubSyncCard #connectGitHub:active:not(:disabled),#githubSyncCard #refreshGitHubStatus:active:not(:disabled){background:linear-gradient(180deg,#16865b 0%,#075b3c 100%)!important;color:#fff!important;border-color:#075b3c!important}
+ #githubSyncCard #connectGitHub.is-connected,#githubSyncCard #connectGitHub.is-connected:disabled{background:linear-gradient(180deg,#16865b 0%,#075b3c 100%)!important;color:#fff!important;border-color:#075b3c!important;opacity:1!important;cursor:default!important;box-shadow:0 5px 12px rgba(7,91,60,.2)!important}
 @media(max-width:600px){#githubSyncCard .admin-actions{display:grid!important;grid-template-columns:1fr 1fr!important}#githubSyncCard #githubWriteToken{grid-column:1/-1!important}#githubSyncCard #connectGitHub,#githubSyncCard #disconnectGitHub{width:100%!important}}
 </style>
 <style id="booking-mode-controls">
 .booking-mode-layout{max-width:780px;display:grid;gap:15px}.booking-mode-heading{padding:2px 2px 5px}.booking-mode-eyebrow{display:inline-block;color:var(--gold2);font-size:10px;font-weight:900;letter-spacing:2px}.booking-mode-heading h3{margin:5px 0 4px;color:var(--green);font:700 23px Georgia,serif}.booking-mode-heading p{margin:0;color:var(--muted);font-size:13px}.booking-mode-list{display:grid;gap:10px}.booking-mode-item{display:grid;grid-template-columns:38px minmax(0,1fr) auto 48px;align-items:center;gap:12px;padding:14px 15px;border:1px solid rgba(7,63,45,.13);border-radius:15px;background:linear-gradient(120deg,rgba(255,255,255,.97),rgba(250,247,238,.94));box-shadow:0 7px 18px rgba(7,63,45,.055);cursor:pointer;transition:border-color .18s,box-shadow .18s,transform .18s}.booking-mode-item:has(input:checked){border-color:rgba(7,105,69,.42);box-shadow:0 0 0 2px rgba(7,105,69,.08),0 9px 22px rgba(7,63,45,.08)}.booking-mode-number{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:rgba(201,154,58,.14);color:var(--green);font-size:11px;font-weight:900;letter-spacing:.5px}.booking-mode-copy{min-width:0;display:grid;gap:4px}.booking-mode-copy strong{color:var(--green);font-size:14px;font-weight:850}.booking-mode-copy small{color:var(--muted);font-size:11px;line-height:1.4}.booking-mode-state{min-width:36px;text-align:right;color:#9b5a37;font-size:10px;font-weight:900;letter-spacing:.8px}.booking-mode-item:has(input:checked) .booking-mode-state{color:#08734c}.booking-switch{position:relative;width:46px;height:27px;display:block}.booking-switch input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:2}.booking-switch-track{position:absolute;inset:0;border-radius:30px;background:#c9c7bd;box-shadow:inset 0 1px 3px rgba(0,0,0,.15);transition:background .2s}.booking-switch-track:after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.2);transition:transform .2s}.booking-switch input:checked+.booking-switch-track{background:var(--green)}.booking-switch input:checked+.booking-switch-track:after{transform:translateX(19px)}.booking-switch input:focus-visible+.booking-switch-track{outline:3px solid rgba(201,154,58,.45);outline-offset:3px}.booking-mode-note{margin:0;padding:11px 13px;border-left:3px solid var(--gold2);border-radius:0 10px 10px 0;background:rgba(255,250,238,.82);color:var(--muted);font-size:11px;line-height:1.55}@media(max-width:560px){.booking-mode-item{grid-template-columns:32px minmax(0,1fr) 36px 44px;gap:8px;padding:12px 10px}.booking-mode-number{width:30px;height:30px}.booking-mode-copy strong{font-size:13px}.booking-mode-copy small{font-size:10px}.booking-mode-state{font-size:9px}}
 </style>
-<style id="share-settings-ui">
+<style id="appointment-dropdown-overflow-fix">
+/* Keep the appointment card's original clipping and sizing; render only the open menu above the page layer. */
+#appointmentsPanel .appointment-more-actions[open] .appointment-more-list{
+  position:fixed!important;
+}
+</style>
+<style id="appointment-management-ui">
+#appointmentsPanel .appointment-toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;min-width:0}
+#appointmentsPanel .appointment-count-block{min-width:0;flex:1 1 auto}
+#appointmentsPanel .appointment-toolbar-actions{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;min-width:0}
+#appointmentsPanel .appointment-section-picker{position:relative;min-width:0;z-index:20}
+#appointmentsPanel .appointment-section-picker[open]{z-index:30}
+#appointmentsPanel .appointment-section-picker>summary{list-style:none;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;white-space:nowrap}
+#appointmentsPanel .appointment-section-picker>summary::-webkit-details-marker,#appointmentsPanel .appointment-more-actions>summary::-webkit-details-marker{display:none}
+#appointmentsPanel .appointment-section-options{display:none;position:absolute;top:calc(100% + 8px);left:0;z-index:40;min-width:205px;max-height:230px;overflow-y:auto;margin:0;padding:6px;border:1px solid var(--line);border-radius:13px;background:#fffdf8;box-shadow:0 10px 24px rgba(7,63,45,.14);box-sizing:border-box}
+#appointmentsPanel .appointment-section-picker[open] .appointment-section-options{display:grid;gap:5px}
+#appointmentsPanel .appointment-section-option{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:9px 10px;border:1px solid rgba(7,63,45,.14);border-radius:10px;background:linear-gradient(180deg,#fffdf8 0%,#eee4cf 100%);color:var(--green);font-weight:800;text-align:left;cursor:pointer}
+#appointmentsPanel .appointment-section-option.selected{border-color:var(--gold);background:linear-gradient(180deg,#fffaf0 0%,#f4e8c9 100%);box-shadow:inset 0 0 0 1px rgba(201,154,58,.22)}
+#appointmentsPanel .appointment-section-option strong{min-width:23px;text-align:center}
+#appointmentsPanel .appointment-actions{display:flex!important;align-items:center;justify-content:flex-start;align-self:center;width:100%;min-width:0;max-width:100%;box-sizing:border-box;gap:8px;flex-wrap:wrap;overflow:visible!important}
+#appointmentsPanel .appointment-primary-actions{display:flex;align-items:center;gap:7px;flex:0 1 auto;min-width:0;max-width:100%;flex-wrap:wrap}
+#appointmentsPanel .appointment-more-actions{display:inline-flex;position:relative;flex:0 1 auto;flex-wrap:wrap;min-width:0;max-width:100%;align-self:center;margin-left:0;z-index:20}
+#appointmentsPanel .appointment-more-actions>summary{max-width:100%;box-sizing:border-box}
+#appointmentsPanel .appointment-more-actions[open]{z-index:30}
+#appointmentsPanel .appointment-more-actions>summary{list-style:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;white-space:nowrap;min-width:0;max-width:100%;min-height:38px!important;height:38px;padding:6px 9px!important;font-size:12px!important;line-height:1.1;box-sizing:border-box;flex:0 1 auto}
+
+#appointmentsPanel .appointment-more-list{display:none;position:absolute;top:calc(100% + 8px);left:auto;right:0;z-index:40;width:min(270px,calc(100vw - 40px));max-width:calc(100vw - 40px);max-height:min(230px,calc(100dvh - 140px));overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0;padding:8px;border:1px solid var(--line);border-radius:12px;background:#fffdf8;box-shadow:0 10px 24px rgba(7,63,45,.14);box-sizing:border-box}
+#appointmentsPanel .appointment-more-actions[open] .appointment-more-list{display:grid}
+#appointmentsPanel .appointment-more-list:has(>.smallbtn:only-child){grid-template-columns:minmax(0,1fr);width:min(170px,calc(100vw - 40px))}
+#appointmentsPanel .appointment-more-list .smallbtn{width:100%;height:var(--appointment-more-button-height,38px);min-height:var(--appointment-more-button-height,38px);box-sizing:border-box;white-space:normal}
+#appointmentsPanel .appointment-row{overflow:visible!important}
+#appointmentActionConfirmModal{z-index:10010}
+#appointmentActionConfirmModal .appointment-action-confirm-card{width:min(460px,100%);max-height:min(86vh,620px)}
+#appointmentActionConfirmModal .appointment-action-confirm-text{font-size:14px;line-height:1.55;margin:0 0 14px;color:var(--green)}
+#appointmentActionConfirmModal .appointment-action-confirm-error{color:#9b2633;font-size:12px;font-weight:800;min-height:0;margin:0}
+#appointmentActionConfirmModal .appointment-action-confirm-error:empty{display:none}
+#appointmentActionConfirmModal .appointment-action-confirm-buttons{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:16px}
+#appointmentsPanel .appointment-toolbar .btn:active,#appointmentsPanel .appointment-toolbar .btn.pressed,
+#appointmentsPanel .appointment-actions .smallbtn:active,#appointmentsPanel .appointment-actions .smallbtn.pressed,
+#appointmentsPanel .appointment-section-picker>summary:active,#appointmentsPanel .appointment-more-actions>summary:active,
+#appointmentsPanel .appointment-section-option:active,#appointmentsPanel .appointment-section-option.pressed,
+#appointmentActionConfirmModal .btn:active,#appointmentActionConfirmModal .btn.pressed,
+#appointmentActionConfirmModal .smallbtn:active,#appointmentActionConfirmModal .smallbtn.pressed{
+  background:linear-gradient(180deg,#16865b 0%,#075b3c 100%)!important;color:#fff!important;border-color:#075b3c!important;box-shadow:0 2px 0 rgba(7,63,45,.18),0 5px 10px rgba(7,63,45,.12)!important;transform:translateY(2px)!important
+}
+@media(max-width:760px){
+  #appointmentsPanel .appointment-toolbar{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+  #appointmentsPanel .appointment-toolbar-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:7px}
+  #appointmentsPanel .appointment-toolbar-actions>.btn,#appointmentsPanel .appointment-section-picker>summary{width:100%;min-width:0;min-height:42px;box-sizing:border-box;padding:8px 6px!important;font-size:12px;white-space:normal}
+  #appointmentsPanel .appointment-section-picker{width:100%}
+  #appointmentsPanel .appointment-section-options{min-width:0;width:100%;box-sizing:border-box}
+  #appointmentsPanel .appointment-actions{align-items:flex-start}
+  #appointmentsPanel .appointment-primary-actions{width:100%}
+  #appointmentsPanel .appointment-more-actions[open]{width:max-content;max-width:100%}
+  #appointmentsPanel .appointment-more-actions>summary{width:max-content;max-width:100%}
+  #appointmentActionConfirmModal{padding:10px}
+  #appointmentActionConfirmModal .appointment-action-confirm-card{padding:16px}
+}
+</style><style id="admin-responsive-toolbar-settings-feedback">
+/* Desktop: keep appointment count and all three toolbar controls on one horizontal row. */
+@media(min-width:761px){
+  #appointmentsPanel .appointment-toolbar{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:space-between!important;gap:14px!important}
+  #appointmentsPanel .appointment-count-block{flex:1 1 auto!important;min-width:0!important}
+  #appointmentsPanel .appointment-toolbar-actions{display:flex!important;flex:0 0 auto!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:flex-end!important;gap:8px!important;min-width:max-content!important}
+  #appointmentsPanel .appointment-toolbar-actions>*{flex:0 0 auto!important}
+}
+/* Mobile: keep the count readable and arrange Sections, Refresh and Export evenly. */
+@media(max-width:760px){
+  #appointmentsPanel .appointment-toolbar{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+  #appointmentsPanel .appointment-count-block{width:100%!important;min-width:0!important}
+  #appointmentsPanel .appointment-toolbar-actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;width:100%!important;min-width:0!important}
+  #appointmentsPanel .appointment-toolbar-actions>.btn,
+  #appointmentsPanel .appointment-section-picker>summary{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;min-height:42px!important;box-sizing:border-box!important;padding:7px 4px!important;font-size:11px!important;line-height:1.2!important;white-space:nowrap!important;gap:3px!important}
+  #appointmentsPanel .appointment-section-picker{width:100%!important;min-width:0!important}
+}
+/* A successful Settings connection is represented by the green Connected button, not a long status strip. */
+</style><style id="completed-appointment-actions-stack">
+/* Completed only: stack View above More Actions while preserving the normal action-column starting edge. */
+#appointmentsPanel .appointment-row.appointment-status-completed .appointment-actions{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  justify-content:flex-start!important;
+  gap:7px!important;
+}
+#appointmentsPanel .appointment-row.appointment-status-completed .appointment-primary-actions{
+  display:flex!important;
+  width:auto!important;
+  justify-content:flex-start!important;
+}
+#appointmentsPanel .appointment-row.appointment-status-completed .appointment-more-actions{
+  align-self:flex-start!important;
+  margin-left:0!important;
+}
+</style><style id="share-settings-ui">
 #shareSettingsCard .share-setting-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:17px 0;border-bottom:1px solid rgba(7,63,45,.13)}
 #shareSettingsCard .share-setting-row:last-child{border-bottom:0}
 #shareSettingsCard .share-setting-title{display:block;color:var(--green);font-weight:900;font-size:15px}
@@ -323,7 +419,8 @@
 #shareSettingsCard .share-url-actions .btn{min-width:86px}
 #shareSettingsCard .share-url-value{min-width:0;overflow-wrap:anywhere;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.82);color:var(--green);font-size:12px}
 @media(max-width:650px){#shareSettingsCard .share-url-row{grid-template-columns:1fr}#shareSettingsCard .share-url-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#shareSettingsCard .share-url-actions .btn{min-width:0;padding:9px 7px;font-size:12px}#shareSettingsCard .share-setting-title{font-size:14px}}
-</style></head><body class="admin-body">
+</style>
+</head><body class="admin-body">
 <div id="adminLocalLogin" class="admin-local-login" hidden>
  <form id="adminLocalLoginForm" class="admin-local-login-card" novalidate>
   <img src="assets/ark-logo-reference.png" alt="The Ark Spa & Salon">
@@ -396,8 +493,9 @@
   }catch(error){message.textContent=error&&error.message?error.message:'Login failed.';password.value='';confirm.value='';button.disabled=false;button.textContent=window.adminAuth&&window.adminAuth.hasSavedCredential()?'Login to Admin':'Create Local Admin Login';}
  });
 
- const serverStatus=document.getElementById('serverAdminAccountStatus');
  const serverField=id=>document.getElementById(id);
+ document.addEventListener('DOMContentLoaded',()=>{
+ const serverStatus=document.getElementById('serverAdminAccountStatus');
  const showServerStatus=(message,error)=>{if(!serverStatus)return;serverStatus.textContent=message;serverStatus.classList.remove('hidden');serverStatus.style.color=error?'#a52c35':'#08734c';};
  const serverRefresh=async()=>{const currentFields=serverField('serverAdminCurrentFields'),create=serverField('serverAdminCreate'),update=serverField('serverAdminUpdate');try{const state=await window.arkServerAdminStatus();if(!state.configured){currentFields.hidden=true;update.hidden=true;create.hidden=false;serverField('serverAdminCurrentId').value='';showServerStatus('Server Admin account is not created. Enter a new ID and password below.',false);return state;}create.hidden=true;try{const result=await window.arkServerAdminGetAccount();currentFields.hidden=false;update.hidden=false;serverField('serverAdminCurrentId').value=result.adminId||'';showServerStatus('Server Admin account is configured. ID: '+result.adminId,false);return result}catch(e){currentFields.hidden=true;update.hidden=true;showServerStatus('Server Admin account already exists. Sign in with Server Admin Login to change credentials, or use Forgot Password / Recovery.',false);return null}}catch(e){currentFields.hidden=true;update.hidden=true;showServerStatus(e.message||'Server account status could not be loaded.',true);return null}};
  serverField('serverAdminRefresh')?.addEventListener('click',serverRefresh);
@@ -405,13 +503,15 @@
  serverField('serverAdminUpdate')?.addEventListener('click',async()=>{const currentPassword=serverField('serverAdminCurrentPassword').value,newId=serverField('serverAdminNewId').value.trim(),newPassword=serverField('serverAdminNewPassword').value,confirmPw=serverField('serverAdminConfirmPassword').value;try{if(!currentPassword)throw new Error('Enter your current Server Password.');if(!newId&&!newPassword)throw new Error('Enter a new Admin ID or new Password.');if(newPassword&&newPassword!==confirmPw)throw new Error('New passwords do not match.');const changes={currentPassword};if(newId)changes.adminId=newId;if(newPassword)changes.password=newPassword;await window.arkServerAdminUpdateAccount(changes);window.arkServerAdminLogout();showServerStatus('Server Admin credentials updated. Please log in again with the new credentials. Server and private-data connections are unchanged.',false);serverField('serverAdminCurrentPassword').value='';setTimeout(()=>window.location.reload(),1200);serverField('serverAdminNewPassword').value='';serverField('serverAdminConfirmPassword').value='';}catch(e){showServerStatus(e.message||'Server credentials could not be updated.',true)}});
  serverField('serverAdminRecover')?.addEventListener('click',async()=>{const idValue=serverField('serverAdminNewId').value.trim(),pw=serverField('serverAdminNewPassword').value,confirmPw=serverField('serverAdminConfirmPassword').value;try{if(!idValue||!pw)throw new Error('Enter the replacement Admin ID and password.');if(pw!==confirmPw)throw new Error('New passwords do not match.');await window.arkServerAdminRecover(idValue,pw);window.arkServerAdminLogout();showServerStatus('Server Admin account recovered. Sign in again using the replacement credentials. Existing Local Login is unchanged.',false);setTimeout(()=>window.location.reload(),1200);}catch(e){showServerStatus(e.message||'Server account recovery failed.',true)}});
  serverRefresh();
+ });
  // This bootstrap script runs before the dashboard controls are parsed; bind them after DOMContentLoaded.
  document.addEventListener('DOMContentLoaded',()=>{
   const githubStatus=serverField('githubSyncStatus');
-  const showGithubStatus=(message,error)=>{if(!githubStatus)return;githubStatus.textContent=message;githubStatus.hidden=false;githubStatus.classList.remove('hidden');githubStatus.style.color=error?'#a52c35':'#08734c';};
-  const refreshGithubStatus=async()=>{try{const state=await window.arkGitHubStatus();if(!state.connected){serverField('disconnectGitHub').hidden=true;showGithubStatus('GitHub is not connected. Connect the existing token for both repositories.',false);return state;}serverField('disconnectGitHub').hidden=false;if(state.valid===false){showGithubStatus('GitHub token is stored securely in secure server but is currently invalid (HTTP '+(state.httpStatus||'check failed')+'). It has not been deleted. Reconnect with a valid token.',true);return state;}showGithubStatus('GitHub connected as '+(state.login||'owner')+'. secure server encrypted storage is active.',false);return state}catch(e){showGithubStatus(e.message||'GitHub connection status could not be checked.',true);return null}};
-  serverField('connectGitHub')?.addEventListener('click',async()=>{const token=serverField('githubWriteToken').value.trim();try{if(!token)throw new Error('Paste your existing GitHub token first.');showGithubStatus('Checking GitHub token and both repositories…',false);const result=await window.arkGitHubConnect(token);serverField('githubWriteToken').value='';showGithubStatus('Connected as '+(result.login||'GitHub owner')+'. Both public and private repository checks passed; token is encrypted in secure server.',false);await refreshGithubStatus()}catch(e){showGithubStatus(e.message||'GitHub could not be connected.',true)}});
-  serverField('disconnectGitHub')?.addEventListener('click',async()=>{try{showGithubStatus('Disconnecting GitHub…',false);await window.arkGitHubDisconnect();showGithubStatus('GitHub has been disconnected and its encrypted token record was removed from secure server.',false);serverField('disconnectGitHub').hidden=true}catch(e){showGithubStatus(e.message||'GitHub could not be disconnected.',true)}});
+  const showGithubStatus=(message,error)=>{if(!githubStatus)return;const show=!!error||/not connected|invalid|could not|failed|error/i.test(message);githubStatus.textContent=message;githubStatus.hidden=!show;githubStatus.classList.toggle('hidden',!show);githubStatus.style.color=error?'#a52c35':'#08734c';};
+  const syncGithubControls=(connected)=>{const tokenField=serverField('githubWriteToken'),connectButton=serverField('connectGitHub'),disconnectButton=serverField('disconnectGitHub');if(tokenField){tokenField.disabled=connected;if(connected)tokenField.value='';}if(connectButton){connectButton.disabled=connected;connectButton.textContent=connected?'Connected':'Connect GitHub';connectButton.classList.toggle('is-connected',connected); }if(disconnectButton)disconnectButton.hidden=!connected;};
+   const refreshGithubStatus=async()=>{try{const state=await window.arkGitHubStatus();syncGithubControls(state.connected===true);if(!state.connected){showGithubStatus('GitHub is not connected. Connect the existing token for both repositories.',false);return state;}if(state.valid===false){showGithubStatus('GitHub token is stored securely in secure server but is currently invalid (HTTP '+(state.httpStatus||'check failed')+'). It has not been deleted. Reconnect with a valid token.',true);return state;}showGithubStatus('GitHub connected as '+(state.login||'owner')+'. secure server encrypted storage is active.',false);return state}catch(e){showGithubStatus(e.message||'GitHub connection status could not be checked.',true);return null}};
+  serverField('connectGitHub')?.addEventListener('click',async()=>{const token=serverField('githubWriteToken').value.trim(),button=serverField('connectGitHub');try{if(!token)throw new Error('Paste your existing GitHub token first.');if(button.disabled)return;button.disabled=true;button.textContent='Connecting…';showGithubStatus('Checking GitHub token and both repositories…',false);const result=await window.arkGitHubConnect(token);serverField('githubWriteToken').value='';syncGithubControls(true);showGithubStatus('Connected as '+(result.login||'GitHub owner')+'. Both public and private repository checks passed; token is encrypted in secure server.',false);await refreshGithubStatus()}catch(e){syncGithubControls(false);showGithubStatus(e.message||'GitHub could not be connected.',true)}});
+  serverField('disconnectGitHub')?.addEventListener('click',async()=>{try{showGithubStatus('Disconnecting GitHub…',false);await window.arkGitHubDisconnect();syncGithubControls(false);serverField('githubWriteToken').value='';showGithubStatus('GitHub has been disconnected and its encrypted token record was removed from secure server.',false)}catch(e){showGithubStatus(e.message||'GitHub could not be disconnected.',true)}});
   serverField('refreshGitHubStatus')?.addEventListener('click',async()=>{showGithubStatus('Checking GitHub connection…',false);await refreshGithubStatus()});
   refreshGithubStatus();
  });
@@ -461,16 +561,18 @@
 </div>
 <div id="appointmentsPanel" class="admin-panel hidden">
 <div class="admin-section-card"><button class="section-toggle" type="button"><span><h2>Booking Mode</h2><span class="sub">Three independent booking controls</span></span><span class="chev">⌄</span></button><div class="admin-section-content"><div class="booking-mode-layout"><div class="booking-mode-heading"><span class="booking-mode-eyebrow">BOOKING CHANNELS</span><h3>Control your booking options</h3><p>Turn each booking destination ON or OFF independently.</p></div><div class="booking-mode-list"><label class="booking-mode-item" for="bookingWhatsApp"><span class="booking-mode-number">01</span><span class="booking-mode-copy"><strong>WhatsApp Booking</strong><small>Customers can contact you directly on WhatsApp.</small></span><span class="booking-mode-state" data-booking-state="bookingWhatsApp">OFF</span><span class="booking-switch"><input id="bookingWhatsApp" type="checkbox" aria-label="Enable WhatsApp Booking"><span class="booking-switch-track"></span></span></label><label class="booking-mode-item" for="bookingWebsite"><span class="booking-mode-number">02</span><span class="booking-mode-copy"><strong>Website Appointment</strong><small>Send website form bookings to the Admin Panel Appointments section.</small></span><span class="booking-mode-state" data-booking-state="bookingWebsite">OFF</span><span class="booking-switch"><input id="bookingWebsite" type="checkbox" aria-label="Enable Website Appointment"><span class="booking-switch-track"></span></span></label><label class="booking-mode-item" for="bookingApp"><span class="booking-mode-number">03</span><span class="booking-mode-copy"><strong>App Booking</strong><small>Enable the Owner App as a booking destination for the same website form.</small></span><span class="booking-mode-state" data-booking-state="bookingApp">OFF</span><span class="booking-switch"><input id="bookingApp" type="checkbox" aria-label="Enable App Booking"><span class="booking-switch-track"></span></span></label></div><p class="booking-mode-note">Website Appointment and App Booking use the same Main Website Appointment Form. If either destination is ON, the form remains available. Live delivery and synchronization to both destinations will activate when shared server/storage is connected.</p><button class="btn primary" id="saveBooking" type="button" style="margin-top:14px">Save Booking Settings</button><div id="bookingMsg" class="status hidden" style="margin-top:12px"></div></div></div></div>
-<div class="admin-section-card"><button class="section-toggle" type="button"><span><h2>Appointments</h2><span class="sub">Realtime list, status, view, copy, delete and export</span></span><span class="chev">⌄</span></button><div class="admin-section-content"><div class="admin-actions" style="justify-content:space-between;align-items:center"><div><strong id="appointmentCount" style="color:var(--green)">0 Appointments</strong><div class="admin-note">Private owner appointments shared with The Ark Spa Owner App.</div></div><div class="admin-actions"><button class="btn" id="refreshAppointments" type="button">Refresh</button><button class="btn primary" id="exportAppointments" type="button">Export</button></div></div><div class="appointments-list" id="appointmentRows" style="margin-top:15px"></div></div></div>
+<div class="admin-section-card"><button class="section-toggle" type="button"><span><h2>Appointments</h2><span class="sub">Realtime list, status, view, copy, delete and export</span></span><span class="chev">⌄</span></button><div class="admin-section-content"><div class="appointment-toolbar"><div class="appointment-count-block"><strong id="appointmentCount" style="color:var(--green)">0 Private Appointments</strong><div class="admin-note">Private owner appointments shared with The Ark Spa Owner App.</div></div><div class="appointment-toolbar-actions"><details class="appointment-section-picker"><summary class="btn">Sections <span id="appointmentSectionCurrent">Pending</span><span aria-hidden="true">⌄</span></summary><div class="appointment-section-options" id="appointmentSectionOptions"></div></details><button class="btn" id="refreshAppointments" type="button">Refresh</button><button class="btn" id="exportAppointments" type="button">Export</button></div></div><div class="appointments-list" id="appointmentRows" style="margin-top:15px"></div></div></div>
 </div>
 <div id="settingsPanel" class="admin-panel hidden">
-<div id="githubSyncCard" class="admin-section-card"><button class="section-toggle" type="button"><span><h2>Get public private data connectivity</h2><span class="sub">Connect both Ark GitHub repositories through secure server</span></span><span class="chev">⌄</span></button><div class="admin-section-content"><p class="admin-note">Use the same existing GitHub token that has access to both Ark repositories. secure server encrypts and stores it server-side. The token is not saved in this browser. If GitHub later invalidates it, it stays stored until you explicitly Disconnect.</p><label for="githubWriteToken">GitHub Token</label><input id="githubWriteToken" type="password" autocomplete="off" placeholder="Paste your existing GitHub token"><div class="admin-actions" style="margin-top:10px"><button class="btn primary" id="connectGitHub" type="button">Connect GitHub</button><button class="btn" id="refreshGitHubStatus" type="button">Refresh Status</button><button class="btn danger" id="disconnectGitHub" type="button" hidden>Disconnect</button></div><div id="githubSyncStatus" class="status hidden" role="status" aria-live="polite" style="margin-top:10px"></div></div></div>
+<div id="githubSyncCard" class="admin-section-card"><button class="section-toggle" type="button"><span><h2>Get public private data connectivity</h2><span class="sub">Connect both Ark GitHub repositories through secure server</span></span><span class="chev">⌄</span></button><div class="admin-section-content"><p class="admin-note">Use the same existing GitHub token that has access to both Ark repositories. secure server encrypts and stores it server-side. The token is not saved in this browser. If GitHub later invalidates it, it stays stored until you explicitly Disconnect.</p><label for="githubWriteToken">GitHub Token</label><input id="githubWriteToken" type="password" autocomplete="off" placeholder="Paste your existing GitHub token"><div class="admin-actions" style="margin-top:10px"><button class="btn" id="connectGitHub" type="button">Connect GitHub</button><button class="btn" id="refreshGitHubStatus" type="button">Refresh Status</button><button class="btn danger" id="disconnectGitHub" type="button" hidden>Disconnect</button></div><div id="githubSyncStatus" class="status hidden" role="status" aria-live="polite" style="margin-top:10px"></div></div></div>
 
 <div id="shareSettingsCard" class="admin-section-card"><button class="section-toggle" type="button"><span><h2>Share</h2><span class="sub">Control website Admin Login visibility and share Ark links</span></span><span class="chev">⌄</span></button><div class="admin-section-content">
 <div class="share-setting-row"><div><strong class="share-setting-title">Admin Login Visibility</strong><small class="share-setting-note">Show or hide the Admin Login link in the website footer. Direct Admin Panel access remains available.</small></div><div class="share-visibility-control"><span id="shareVisibilityState" class="share-visibility-state">ON</span><label class="share-switch" aria-label="Admin Login Visibility"><input id="adminLoginVisibility" type="checkbox" checked><span class="share-switch-track"></span></label></div></div>
 <div class="share-url-row"><div><strong class="share-setting-title">Main Website URL</strong><small class="share-setting-note">Copy, share, or open the public website.</small><div class="share-url-value">https://the-ark-spa.github.io/the-ark-spa-salon/</div></div><div class="share-url-actions"><button class="btn primary" type="button" data-share-action="copy" data-share-url="https://the-ark-spa.github.io/the-ark-spa-salon/" data-share-title="The Ark Spa & Salon">Copy</button><button class="btn" type="button" data-share-action="share" data-share-url="https://the-ark-spa.github.io/the-ark-spa-salon/" data-share-title="The Ark Spa & Salon">Share</button><button class="btn" type="button" data-share-action="open" data-share-url="https://the-ark-spa.github.io/the-ark-spa-salon/">Open</button></div></div>
 <div class="share-url-row"><div><strong class="share-setting-title">Web Admin Panel URL</strong><small class="share-setting-note">Open the Admin Panel directly, or copy and share its link.</small><div class="share-url-value">https://the-ark-spa.github.io/the-ark-spa-salon/admin.html</div></div><div class="share-url-actions"><button class="btn primary" type="button" data-share-action="copy" data-share-url="https://the-ark-spa.github.io/the-ark-spa-salon/admin.html" data-share-title="The Ark Spa & Salon Admin Panel">Copy</button><button class="btn" type="button" data-share-action="share" data-share-url="https://the-ark-spa.github.io/the-ark-spa-salon/admin.html" data-share-title="The Ark Spa & Salon Admin Panel">Share</button><button class="btn" type="button" data-share-action="open" data-share-url="https://the-ark-spa.github.io/the-ark-spa-salon/admin.html">Open</button></div></div>
-<div id="shareSettingsStatus" class="status hidden" role="status" aria-live="polite"></div></div></div><div id="serverAdminAccountCard" class="admin-section-card"><button class="section-toggle" type="button"><span><h2>Server Admin Account</h2><span class="sub">Manage Server Login ID and Password only</span></span><span class="chev">⌄</span></button><div class="admin-section-content"><p class="admin-note">This account is stored in private server-side KV storage. Only a salted password hash is stored; the plaintext password is never saved. Sessions expire after 8 hours. Credential changes do not change Local Storage Login or disconnect the Gateway, GitHub connection, or private-data route.</p><div style="display:grid;gap:10px;max-width:620px"><div id="serverAdminCurrentFields" hidden><div><label for="serverAdminCurrentId">Current Server Admin ID</label><input id="serverAdminCurrentId" type="text" autocomplete="username" placeholder="Sign in to view" readonly></div><div><label for="serverAdminCurrentPassword">Current Server Password (for changes)</label><input id="serverAdminCurrentPassword" type="password" autocomplete="current-password" placeholder="Current Server Password"></div></div><div><label for="serverAdminNewId">New Admin ID (optional for password-only change)</label><input id="serverAdminNewId" type="text" autocomplete="username" placeholder="New Admin ID"></div><div><label for="serverAdminNewPassword">New Password (leave blank to keep current)</label><input id="serverAdminNewPassword" type="password" autocomplete="new-password" placeholder="At least 10 characters"></div><div><label for="serverAdminConfirmPassword">Confirm New Password</label><input id="serverAdminConfirmPassword" type="password" autocomplete="new-password" placeholder="Re-enter new password"></div><div class="admin-actions"><button class="btn" id="serverAdminRefresh" type="button">Refresh Account</button><button class="btn primary" id="serverAdminCreate" type="button">Create Server Account</button><button class="btn primary" id="serverAdminUpdate" type="button">Save ID / Password</button></div><div style="border-top:1px solid rgba(7,63,45,.12);padding-top:12px"><strong>Forgot Password / Recovery</strong><p class="admin-note">Initial setup and recovery use the GitHub connection securely stored in secure server. Connect GitHub in the card above first.</p><div class="admin-actions" style="margin-top:8px"><button class="btn danger" id="serverAdminRecover" type="button">Recover / Reset Server Account</button></div></div><div id="serverAdminAccountStatus" class="status hidden" role="status" aria-live="polite"></div></div></div></div>
+<div id="shareSettingsStatus" class="status hidden" role="status" aria-live="polite"></div></div></div></div>
+
+<div id="serverAdminAccountCard" class="admin-section-card"><button class="section-toggle" type="button"><span><h2>Server Admin Account</h2><span class="sub">Manage Server Login ID and Password only</span></span><span class="chev">⌄</span></button><div class="admin-section-content"><p class="admin-note">This account is stored in private server-side KV storage. Only a salted password hash is stored; the plaintext password is never saved. Sessions expire after 8 hours. Credential changes do not change Local Storage Login or disconnect the Gateway, GitHub connection, or private-data route.</p><div style="display:grid;gap:10px;max-width:620px"><div id="serverAdminCurrentFields" hidden><div><label for="serverAdminCurrentId">Current Server Admin ID</label><input id="serverAdminCurrentId" type="text" autocomplete="username" placeholder="Sign in to view" readonly></div><div><label for="serverAdminCurrentPassword">Current Server Password (for changes)</label><input id="serverAdminCurrentPassword" type="password" autocomplete="current-password" placeholder="Current Server Password"></div></div><div><label for="serverAdminNewId">New Admin ID (optional for password-only change)</label><input id="serverAdminNewId" type="text" autocomplete="username" placeholder="New Admin ID"></div><div><label for="serverAdminNewPassword">New Password (leave blank to keep current)</label><input id="serverAdminNewPassword" type="password" autocomplete="new-password" placeholder="At least 10 characters"></div><div><label for="serverAdminConfirmPassword">Confirm New Password</label><input id="serverAdminConfirmPassword" type="password" autocomplete="new-password" placeholder="Re-enter new password"></div><div class="admin-actions"><button class="btn" id="serverAdminRefresh" type="button">Refresh Account</button><button class="btn primary" id="serverAdminCreate" type="button">Create Server Account</button><button class="btn primary" id="serverAdminUpdate" type="button">Save ID / Password</button></div><div style="border-top:1px solid rgba(7,63,45,.12);padding-top:12px"><strong>Forgot Password / Recovery</strong><p class="admin-note">Initial setup and recovery use the GitHub connection securely stored in secure server. Connect GitHub in the card above first.</p><div class="admin-actions" style="margin-top:8px"><button class="btn danger" id="serverAdminRecover" type="button">Recover / Reset Server Account</button></div></div><div id="serverAdminAccountStatus" class="status hidden" role="status" aria-live="polite"></div></div></div></div>
 
 
 <div class="admin-section-card"><button class="section-toggle" type="button"><span><h2>Recovery &amp; Reset</h2><span class="sub">Backup current state and restore approved data safely</span></span><span class="chev">⌄</span></button><div class="admin-section-content">
@@ -711,16 +813,60 @@ function viewAppointment(id){
   appointmentViewModal.classList.remove('hidden');
 }
 function closeAppointmentView(){appointmentViewModal.classList.add('hidden')}
-function renderAppointments(rows){
-  rows=Array.isArray(rows)?rows:[];
-  rows.sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
-  window.appointmentsData=rows;
-  if(window.appointmentCount)appointmentCount.textContent=rows.length+' Private Appointment'+(rows.length===1?'':'s');
+let appointmentSection='pending';
+let pendingAppointmentAction=null;
+const APPOINTMENT_SECTION_DEFS=[
+  {key:'all',label:'All Bookings'},
+  {key:'pending',label:'Pending'},
+  {key:'confirmed',label:'Confirmed'},
+  {key:'completed',label:'Completed'},
+  {key:'no-show',label:'No Show'},
+  {key:'cancelled',label:'Cancelled'}
+];
+function appointmentStatusKey(status){
+  const value=String(status||'Pending').toLowerCase().replace(/_/g,' ').trim();
+  if(value==='new'||value==='pending')return 'pending';
+  if(value==='confirmed')return 'confirmed';
+  if(value==='completed')return 'completed';
+  if(value==='no show'||value==='noshow')return 'no-show';
+  if(value==='cancelled'||value==='canceled')return 'cancelled';
+  return value||'pending';
+}
+function renderAppointmentSectionOptions(rows){
+  const target=$('appointmentSectionOptions');
+  if(!target)return;
+  const counts={all:rows.length,pending:0,confirmed:0,completed:0,'no-show':0,cancelled:0};
+  rows.forEach(a=>{const key=appointmentStatusKey(a.status);if(Object.prototype.hasOwnProperty.call(counts,key))counts[key]++;});
+  target.innerHTML=APPOINTMENT_SECTION_DEFS.map(section=>'<button type="button" class="appointment-section-option'+(section.key===appointmentSection?' selected':'')+'" data-appointment-section="'+section.key+'" aria-pressed="'+(section.key===appointmentSection?'true':'false')+'"><span>'+section.label+'</span><strong>'+counts[section.key]+'</strong></button>').join('');
+  const current=$('appointmentSectionCurrent');
+  if(current)current.textContent=(APPOINTMENT_SECTION_DEFS.find(x=>x.key===appointmentSection)||APPOINTMENT_SECTION_DEFS[1]).label;
+}
+function setAppointmentSection(sectionKey,button){
+  if(!APPOINTMENT_SECTION_DEFS.some(x=>x.key===sectionKey))return;
+  appointmentSection=sectionKey;
+  const current=$('appointmentSectionCurrent');
+  if(current)current.textContent=(APPOINTMENT_SECTION_DEFS.find(x=>x.key===appointmentSection)||APPOINTMENT_SECTION_DEFS[1]).label;
+  document.querySelectorAll('.appointment-section-picker[open]').forEach(x=>x.open=false);
+  renderAppointmentRows();
+}
+function renderAppointmentRows(){
+  const rows=Array.isArray(window.appointmentsData)?window.appointmentsData:[];
+  const visible=appointmentSection==='all'?rows:rows.filter(a=>appointmentStatusKey(a.status)===appointmentSection);
   if(!window.appointmentRows)return;
-  appointmentRows.innerHTML=rows.map((a,index)=>{
+  const section=APPOINTMENT_SECTION_DEFS.find(x=>x.key===appointmentSection)||APPOINTMENT_SECTION_DEFS[1];
+  window.appointmentRows.innerHTML=visible.map((a,index)=>{
     const id=escapeAttr(a.id),phone=String(a.phone||''),status=String(a.status||'Pending');
+    const statusKey=appointmentStatusKey(status);
     const people=Array.isArray(a.people)?a.people:[];
-    return '<div class="appointment-row">'+
+    const confirmButton=statusKey==='pending'?'<button class="smallbtn" type="button" data-appointment-action="requestAppointmentAction" data-appointment-id="'+id+'" data-status="Confirmed">Confirm</button>':'';
+    const canChangeActiveStatus=statusKey==='pending'||statusKey==='confirmed';
+    const moreActions=[
+      canChangeActiveStatus?'<button class="smallbtn" type="button" data-appointment-action="requestAppointmentAction" data-appointment-id="'+id+'" data-status="Completed">Complete</button>':'',
+      canChangeActiveStatus?'<button class="smallbtn" type="button" data-appointment-action="requestAppointmentAction" data-appointment-id="'+id+'" data-status="No Show">No Show</button>':'',
+      canChangeActiveStatus?'<button class="smallbtn danger" type="button" data-appointment-action="requestAppointmentAction" data-appointment-id="'+id+'" data-status="Cancelled">Cancel</button>':'',
+      '<button class="smallbtn danger" type="button" data-appointment-action="requestAppointmentAction" data-appointment-id="'+id+'" data-status="Delete">Delete</button>'
+    ].filter(Boolean).join('');
+    return '<div class="appointment-row appointment-status-'+statusKey+'">'+
       '<div class="appointment-no">'+(index+1)+'</div>'+
       '<div><span class="appointment-label">BOOKED ON</span><strong>'+formatBookedOn(a.createdAt)+'</strong></div>'+
       '<div><span class="appointment-label">APPOINTMENT DATE</span><strong>'+escapeHtml(a.date||'—')+'</strong></div>'+
@@ -728,9 +874,17 @@ function renderAppointments(rows){
       '<div><span class="appointment-label">CUSTOMER</span><strong>'+escapeHtml(a.name||'—')+'</strong><small>'+escapeHtml(String(a.guestCount||people.length||1))+' Person(s)</small></div>'+
       '<div><span class="appointment-label">PHONE</span><a class="phone-link" href="tel:'+escapeAttr(phone)+'">'+escapeHtml(phone||'—')+'</a><button class="smallbtn copy-phone" type="button" data-appointment-action="copyAppointmentPhone" data-appointment-id="'+id+'">Copy</button></div>'+
       '<div><span class="appointment-label">STATUS</span><strong>'+escapeHtml(status)+'</strong></div>'+
-      '<div class="appointment-actions"><button class="smallbtn primary" type="button" data-appointment-action="viewAppointment" data-appointment-id="'+id+'">View</button><button class="smallbtn" type="button" data-appointment-action="setAppointmentStatus" data-appointment-id="'+id+'" data-status="Confirmed">Confirm</button><button class="smallbtn" type="button" data-appointment-action="setAppointmentStatus" data-appointment-id="'+id+'" data-status="Completed">Complete</button><button class="smallbtn" type="button" data-appointment-action="setAppointmentStatus" data-appointment-id="'+id+'" data-status="No Show">No Show</button><button class="smallbtn danger" type="button" data-appointment-action="setAppointmentStatus" data-appointment-id="'+id+'" data-status="Cancelled">Cancel</button><button class="smallbtn danger" type="button" data-appointment-action="deleteAppointment" data-appointment-id="'+id+'">Delete</button></div>'+
+      '<div class="appointment-actions"><div class="appointment-primary-actions">'+confirmButton+'<button class="smallbtn" type="button" data-appointment-action="viewAppointment" data-appointment-id="'+id+'">View</button></div><details class="appointment-more-actions"><summary class="smallbtn">More Actions <span aria-hidden="true">⌄</span></summary><div class="appointment-more-list">'+moreActions+'</div></details></div>'+
     '</div>';
-  }).join('')||'<div class="appointment-empty">No private appointments yet.</div>';
+  }).join('')||'<div class="appointment-empty">No '+escapeHtml(section.label.toLowerCase())+' appointments found.</div>';
+}
+function renderAppointments(rows){
+  rows=Array.isArray(rows)?rows:[];
+  rows.sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+  window.appointmentsData=rows;
+  if(window.appointmentCount)appointmentCount.textContent=rows.length+' Private Appointment'+(rows.length===1?'':'s');
+  renderAppointmentSectionOptions(rows);
+  renderAppointmentRows();
 }
 function normalizePrivateAppointment(record){
   const customer=record&&record.customer||{},service=record&&record.service||{},booking=record&&record.booking||{};
@@ -755,15 +909,65 @@ async function loadAppointments(){
 }
 
 async function copyAppointmentPhone(id,button){const a=(window.appointmentsData||[]).find(x=>x.id===id);if(!a||!a.phone)return;try{await navigator.clipboard.writeText(String(a.phone));const old=button.textContent;button.textContent='Copied';setTimeout(()=>button.textContent=old,1200)}catch(e){const t=document.createElement('textarea');t.value=String(a.phone);document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();button.textContent='Copied';setTimeout(()=>button.textContent='Copy',1200)}}
+function requestAppointmentAction(id,status,button){
+  const appointment=(window.appointmentsData||[]).find(x=>String(x.id)===String(id));
+  if(!appointment)return;
+  const menuOwner=button?.closest?.('details')||button?.closest?.('.appointment-more-list')?.__arkMoreMenuOwner;
+  if(menuOwner)menuOwner.open=false;
+  const messages={
+    Confirmed:{title:'Confirm Appointment?',body:'This appointment will move from Pending to Confirmed.'},
+    Completed:{title:'Complete Appointment?',body:'This appointment will move to the Completed section.'},
+    'No Show':{title:'Mark as No Show?',body:'This appointment will move to the No Show section.'},
+    Cancelled:{title:'Cancel Appointment?',body:'This appointment will move to the Cancelled section.'},
+    Delete:{title:'Delete Appointment?',body:'This will permanently delete this appointment from the private owner repository. This action cannot be undone.'}
+  };
+  const message=messages[status];
+  if(!message)return;
+  pendingAppointmentAction={id:String(id),status:String(status)};
+  $('appointmentActionConfirmTitle').textContent=message.title;
+  $('appointmentActionConfirmText').textContent=message.body;
+  $('appointmentActionConfirmError').textContent='';
+  $('appointmentActionConfirmModal').classList.remove('hidden');
+}
+function cancelPendingAppointmentAction(){
+  const modal=$('appointmentActionConfirmModal');
+  if(modal)modal.classList.add('hidden');
+  pendingAppointmentAction=null;
+}
+async function confirmPendingAppointmentAction(){
+  if(!pendingAppointmentAction)return;
+  const action={...pendingAppointmentAction};
+  const errorBox=$('appointmentActionConfirmError');
+  if(errorBox)errorBox.textContent='';
+  try{
+    if(action.status==='Delete')await deleteAppointment(action.id);
+    else await setAppointmentStatus(action.id,action.status);
+    cancelPendingAppointmentAction();
+  }catch(error){
+    if(errorBox)errorBox.textContent='The change was not saved: '+(error&&error.message?error.message:String(error));
+  }
+}
 async function setAppointmentStatus(id,status){
   const normalized=({Confirmed:'confirmed',Cancelled:'cancelled',Completed:'completed','No Show':'no_show',Pending:'new'})[String(status)]||'new';
-  try{await window.arkPrivateMutateAppointments(document=>{const item=document.appointments.find(x=>String(x.id)===String(id));if(!item)throw new Error('Appointment not found. Refresh the private inbox.');item.status=normalized;item.updatedAt=new Date().toISOString();document.updatedAt=item.updatedAt;return document;},'Update private Ark appointment status from Web Admin');await loadAppointments();}
-  catch(error){alert('Appointment status update failed: '+(error&&error.message?error.message:String(error)))}
+  await window.arkPrivateMutateAppointments(document=>{
+    const item=document.appointments.find(x=>String(x.id)===String(id));
+    if(!item)throw new Error('Appointment not found. Refresh the private inbox.');
+    item.status=normalized;
+    item.updatedAt=new Date().toISOString();
+    document.updatedAt=item.updatedAt;
+    return document;
+  },'Update private Ark appointment status from Web Admin');
+  await loadAppointments();
 }
 async function deleteAppointment(id){
-  if(!confirm('Permanently delete this appointment from the private owner repository?'))return;
-  try{await window.arkPrivateMutateAppointments(document=>{const before=document.appointments.length;document.appointments=document.appointments.filter(x=>String(x.id)!==String(id));if(document.appointments.length===before)throw new Error('Appointment not found. Refresh the private inbox.');document.updatedAt=new Date().toISOString();return document;},'Delete private Ark appointment from Web Admin');await loadAppointments();}
-  catch(error){alert('Appointment deletion failed: '+(error&&error.message?error.message:String(error)))}
+  await window.arkPrivateMutateAppointments(document=>{
+    const before=document.appointments.length;
+    document.appointments=document.appointments.filter(x=>String(x.id)!==String(id));
+    if(document.appointments.length===before)throw new Error('Appointment not found. Refresh the private inbox.');
+    document.updatedAt=new Date().toISOString();
+    return document;
+  },'Delete private Ark appointment from Web Admin');
+  await loadAppointments();
 }
 async function loadPrivateSettings(){
   const status=$('privateSettingsStatus'),field=$('privateSettingsJson');
@@ -883,4 +1087,88 @@ function resetAdminView(){document.querySelectorAll('.admin-section-card.open').
       <button class="btn primary" id="heroAdjustDone" type="button">Done</button>
     </div>
   </div>
-</div></body></html>
+</div><div id="appointmentActionConfirmModal" class="appointment-view-modal hidden" role="dialog" aria-modal="true" aria-labelledby="appointmentActionConfirmTitle">
+  <div class="appointment-view-card appointment-action-confirm-card">
+    <div class="appointment-view-head"><div><span class="appointment-label">CONFIRM ACTION</span><h2 id="appointmentActionConfirmTitle">Confirm Appointment?</h2></div><button class="smallbtn" type="button" data-admin-action="cancelPendingAppointmentAction" aria-label="Close">✕</button></div>
+    <p id="appointmentActionConfirmText" class="admin-note appointment-action-confirm-text"></p>
+    <p id="appointmentActionConfirmError" class="appointment-action-confirm-error" role="alert"></p>
+    <div class="appointment-action-confirm-buttons"><button class="btn" type="button" data-admin-action="cancelPendingAppointmentAction">Cancel</button><button class="btn" type="button" data-admin-action="confirmPendingAppointmentAction">Confirm</button></div>
+  </div>
+</div><script id="appointment-more-menu-viewport-position">
+(function(){
+  function restoreMenu(details){
+    const menu=details&&details.__arkMoreMenu;
+    const placeholder=details&&details.__arkMoreMenuPlaceholder;
+    if(!menu||!placeholder)return;
+    placeholder.parentNode?.insertBefore(menu,placeholder);
+    placeholder.remove();
+    menu.__arkMoreMenuOwner=null;
+    details.__arkMoreMenu=null;
+    details.__arkMoreMenuPlaceholder=null;
+    menu.style.removeProperty('position');
+    menu.style.removeProperty('top');
+    menu.style.removeProperty('left');
+    menu.style.removeProperty('right');
+    menu.style.removeProperty('z-index');
+    menu.style.removeProperty('display');
+    menu.style.removeProperty('grid-template-columns');
+    menu.style.removeProperty('--appointment-more-button-height');
+  }
+  function positionAppointmentMoreMenu(details){
+    if(!details||!details.matches('#appointmentsPanel .appointment-more-actions'))return;
+    const menu=details.querySelector('.appointment-more-list')||details.__arkMoreMenu;
+    const summary=details.querySelector('summary');
+    if(!menu||!summary)return;
+    if(!details.open){restoreMenu(details);return;}
+    if(!details.__arkMoreMenu){
+      const placeholder=document.createComment('appointment-more-menu-position');
+      menu.parentNode.insertBefore(placeholder,menu);
+      details.__arkMoreMenu=menu;
+      details.__arkMoreMenuPlaceholder=placeholder;
+      menu.__arkMoreMenuOwner=details;
+      document.body.appendChild(menu);
+    }
+    const anchor=summary.getBoundingClientRect();
+    const actionButtons=menu.querySelectorAll('.smallbtn');
+    const columns=actionButtons.length===1?1:2;
+    const buttonWidth=Math.round(anchor.width);
+    const buttonHeight=Math.round(anchor.height);
+    const width=Math.min(columns*buttonWidth+(columns-1)*7+18,window.innerWidth-24);
+    menu.style.position='fixed';
+    menu.style.display='grid';
+    menu.style.zIndex='10020';
+    menu.style.gridTemplateColumns='repeat('+columns+','+buttonWidth+'px)';
+    menu.style.setProperty('--appointment-more-button-height',buttonHeight+'px');
+    menu.style.width=width+'px';
+    menu.style.maxWidth='calc(100vw - 24px)';
+    menu.style.maxHeight='min(230px, calc(100dvh - 24px))';
+    menu.style.overflowY='auto';
+    const height=menu.getBoundingClientRect().height||180;
+    const left=Math.max(12,Math.min(anchor.right-width,window.innerWidth-width-12));
+    const below=window.innerHeight-anchor.bottom-8;
+    const top=below>=Math.min(height,120)?anchor.bottom+8:Math.max(12,anchor.top-height-8);
+    menu.style.left=left+'px';
+    menu.style.right='auto';
+    menu.style.top=Math.max(12,Math.min(top,window.innerHeight-height-12))+'px';
+  }
+  document.addEventListener('toggle',function(event){
+    if(event.target&&event.target.matches?.('#appointmentsPanel .appointment-more-actions')){
+      positionAppointmentMoreMenu(event.target);
+    }
+  },true);
+  window.addEventListener('resize',function(){
+    document.querySelectorAll('#appointmentsPanel .appointment-more-actions[open]').forEach(positionAppointmentMoreMenu);
+  },{passive:true});
+  window.addEventListener('scroll',function(event){
+    if(event.target===document.querySelector('.appointment-more-list'))return;
+    document.querySelectorAll('#appointmentsPanel .appointment-more-actions[open]').forEach(function(details){
+      details.open=false;
+      restoreMenu(details);
+    });
+  },{passive:true,capture:true});
+  document.addEventListener('keydown',function(event){
+    if(event.key==='Escape')document.querySelectorAll('#appointmentsPanel .appointment-more-actions').forEach(restoreMenu);
+  });
+})();
+</script>
+</body></html>
