@@ -362,6 +362,24 @@
   #appointmentActionConfirmModal{padding:10px}
   #appointmentActionConfirmModal .appointment-action-confirm-card{padding:16px}
 }
+</style><style id="admin-responsive-toolbar-settings-feedback">
+/* Desktop: keep appointment count and all three toolbar controls on one horizontal row. */
+@media(min-width:761px){
+  #appointmentsPanel .appointment-toolbar{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:space-between!important;gap:14px!important}
+  #appointmentsPanel .appointment-count-block{flex:1 1 auto!important;min-width:0!important}
+  #appointmentsPanel .appointment-toolbar-actions{display:flex!important;flex:0 0 auto!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:flex-end!important;gap:8px!important;min-width:max-content!important}
+  #appointmentsPanel .appointment-toolbar-actions>*{flex:0 0 auto!important}
+}
+/* Mobile: keep the count readable and arrange Sections, Refresh and Export evenly. */
+@media(max-width:760px){
+  #appointmentsPanel .appointment-toolbar{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+  #appointmentsPanel .appointment-count-block{width:100%!important;min-width:0!important}
+  #appointmentsPanel .appointment-toolbar-actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;width:100%!important;min-width:0!important}
+  #appointmentsPanel .appointment-toolbar-actions>.btn,
+  #appointmentsPanel .appointment-section-picker>summary{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;min-height:42px!important;box-sizing:border-box!important;padding:7px 4px!important;font-size:11px!important;line-height:1.2!important;white-space:nowrap!important;gap:3px!important}
+  #appointmentsPanel .appointment-section-picker{width:100%!important;min-width:0!important}
+}
+/* A successful Settings connection is represented by the green Connected button, not a long status strip. */
 </style><style id="completed-appointment-actions-stack">
 /* Completed only: stack View above More Actions while preserving the normal action-column starting edge. */
 #appointmentsPanel .appointment-row.appointment-status-completed .appointment-actions{
@@ -467,7 +485,7 @@
  // This bootstrap script runs before the dashboard controls are parsed; bind them after DOMContentLoaded.
  document.addEventListener('DOMContentLoaded',()=>{
   const githubStatus=serverField('githubSyncStatus');
-  const showGithubStatus=(message,error)=>{if(!githubStatus)return;githubStatus.textContent=message;githubStatus.hidden=false;githubStatus.classList.remove('hidden');githubStatus.style.color=error?'#a52c35':'#08734c';};
+  const showGithubStatus=(message,error)=>{if(!githubStatus)return;const show=!!error||/not connected|invalid|could not|failed|error/i.test(message);githubStatus.textContent=message;githubStatus.hidden=!show;githubStatus.classList.toggle('hidden',!show);githubStatus.style.color=error?'#a52c35':'#08734c';};
   const syncGithubControls=(connected)=>{const tokenField=serverField('githubWriteToken'),connectButton=serverField('connectGitHub'),disconnectButton=serverField('disconnectGitHub');if(tokenField){tokenField.disabled=connected;if(connected)tokenField.value='';}if(connectButton){connectButton.disabled=connected;connectButton.textContent=connected?'Connected':'Connect GitHub';connectButton.classList.toggle('is-connected',connected); }if(disconnectButton)disconnectButton.hidden=!connected;};
    const refreshGithubStatus=async()=>{try{const state=await window.arkGitHubStatus();syncGithubControls(state.connected===true);if(!state.connected){showGithubStatus('GitHub is not connected. Connect the existing token for both repositories.',false);return state;}if(state.valid===false){showGithubStatus('GitHub token is stored securely in secure server but is currently invalid (HTTP '+(state.httpStatus||'check failed')+'). It has not been deleted. Reconnect with a valid token.',true);return state;}showGithubStatus('GitHub connected as '+(state.login||'owner')+'. secure server encrypted storage is active.',false);return state}catch(e){showGithubStatus(e.message||'GitHub connection status could not be checked.',true);return null}};
   serverField('connectGitHub')?.addEventListener('click',async()=>{const token=serverField('githubWriteToken').value.trim(),button=serverField('connectGitHub');try{if(!token)throw new Error('Paste your existing GitHub token first.');if(button.disabled)return;button.disabled=true;button.textContent='Connecting…';showGithubStatus('Checking GitHub token and both repositories…',false);const result=await window.arkGitHubConnect(token);serverField('githubWriteToken').value='';syncGithubControls(true);showGithubStatus('Connected as '+(result.login||'GitHub owner')+'. Both public and private repository checks passed; token is encrypted in secure server.',false);await refreshGithubStatus()}catch(e){syncGithubControls(false);showGithubStatus(e.message||'GitHub could not be connected.',true)}});
