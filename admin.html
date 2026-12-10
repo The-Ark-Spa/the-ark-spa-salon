@@ -398,6 +398,24 @@
   align-self:flex-start!important;
   margin-left:0!important;
 }
+</style><style id="no-show-appointment-actions-stack">
+/* No Show only: stack View above More Actions so both controls stay inside the booking card. */
+#appointmentsPanel .appointment-row.appointment-status-no-show .appointment-actions{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  justify-content:flex-start!important;
+  gap:7px!important;
+}
+#appointmentsPanel .appointment-row.appointment-status-no-show .appointment-primary-actions{
+  display:flex!important;
+  width:auto!important;
+  justify-content:flex-start!important;
+}
+#appointmentsPanel .appointment-row.appointment-status-no-show .appointment-more-actions{
+  align-self:flex-start!important;
+  margin-left:0!important;
+}
 </style><style id="share-settings-ui">
 #shareSettingsCard .share-setting-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:17px 0;border-bottom:1px solid rgba(7,63,45,.13)}
 #shareSettingsCard .share-setting-row:last-child{border-bottom:0}
