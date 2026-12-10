@@ -149,7 +149,7 @@
     const key=credential===undefined?serverAdminToken():credential;
     const headers={'Content-Type':'application/json'};
     headers[headerName||'X-Ark-Admin-Key']=String(key||'');
-    const response=await fetchWithTimeout(AUTH_URL+path,{method:method||'GET',headers,body:body===undefined?undefined:JSON.stringify(body)},10000);
+    const response=await fetchWithTimeout(AUTH_URL+path,{method:method||'GET',headers,body:body===undefined?undefined:JSON.stringify(body)},4500);
     let result={};try{result=await response.json()}catch(e){}
     if(!response.ok||result.success===false)throw new Error(result.error||('Server Admin request failed ('+response.status+').'));
     return result;
