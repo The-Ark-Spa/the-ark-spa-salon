@@ -189,6 +189,7 @@
     return body;
   }
   window.arkPrivateLoadAppointments=async function(){
+    if(window.arkLocalGatewaySessionReady)await window.arkLocalGatewaySessionReady;
     const token=gatewayCredential();if(!token)throw new Error('Sign in with Server Admin before opening private appointments.');
     const result=await gatewayRequest('/api/admin/appointments',token);
     if(!result.document||!result.sha)throw new Error('Private Gateway returned an incomplete appointments document.');
