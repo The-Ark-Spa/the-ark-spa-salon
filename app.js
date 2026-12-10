@@ -334,6 +334,7 @@
     document.querySelectorAll('[data-phone]').forEach(e=>e.textContent=arkData.phone);
     document.querySelectorAll('[data-address]').forEach(e=>e.textContent=arkData.address);
     document.querySelectorAll('[data-footer-about]').forEach(e=>e.textContent=arkData.footer.about);
+    document.querySelectorAll('footer a[onclick*="openAdminLogin"],footer a[href="admin.html"]').forEach(link=>{link.hidden=arkData.adminLoginVisible===false;link.style.display=link.hidden?'none':''});
     document.querySelectorAll('[data-socials]').forEach(renderSocials);
     document.querySelectorAll('[data-call]').forEach(a=>a.onclick=e=>{e.preventDefault();callArk()});
     document.querySelectorAll('[data-map]').forEach(a=>a.onclick=e=>{e.preventDefault();mapArk()});
