@@ -1247,13 +1247,22 @@ function resetAdminView(){document.querySelectorAll('.admin-section-card.open').
   }
   document.addEventListener('click',function(event){
     const trigger=event.target?.closest?.('#appointmentsPanel .appointment-more-actions > summary');
-    if(!trigger)return;
-    const current=trigger.closest('.appointment-more-actions');
+    if(trigger){
+      const current=trigger.closest('.appointment-more-actions');
+      document.querySelectorAll('#appointmentsPanel .appointment-more-actions[open]').forEach(function(details){
+        if(details!==current){
+          details.open=false;
+          restoreMenu(details);
+        }
+      });
+      return;
+    }
+    if(event.target?.closest?.('.appointment-more-list'))return;
+    const appointmentOption=event.target?.closest?.('#appointmentsPanel, .ark-section-viewport-menu');
+    if(!appointmentOption)return;
     document.querySelectorAll('#appointmentsPanel .appointment-more-actions[open]').forEach(function(details){
-      if(details!==current){
-        details.open=false;
-        restoreMenu(details);
-      }
+      details.open=false;
+      restoreMenu(details);
     });
   },true);
   document.addEventListener('toggle',function(event){
