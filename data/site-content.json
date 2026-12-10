@@ -264,5 +264,6 @@
   ],
   "websiteBookingEnabled": true,
   "whatsappBookingEnabled": true,
-  "appBookingEnabled": false
+  "appBookingEnabled": false,
+  "adminLoginVisible": false
 }
