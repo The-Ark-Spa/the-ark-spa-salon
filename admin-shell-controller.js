@@ -54,6 +54,7 @@ function init(){
     const rateItem=e.target.closest?.('[data-rate-name]');if(rateItem){e.preventDefault();window.selectRate?.(rateItem.dataset.rateName);return}
     const offer=e.target.closest?.('[data-offer-action]');if(offer){e.preventDefault();const fn=window[offer.dataset.offerAction];if(typeof fn==='function')busy(offer,'Updating…',()=>fn(offer.dataset.offerType));return}
     const g=e.target.closest?.('[data-gallery-action]');if(g){e.preventDefault();const fn=window[g.dataset.galleryAction];if(typeof fn!=='function')return;const id=g.dataset.galleryId,p=g.dataset.galleryPlacement;busy(g,'Working…',()=>g.dataset.galleryAction==='toggleGallerySelection'?fn(id):g.dataset.galleryAction==='openGalleryLocationModal'?fn(id):g.dataset.galleryAction==='openGalleryPlacementImages'?fn(p):g.dataset.galleryAction==='removeGalleryFromPlacement'?fn(id,p):fn(g));return}
+    const section=e.target.closest?.('[data-appointment-section]');if(section){e.preventDefault();const fn=window.setAppointmentSection;if(typeof fn==='function')fn(section.dataset.appointmentSection,section);return}
     const ap=e.target.closest?.('[data-appointment-action]');if(ap){e.preventDefault();const fn=window[ap.dataset.appointmentAction];if(typeof fn!=='function')return;const id=ap.dataset.appointmentId,status=ap.dataset.status;busy(ap,'Working…',()=>status?fn(id,status):fn(id,ap));return}
     if(e.target.closest?.('.gallery-image-preview-close')){window.closeGalleryImagePreview?.();return}
   },true);
