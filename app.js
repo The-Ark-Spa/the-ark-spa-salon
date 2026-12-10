@@ -260,13 +260,11 @@
     if(!writeAppointmentLocalState(updatedState))console.warn('Appointment sync succeeded, but the refreshed browser copy could not be saved.');
     return {document:visible,sha,source:remaining.length?'local-pending':'gateway',pendingCount:remaining.length,commit};
   }
+  // Appointment endpoints use the Gateway's server-held GitHub token.
+  // The existing Local Browser Admin gate controls access to this panel; do not
+  // require or alter the separate Server Admin login for Appointment viewing.
   window.arkPrivateLoadAppointments=async function(){
-    const token=gatewayCredential();
-    if(!token){
-      const state=readAppointmentLocalState();
-      if(state.cache)return {document:cloneAppointmentValue(state.cache.document),sha:state.cache.sha||'',source:'local-cache',pendingCount:state.pending.length};
-      throw new Error('No saved appointment copy is available in this browser yet.');
-    }
+    const token=gatewayCredential()||'';
     try{
       const remote=await fetchRemoteAppointmentSnapshot(token);
       return await syncQueuedAppointmentChanges(token,remote);
@@ -277,21 +275,20 @@
     }
   };
   window.arkPrivateSyncAppointments=async function(){
-    const token=gatewayCredential();if(!token)return {synced:false,reason:'no-current-session'};
+    const token=gatewayCredential()||'';
     const remote=await fetchRemoteAppointmentSnapshot(token);
     return syncQueuedAppointmentChanges(token,remote);
   };
   window.arkPrivateMutateAppointments=async function(mutator,message,expectedSha){
-    const token=gatewayCredential();let current=null,canWrite=false;
-    if(token){
-      try{
-        const remote=await fetchRemoteAppointmentSnapshot(token);
-        current=await syncQueuedAppointmentChanges(token,remote);
-        canWrite=readAppointmentLocalState().pending.length===0;
-      }catch(error){current=readAppointmentLocalState().cache?{...readAppointmentLocalState().cache,document:cloneAppointmentValue(readAppointmentLocalState().cache.document)}:null;if(!current)throw error;}
-    }else{
+    const token=gatewayCredential()||'';let current=null,canWrite=false;
+    try{
+      const remote=await fetchRemoteAppointmentSnapshot(token);
+      current=await syncQueuedAppointmentChanges(token,remote);
+      canWrite=readAppointmentLocalState().pending.length===0;
+    }catch(error){
       const state=readAppointmentLocalState();
       if(state.cache)current={...state.cache,document:cloneAppointmentValue(state.cache.document)};
+      else throw error;
     }
     if(!current)throw new Error('No saved appointment copy is available in this browser yet.');
     if(canWrite&&expectedSha&&current.sha&&expectedSha!==current.sha)throw new Error('Private appointments changed in another Admin interface. Refresh before saving.');
