@@ -121,6 +121,7 @@
   const SERVER_ADMIN_SESSION_KEY='ark_server_admin_session_v1';
   function serverAdminToken(){try{return sessionStorage.getItem(SERVER_ADMIN_SESSION_KEY)||''}catch(e){return ''}}
   function gatewayCredential(){return serverAdminToken()}
+  function appointmentGatewayCredential(){try{return sessionStorage.getItem('ark_local_browser_gateway_session_v1')||serverAdminToken()}catch(e){return serverAdminToken()}}
   async function serverAdminRequest(path,method,body,credential,headerName){
     const key=credential===undefined?serverAdminToken():credential;
     const headers={'Content-Type':'application/json'};
@@ -264,7 +265,7 @@
   // The existing Local Browser Admin gate controls access to this panel; do not
   // require or alter the separate Server Admin login for Appointment viewing.
   window.arkPrivateLoadAppointments=async function(){
-    const token=gatewayCredential()||'';
+    const token=appointmentGatewayCredential()||'';
     try{
       const remote=await fetchRemoteAppointmentSnapshot(token);
       return await syncQueuedAppointmentChanges(token,remote);
@@ -275,12 +276,12 @@
     }
   };
   window.arkPrivateSyncAppointments=async function(){
-    const token=gatewayCredential()||'';
+    const token=appointmentGatewayCredential()||'';
     const remote=await fetchRemoteAppointmentSnapshot(token);
     return syncQueuedAppointmentChanges(token,remote);
   };
   window.arkPrivateMutateAppointments=async function(mutator,message,expectedSha){
-    const token=gatewayCredential()||'';let current=null,canWrite=false;
+    const token=appointmentGatewayCredential()||'';let current=null,canWrite=false;
     try{
       const remote=await fetchRemoteAppointmentSnapshot(token);
       current=await syncQueuedAppointmentChanges(token,remote);
@@ -312,15 +313,6 @@
     const result=await gatewayRequest('/api/admin/settings',token);
     if(!result.document||!result.sha)throw new Error('Private Gateway returned incomplete owner settings.');
     validatePrivateSettings(result.document);return {document:result.document,sha:result.sha};
-  };
-  window.arkPrivateMutateAppointments=async function(mutator,message,expectedSha){
-    const token=gatewayCredential();if(!token)throw new Error('Sign in with Server Admin before changing private appointments.');
-    const current=await window.arkPrivateLoadAppointments();
-    if(expectedSha&&current.sha!==expectedSha)throw new Error('Private appointments changed in another Admin interface. Refresh before saving.');
-    const next=mutator(JSON.parse(JSON.stringify(current.document)));
-    next.updatedAt=new Date().toISOString();validatePrivateAppointments(next);
-    const result=await gatewayRequest('/api/admin/appointments',token,{method:'PUT',body:JSON.stringify({document:next,expectedSha:current.sha})});
-    return {sha:result.sha,commit:result.commit};
   };
   window.arkPrivateMutateSettings=async function(mutator,message,expectedSha){
     const token=gatewayCredential();if(!token)throw new Error('Sign in with Server Admin before changing private owner settings.');
