@@ -340,7 +340,7 @@
 #appointmentsPanel .appointment-more-actions[open]{z-index:30}
 #appointmentsPanel .appointment-more-actions>summary{list-style:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;white-space:nowrap;min-width:0;max-width:100%;min-height:38px!important;height:38px;padding:6px 9px!important;font-size:12px!important;line-height:1.1;box-sizing:border-box;flex:0 1 auto}
 
-#appointmentsPanel .appointment-more-list{display:none;position:absolute;top:calc(100% + 8px);left:auto;right:0;z-index:40;width:min(270px,calc(100vw - 40px));max-width:calc(100vw - 40px);max-height:min(230px,calc(100dvh - 140px));overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0;padding:8px;border:1px solid var(--line);border-radius:12px;background:#fffdf8;box-shadow:0 10px 24px rgba(7,63,45,.14);box-sizing:border-box}
+#appointmentsPanel .appointment-more-list{display:none;position:absolute;top:calc(100% + 8px);left:auto;right:0;z-index:40;width:min(270px,calc(100vw - 40px));max-width:calc(100vw - 40px);max-height:min(230px,calc(100dvh - 140px));overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;grid-template-columns:minmax(0,1fr);gap:7px;margin:0;padding:8px;border:1px solid var(--line);border-radius:12px;background:#fffdf8;box-shadow:0 10px 24px rgba(7,63,45,.14);box-sizing:border-box}
 #appointmentsPanel .appointment-more-actions[open] .appointment-more-list{display:grid}
 #appointmentsPanel .appointment-more-list:has(>.smallbtn:only-child){grid-template-columns:minmax(0,1fr);width:min(170px,calc(100vw - 40px))}
 #appointmentsPanel .appointment-more-list .smallbtn{width:100%;height:var(--appointment-more-button-height,38px);min-height:var(--appointment-more-button-height,38px);box-sizing:border-box;white-space:normal}
@@ -1224,14 +1224,14 @@ function resetAdminView(){document.querySelectorAll('.admin-section-card.open').
     }
     const anchor=summary.getBoundingClientRect();
     const actionButtons=menu.querySelectorAll('.smallbtn');
-    const columns=actionButtons.length===1?1:2;
+    const columns=1;
     const buttonWidth=Math.round(anchor.width);
     const buttonHeight=Math.round(anchor.height);
-    const width=Math.min(columns*buttonWidth+(columns-1)*7+18,window.innerWidth-24);
+    const width=Math.min(buttonWidth,window.innerWidth-24);
     menu.style.position='fixed';
     menu.style.display='grid';
     menu.style.zIndex='10020';
-    menu.style.gridTemplateColumns='repeat('+columns+','+buttonWidth+'px)';
+    menu.style.gridTemplateColumns='minmax(0,1fr)';
     menu.style.setProperty('--appointment-more-button-height',buttonHeight+'px');
     menu.style.width=width+'px';
     menu.style.maxWidth='calc(100vw - 24px)';
@@ -1245,6 +1245,17 @@ function resetAdminView(){document.querySelectorAll('.admin-section-card.open').
     menu.style.right='auto';
     menu.style.top=Math.max(12,Math.min(top,window.innerHeight-height-12))+'px';
   }
+  document.addEventListener('click',function(event){
+    const trigger=event.target?.closest?.('#appointmentsPanel .appointment-more-actions > summary');
+    if(!trigger)return;
+    const current=trigger.closest('.appointment-more-actions');
+    document.querySelectorAll('#appointmentsPanel .appointment-more-actions[open]').forEach(function(details){
+      if(details!==current){
+        details.open=false;
+        restoreMenu(details);
+      }
+    });
+  },true);
   document.addEventListener('toggle',function(event){
     if(event.target&&event.target.matches?.('#appointmentsPanel .appointment-more-actions')){
       positionAppointmentMoreMenu(event.target);
