@@ -132,6 +132,12 @@
     if(!document||typeof document!=='object'||Array.isArray(document))throw new Error('Website content backup is not a JSON object.');
     return {document,sha:file.sha};
   };
+  async function fetchWithTimeout(url,options,timeoutMs=10000){
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),timeoutMs);
+    try{return await fetch(url,{...(options||{}),signal:controller.signal})}
+    finally{clearTimeout(timer)}
+  }
   const GATEWAY_URL='https://the-ark-github-gateway.the-ark-spa-gateway.workers.dev';
   const AUTH_URL='https://the-ark-server-admin-auth.the-ark-spa-gateway.workers.dev';
   const PRIVATE_APPOINTMENTS_PATH='data/appointments.json',PRIVATE_SETTINGS_PATH='data/owner-private-settings.json';
@@ -143,7 +149,7 @@
     const key=credential===undefined?serverAdminToken():credential;
     const headers={'Content-Type':'application/json'};
     headers[headerName||'X-Ark-Admin-Key']=String(key||'');
-    const response=await fetch(AUTH_URL+path,{method:method||'GET',headers,body:body===undefined?undefined:JSON.stringify(body)});
+    const response=await fetchWithTimeout(AUTH_URL+path,{method:method||'GET',headers,body:body===undefined?undefined:JSON.stringify(body)},10000);
     let result={};try{result=await response.json()}catch(e){}
     if(!response.ok||result.success===false)throw new Error(result.error||('Server Admin request failed ('+response.status+').'));
     return result;
@@ -177,7 +183,7 @@
     return window.arkPrivateDataContract.validateSettings(document);
   }
   async function gatewayRequest(path,token,options){
-    const response=await fetch(GATEWAY_URL+path,{...(options||{}),headers:{'Content-Type':'application/json','X-Ark-Admin-Key':String(token||''),...((options||{}).headers||{})}});
+    const response=await fetchWithTimeout(GATEWAY_URL+path,{...(options||{}),headers:{'Content-Type':'application/json','X-Ark-Admin-Key':String(token||''),...((options||{}).headers||{})}});
     let body={};try{body=await response.json()}catch(e){}
     if(!response.ok||body.success===false){const error=new Error(body.error||('Private Gateway request failed ('+response.status+').'));error.status=response.status;throw error;}
     return body;
@@ -336,15 +342,6 @@
     if(!result.document||!result.sha)throw new Error('Private Gateway returned incomplete owner settings.');
     validatePrivateSettings(result.document);return {document:result.document,sha:result.sha};
   };
-  window.arkPrivateMutateAppointments=async function(mutator,message,expectedSha){
-    const token=gatewayCredential();if(!token)throw new Error('Sign in with Server Admin before changing private appointments.');
-    const current=await window.arkPrivateLoadAppointments();
-    if(expectedSha&&current.sha!==expectedSha)throw new Error('Private appointments changed in another Admin interface. Refresh before saving.');
-    const next=mutator(JSON.parse(JSON.stringify(current.document)));
-    next.updatedAt=new Date().toISOString();validatePrivateAppointments(next);
-    const result=await gatewayRequest('/api/admin/appointments',token,{method:'PUT',body:JSON.stringify({document:next,expectedSha:current.sha})});
-    return {sha:result.sha,commit:result.commit};
-  };
   window.arkPrivateMutateSettings=async function(mutator,message,expectedSha){
     const token=gatewayCredential();if(!token)throw new Error('Sign in with Server Admin before changing private owner settings.');
     const current=await window.arkPrivateLoadSettings();
@@ -384,7 +381,7 @@
   window.arkGitHubConnect=async function(token){token=String(token||'').trim();if(!token)throw new Error('Paste your existing GitHub token first.');return gatewayRequest('/api/admin/github/connect','',{method:'POST',body:JSON.stringify({token})})};
   window.arkGitHubDisconnect=async function(){const token=serverAdminToken();if(!token)throw new Error('Sign in with Server Admin before disconnecting GitHub.');return gatewayRequest('/api/admin/github/disconnect',token,{method:'POST',body:'{}'})};
   window.arkGitHubStatus=async function(){return gatewayRequest('/api/admin/github/status','')};
-  window.arkLoad=async function(){const token=serverAdminToken();if(token){try{const file=await ghReadContent();window.arkData=merge(file.document);window.arkStorageSource='github-api';return window.arkData}catch(e){console.warn('GitHub live content read failed; trying the published site copy.',e)}}try{const response=await fetch(new URL('data/site-content.json',document.baseURI),{cache:'no-store'});if(response.ok){const published=await response.json();window.arkData=merge(published);window.arkStorageSource='github-published';return window.arkData}}catch(e){console.warn('Published GitHub content unavailable; using built-in defaults.',e)}window.arkData=merge(window.arkData||{});window.arkStorageSource='built-in-defaults';return window.arkData};
+  window.arkLoad=async function(){const token=serverAdminToken();if(token){try{const file=await ghReadContent();window.arkData=merge(file.document);window.arkStorageSource='github-api';return window.arkData}catch(e){console.warn('GitHub live content read failed; trying the published site copy.',e)}}try{const response=await fetchWithTimeout(new URL('data/site-content.json',document.baseURI),{cache:'no-store'},8000);if(response.ok){const published=await response.json();window.arkData=merge(published);window.arkStorageSource='github-published';return window.arkData}}catch(e){console.warn('Published GitHub content unavailable; using built-in defaults.',e)}window.arkData=merge(window.arkData||{});window.arkStorageSource='built-in-defaults';return window.arkData};
   window.arkSave=async function(patch){const token=serverAdminToken();if(!token)throw new Error('Sign in with Server Admin before saving website content.');const current=await ghReadContent();if(!current||!current.document||!current.sha)throw new Error('Could not read the current GitHub content file. Nothing was saved.');const next={...current.document,...patch};const result=await gatewayRequest('/api/admin/public-content',token,{method:'PUT',body:JSON.stringify({document:next,expectedSha:current.sha})});if(!result||!result.commit)throw new Error('GitHub did not confirm the save. Please reload and verify before trying again.');window.arkData=merge(next);window.arkStorageSource='github-api';return window.arkData};
     window.escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   window.escapeAttr=s=>escapeHtml(s).replace(/`/g,'&#96;');
@@ -506,8 +503,11 @@
     window.dispatchEvent(new CustomEvent('arkSiteDataUpdated',{detail:window.arkData}));
   };
   window.initSite=async function(){
+    // Paint the built-in site data immediately; replace it when the published copy arrives.
+    try{applyArkSiteData()}catch(e){console.warn('Initial site render used built-in defaults:',e)}
     await arkLoad();
     applyArkSiteData();
+    return window.arkData;
   };
   window.toggleMobileNav=function(){document.getElementById('mobileDrawer')?.classList.toggle('show')};
   window.closeMobileNav=function(){document.getElementById('mobileDrawer')?.classList.remove('show')};
