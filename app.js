@@ -507,8 +507,13 @@
     window.dispatchEvent(new CustomEvent('arkSiteDataUpdated',{detail:window.arkData}));
   };
   window.initSite=async function(){
-    // Paint the built-in site data immediately; replace it when the published copy arrives.
-    try{applyArkSiteData()}catch(e){console.warn('Initial site render used built-in defaults:',e)}
+    // Paint the last successful browser copy before any network request, so a slow or
+    // temporarily unavailable published file never replaces real Offers with defaults.
+    try{
+      const cached=readSiteContentCache();
+      if(cached){window.arkData=merge(cached);window.arkStorageSource='browser-cache';}
+    }catch(e){console.warn('Cached website content could not be read:',e)}
+    try{applyArkSiteData()}catch(e){console.warn('Initial site render skipped:',e)}
     await arkLoad();
     applyArkSiteData();
     return window.arkData;
