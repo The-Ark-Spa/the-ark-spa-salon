@@ -485,21 +485,31 @@
  };
  const boot=async()=>{
   try{
+   // Resolve the existing browser-local session first; it needs no network round-trip.
+   const auth=await ensureAdminAuth();
+   const current=await auth.getCurrentAdmin();
+   if(current){
+    window.__arkAdminAuthorized=true;dashboard.hidden=false;login.hidden=true;
+    const serverToken=sessionStorage.getItem('ark_server_admin_session_v1')||'';
+    if(serverToken){
+     window.arkServerAdminGetAccount().catch(e=>{
+      if(e&&(e.status===401||e.status===403))window.arkServerAdminLogout();
+     });
+    }
+    return current;
+   }
    const serverToken=sessionStorage.getItem('ark_server_admin_session_v1')||'';
    if(serverToken){
     try{
      const data=await window.arkServerAdminGetAccount();
      if(data&&data.success){window.__arkAdminAuthorized=true;dashboard.hidden=false;login.hidden=true;return {id:data.adminId,server:true};}
     }catch(e){
-     // Preserve the session on network/time-out/server errors; clear it only when rejected.
+     // Keep transiently unavailable sessions; clear only credentials explicitly rejected.
      if(e&&(e.status===401||e.status===403))window.arkServerAdminLogout();
     }
    }
-   const auth=await ensureAdminAuth();
-   const current=await auth.getCurrentAdmin();
-   if(current){window.__arkAdminAuthorized=true;dashboard.hidden=false;login.hidden=true;return current;}
    login.hidden=false;
-   const setup=!window.adminAuth.hasSavedCredential();
+   const setup=!auth.hasSavedCredential();
    confirmWrap.hidden=!setup;
    title.textContent=setup?'Create Local Admin Login':'Admin Login';
    help.textContent='Sign in with the Server Admin ID and password. The existing browser-local login remains available as a fallback.';
@@ -522,8 +532,8 @@
     catch(serverError){await auth.createLocalAdmin(id.value,password.value,confirm.value,{deferGateway:true});}
    }
    window.__arkAdminAuthorized=true;login.hidden=true;dashboard.hidden=false;
-   if(typeof window.__arkStartAdminDashboard==='function')await window.__arkStartAdminDashboard();
-   else window.location.reload();
+   if(typeof window.__arkStartAdminDashboard!=='function')throw new Error('Admin Dashboard initializer is not available. Please refresh and try again.');
+   await window.__arkStartAdminDashboard();
   }catch(error){message.textContent=error&&error.message?error.message:'Login failed.';password.value='';confirm.value='';button.disabled=false;button.textContent=window.adminAuth&&window.adminAuth.hasSavedCredential()?'Login to Admin':'Create Local Admin Login';}
  });
 
