@@ -180,7 +180,12 @@
     try{localStorage.setItem(APPOINTMENT_LOCAL_STATE_KEY,JSON.stringify(state));return true}
     catch(e){console.warn('Local appointment copy could not be saved in this browser:',e);return false}
   }
-  function sameAppointmentRecord(a,b){return JSON.stringify(a==null?null:a)===JSON.stringify(b==null?null:b)}
+  function stableAppointmentValue(value){
+    if(value===null||typeof value!=='object')return JSON.stringify(value);
+    if(Array.isArray(value))return '['+value.map(stableAppointmentValue).join(',')+']';
+    return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+stableAppointmentValue(value[key])).join(',')+'}';
+  }
+  function sameAppointmentRecord(a,b){return stableAppointmentValue(a==null?null:a)===stableAppointmentValue(b==null?null:b)}
   function cacheAppointmentDocument(document,sha,pending){
     const state=readAppointmentLocalState();
     state.cache={document:cloneAppointmentValue(document),sha:String(sha||state.cache?.sha||''),cachedAt:new Date().toISOString()};
