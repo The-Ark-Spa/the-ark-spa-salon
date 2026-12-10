@@ -1094,7 +1094,67 @@ function resetAdminView(){document.querySelectorAll('.admin-section-card.open').
     <p id="appointmentActionConfirmError" class="appointment-action-confirm-error" role="alert"></p>
     <div class="appointment-action-confirm-buttons"><button class="btn" type="button" data-admin-action="cancelPendingAppointmentAction">Cancel</button><button class="btn" type="button" data-admin-action="confirmPendingAppointmentAction">Confirm</button></div>
   </div>
-</div><script id="appointment-more-menu-viewport-position">
+</div><script id="appointment-section-menu-viewport-position">
+(function(){
+  function restore(details){
+    const menu=details&&details.__arkSectionMenu;
+    const placeholder=details&&details.__arkSectionPlaceholder;
+    if(!menu||!placeholder)return;
+    placeholder.parentNode?.insertBefore(menu,placeholder);
+    placeholder.remove();
+    details.__arkSectionMenu=null;
+    details.__arkSectionPlaceholder=null;
+    menu.classList.remove('ark-section-viewport-menu');
+    ['position','top','left','right','z-index','display','width','max-width','max-height','overflow-y'].forEach(k=>menu.style.removeProperty(k));
+  }
+  function position(details){
+    if(!details||!details.matches('#appointmentsPanel .appointment-section-picker'))return;
+    const menu=details.querySelector('.appointment-section-options')||details.__arkSectionMenu;
+    const summary=details.querySelector('summary');
+    if(!menu||!summary)return;
+    if(!details.open){restore(details);return;}
+    if(!details.__arkSectionMenu){
+      const placeholder=document.createComment('appointment-section-menu-position');
+      menu.parentNode.insertBefore(placeholder,menu);
+      details.__arkSectionMenu=menu;
+      details.__arkSectionPlaceholder=placeholder;
+      document.body.appendChild(menu);
+      menu.classList.add('ark-section-viewport-menu');
+    }
+    const anchor=summary.getBoundingClientRect();
+    menu.style.position='fixed';
+    menu.style.display='grid';
+    menu.style.zIndex='10021';
+    menu.style.width=Math.min(Math.max(anchor.width,205),window.innerWidth-24)+'px';
+    menu.style.maxWidth='calc(100vw - 24px)';
+    menu.style.maxHeight='min(230px, calc(100dvh - 24px))';
+    menu.style.overflowY='auto';
+    const height=menu.getBoundingClientRect().height||180;
+    const left=Math.max(12,Math.min(anchor.left,window.innerWidth-menu.offsetWidth-12));
+    const below=window.innerHeight-anchor.bottom-8;
+    const top=below>=Math.min(height,120)?anchor.bottom+8:Math.max(12,anchor.top-height-8);
+    menu.style.left=left+'px';
+    menu.style.right='auto';
+    menu.style.top=Math.max(12,Math.min(top,window.innerHeight-height-12))+'px';
+  }
+  document.addEventListener('toggle',function(event){
+    if(event.target&&event.target.matches?.('#appointmentsPanel .appointment-section-picker'))position(event.target);
+  },true);
+  window.addEventListener('resize',function(){
+    document.querySelectorAll('#appointmentsPanel .appointment-section-picker[open]').forEach(position);
+  },{passive:true});
+  window.addEventListener('scroll',function(){
+    document.querySelectorAll('#appointmentsPanel .appointment-section-picker[open]').forEach(function(details){
+      details.open=false;
+      restore(details);
+    });
+  },{passive:true,capture:true});
+  document.addEventListener('keydown',function(event){
+    if(event.key==='Escape')document.querySelectorAll('#appointmentsPanel .appointment-section-picker').forEach(restore);
+  });
+})();
+</script>
+<script id="appointment-more-menu-viewport-position">
 (function(){
   function restoreMenu(details){
     const menu=details&&details.__arkMoreMenu;
