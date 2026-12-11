@@ -241,16 +241,6 @@
   ],
   "offers": [
     {
-      "type": "percentage",
-      "title": "Discount",
-      "description": "",
-      "percent": 50,
-      "active": false,
-      "scopeType": "all",
-      "category": "",
-      "serviceNames": []
-    },
-    {
       "type": "special",
       "title": "Sunday",
       "description": "",
@@ -259,6 +249,16 @@
       "active": false,
       "scopeType": "category",
       "category": "Full Body Massage",
+      "serviceNames": []
+    },
+    {
+      "type": "percentage",
+      "title": "Discount",
+      "description": "",
+      "percent": 50,
+      "active": true,
+      "scopeType": "all",
+      "category": "",
       "serviceNames": []
     }
   ],
