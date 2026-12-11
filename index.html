@@ -377,10 +377,10 @@ body:not(.admin-body) #homeOffers[data-offer-count="1"] .offer-cards{
 @media(min-width:900px){
   body:not(.admin-body) #homeOffers{
     display:grid!important;
-    grid-template-columns:minmax(0,1.55fr) minmax(320px,.95fr)!important;
+    grid-template-columns:minmax(0,1.38fr) minmax(270px,.82fr)!important;
     column-gap:24px!important;
     row-gap:16px!important;
-    align-items:stretch!important;
+    align-items:center!important;
   }
   body:not(.admin-body) #homeOffers>div:first-child{
     grid-column:1 / -1!important;
@@ -433,13 +433,12 @@ body:not(.admin-body) #homeOffers[data-offer-count="1"] .offer-cards{
     grid-column:2!important;
     width:100%!important;
     min-width:0!important;
-    height:410px!important;
     margin:0!important;
     display:grid!important;
     grid-template-columns:minmax(0,1fr)!important;
     grid-template-rows:1fr!important;
     gap:12px!important;
-    align-content:stretch!important;
+    align-content:center!important;
     align-self:stretch!important;
   }
   body:not(.admin-body) #homeOffers[data-offer-count="2"] .offer-cards{
@@ -451,36 +450,34 @@ body:not(.admin-body) #homeOffers[data-offer-count="1"] .offer-cards{
   body:not(.admin-body) #homeOffers .offer-mini{
     width:100%!important;
     min-width:0!important;
-    height:100%!important;
-    min-height:0!important;
+    height:auto!important;
+    min-height:122px!important;
     box-sizing:border-box!important;
     margin:0!important;
-    padding:18px!important;
+    padding:14px 16px!important;
     display:flex!important;
-    flex-direction:column!important;
+    flex-direction:row!important;
     align-items:center!important;
-    justify-content:center!important;
-    gap:8px!important;
+    gap:12px!important;
   }
   body:not(.admin-body) #homeOffers .offer-mini .offer-icon{
     flex:0 0 46px!important;
-    margin:0 0 4px!important;
+    margin:0!important;
   }
   body:not(.admin-body) #homeOffers .offer-mini .offer-copy{
-    flex:0 1 auto!important;
+    flex:1 1 auto!important;
     min-width:0!important;
-    align-items:center!important;
-    text-align:center!important;
+    align-items:flex-start!important;
+    text-align:left!important;
   }
   body:not(.admin-body) #homeOffers .offer-mini .offer-actions{
-    width:100%!important;
+    width:auto!important;
     flex:0 0 auto!important;
-    margin:8px 0 0!important;
-    justify-content:center!important;
+    margin:0!important;
   }
 }
 @media(min-width:761px) and (max-width:899px){
-  body:not(.admin-body) #homeOffers .ark-offer-campaign{height:360px!important}
+  body:not(.admin-body) #homeOffers .ark-offer-campaign{height:340px!important}
   body:not(.admin-body) #homeOffers .ark-campaign-slide,
   body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="layered"],
   body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="editorial"]{
