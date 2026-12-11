@@ -192,17 +192,17 @@ body:not(.admin-body) .offers-strip .offer-cards{position:relative!important;z-i
 body:not(.admin-body) .offers-strip .offer-campaign-art{
  position:absolute!important;z-index:0!important;pointer-events:none!important;
  left:24px!important;right:24px!important;top:84px!important;bottom:24px!important;
- overflow:hidden!important;border-radius:18px!important;
+ overflow:visible!important;border-radius:18px!important;
  background:linear-gradient(135deg,#f3ead8,#e7dcc4)!important;
  border:1px solid rgba(201,154,58,.24)!important;
 }
 body:not(.admin-body) .offers-strip .offer-campaign-art img{
  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;
- opacity:0;transition:opacity .85s ease;display:block;
+ opacity:0;transition:opacity .85s ease;display:block;border-radius:18px;
 }
 body:not(.admin-body) .offers-strip .offer-campaign-art img.is-active{opacity:.44}
 body:not(.admin-body) .offers-strip .offer-campaign-art:after{
- content:"";position:absolute;inset:0;pointer-events:none;
+ content:"";position:absolute;inset:0;pointer-events:none;border-radius:18px;
  background:linear-gradient(90deg,rgba(251,246,233,.08),rgba(251,246,233,.16) 48%,rgba(251,246,233,.05));
 }
 body:not(.admin-body) .offers-strip .offer-campaign-dots{
