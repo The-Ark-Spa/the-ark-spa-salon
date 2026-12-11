@@ -1,0 +1,51 @@
+name: Publish Offers Campaign Preview
+
+on:
+  push:
+    branches:
+      - preview/offers-campaign
+
+permissions:
+  contents: write
+
+concurrency:
+  group: github-pages-publish
+  cancel-in-progress: false
+
+jobs:
+  publish-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout production main site
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: production
+
+      - name: Checkout offers campaign candidate
+        uses: actions/checkout@v4
+        with:
+          ref: preview/offers-campaign
+          path: candidate
+
+      - name: Assemble unchanged live site plus isolated preview
+        run: |
+          mkdir -p /tmp/ark-site
+          rsync -a --delete --exclude='.git' --exclude='.github' --exclude='README.md' --exclude='scripts' --exclude='node_modules' production/ /tmp/ark-site/
+          mkdir -p /tmp/ark-site/preview
+          rsync -a --delete --exclude='.git' --exclude='.github' --exclude='README.md' --exclude='scripts' --exclude='node_modules' candidate/ /tmp/ark-site/preview/
+
+      - name: Publish to GitHub Pages without replacing the live root
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git init /tmp/ark-publish
+          git -C /tmp/ark-publish checkout -b gh-pages
+          cp -a /tmp/ark-site/. /tmp/ark-publish/
+          git -C /tmp/ark-publish add -A
+          git -C /tmp/ark-publish commit -m "Publish isolated offers preview from ${GITHUB_SHA}"
+          git -C /tmp/ark-publish remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          AUTH="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -C /tmp/ark-publish -c "http.extraheader=AUTHORIZATION: basic $AUTH" push --force origin gh-pages
