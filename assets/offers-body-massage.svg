@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" role="img" aria-labelledby="t d">
+<title id="t">Body massage treatment</title><desc id="d">A spa therapist gently massages the upper back of a client lying face down on a treatment table.</desc>
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#fbf5e9"/><stop offset="1" stop-color="#e7d8bb"/></linearGradient>
+ <linearGradient id="skin" x2=".15" y2="1"><stop stop-color="#e6b99b"/><stop offset="1" stop-color="#b9785e"/></linearGradient>
+ <linearGradient id="towel" x2="0" y2="1"><stop stop-color="#fffdf7"/><stop offset="1" stop-color="#d9d1bf"/></linearGradient>
+ <filter id="shadow"><feGaussianBlur stdDeviation="13"/></filter>
+</defs>
+<rect width="900" height="520" rx="28" fill="url(#bg)"/>
+<circle cx="700" cy="110" r="170" fill="#d5b66b" opacity=".17"/>
+<path d="M0 390 Q230 340 420 375 T900 365 V520 H0Z" fill="#d6c6a7" opacity=".35"/>
+<ellipse cx="505" cy="440" rx="390" ry="35" fill="#6e5b42" opacity=".16" filter="url(#shadow)"/>
+<!-- massage table and linens -->
+<path d="M70 345 Q180 305 310 320 L850 365 Q880 372 870 420 L820 470 H100 Q60 455 70 345Z" fill="url(#towel)"/>
+<path d="M95 350 Q270 322 440 350 Q620 378 850 383" fill="none" stroke="#c9c0ad" stroke-width="7" opacity=".7"/>
+<!-- client lying prone: shoulder, back and waist -->
+<path d="M180 348 Q220 275 350 250 Q500 218 640 264 Q735 292 815 340 L850 390 Q710 418 540 407 Q360 398 205 410 Q145 395 180 348Z" fill="url(#skin)"/>
+<path d="M175 354 Q125 330 92 345 Q60 366 90 405 Q130 430 210 407" fill="#f7eee0"/>
+<path d="M750 310 Q805 282 846 302 Q875 324 860 360 Q844 385 795 382" fill="#b77d68"/>
+<!-- head on face cradle -->
+<ellipse cx="835" cy="315" rx="48" ry="39" fill="#d9a184"/>
+<path d="M800 288 Q825 255 867 281 Q886 301 870 327 Q850 341 815 327Z" fill="#302b29"/>
+<path d="M820 326 Q840 340 862 326" stroke="#9b604e" stroke-width="3" fill="none"/>
+<!-- therapist arms -->
+<path d="M390 30 Q415 25 433 47 L500 214 Q510 239 492 250 Q470 260 454 236 L368 76 Q356 48 390 30Z" fill="#c88d70"/>
+<path d="M620 12 Q649 10 662 35 L590 223 Q580 247 557 239 Q535 229 546 204 L602 39 Q607 20 620 12Z" fill="#d5a084"/>
+<!-- hands pressing back -->
+<path d="M448 218 Q460 192 482 196 L520 214 Q539 226 526 245 L504 273 Q489 288 470 273 L442 250 Q430 237 448 218Z" fill="#e7b99a"/>
+<path d="M546 208 Q566 187 585 199 L614 221 Q628 235 611 252 L585 277 Q568 290 552 273 L530 248 Q520 231 546 208Z" fill="#e7b99a"/>
+<g fill="none" stroke="#a96e58" stroke-width="4" stroke-linecap="round" opacity=".7">
+ <path d="M459 219 Q478 211 495 229"/><path d="M468 237 Q486 229 503 246"/><path d="M551 221 Q571 211 590 230"/><path d="M547 241 Q568 231 587 251"/>
+</g>
+<!-- soft spa details -->
+<path d="M55 92 Q105 35 158 85 Q116 133 55 92Z" fill="#47785a" opacity=".65"/>
+<path d="M82 94 Q113 93 153 84" stroke="#dce7c8" stroke-width="3" fill="none"/>
+<text x="52" y="475" font-family="Georgia,serif" font-size="25" letter-spacing="4" fill="#6d5636">BODY MASSAGE</text>
+</svg>

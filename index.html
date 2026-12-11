@@ -183,6 +183,71 @@ body:not(.admin-body) .hero[data-ark-custom="1"] .hero-welcome,body:not(.admin-b
 #adminLoginModal .admin-login-msg{min-height:16px;color:#a52c35;font-size:10px;font-weight:700;text-align:center}
 #adminLoginModal .admin-login-close{position:absolute;top:14px;right:14px;width:32px;height:32px;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:#073f2d;font-size:21px;line-height:1;cursor:pointer}
 @media(max-width:420px){#adminLoginModal .admin-login-window{width:min(350px,calc(100vw - 26px))}}
+</style>
+<style id="ark-offers-campaign-layer">
+/* Offers campaign: keep the original outer margins, padding and 190px offer-card height. */
+body:not(.admin-body) .offers-strip{
+  position:relative!important;isolation:isolate!important;overflow:hidden!important;
+  display:grid!important;grid-template-columns:minmax(0,30%) minmax(0,1fr)!important;
+  grid-template-rows:auto minmax(190px,auto)!important;column-gap:18px!important;row-gap:16px!important;
+}
+body:not(.admin-body) .offers-strip>div:first-child{
+  grid-column:1/-1!important;grid-row:1!important;position:relative!important;
+  width:100%!important;margin:0!important;padding:0!important;text-align:center!important;
+}
+body:not(.admin-body) .offers-strip .offer-campaign-art{
+  grid-column:1!important;grid-row:2!important;position:relative!important;
+  min-width:0!important;min-height:190px!important;height:100%!important;overflow:hidden!important;
+  border-radius:18px!important;background:linear-gradient(145deg,#f3ead8,#e7dcc4)!important;
+  border:1px solid rgba(201,154,58,.28)!important;
+}
+body:not(.admin-body) .offers-strip .offer-campaign-art img{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;
+  opacity:0;transition:opacity .85s ease;display:block;
+}
+body:not(.admin-body) .offers-strip .offer-campaign-art img.is-active{opacity:1}
+body:not(.admin-body) .offers-strip .offer-campaign-art:after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(0deg,rgba(7,63,45,.08),transparent 45%);
+}
+body:not(.admin-body) .offers-strip .offer-campaign-dots{
+  position:absolute;z-index:3;left:12px;bottom:11px;display:flex;gap:7px;
+}
+body:not(.admin-body) .offers-strip .offer-campaign-dot{
+  appearance:none;width:8px;height:8px;padding:0;border:1px solid #8b713e;border-radius:50%;
+  background:rgba(255,253,247,.78);cursor:pointer;transition:transform .25s ease,background .25s ease;
+}
+body:not(.admin-body) .offers-strip .offer-campaign-dot[aria-current="true"]{
+  background:#c99a3a;transform:scale(1.22);border-color:#c99a3a;
+}
+body:not(.admin-body) .offers-strip .offer-cards{
+  grid-column:2!important;grid-row:2!important;align-self:stretch!important;
+  min-width:0!important;width:100%!important;margin:0!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+}
+body:not(.admin-body) .offers-strip[data-offer-count="1"] .offer-cards{
+  grid-template-columns:minmax(0,560px)!important;justify-content:center!important;
+}
+body:not(.admin-body) .offers-strip .offer-mini{height:190px!important;min-height:190px!important}
+@media(max-width:760px){
+ body:not(.admin-body) .offers-strip{
+  grid-template-columns:minmax(0,25%) minmax(0,1fr)!important;column-gap:10px!important;
+  grid-template-rows:auto minmax(190px,auto)!important;
+ }
+ body:not(.admin-body) .offers-strip>div:first-child{margin:0!important}
+ body:not(.admin-body) .offers-strip .offer-campaign-art{min-height:190px!important}
+ body:not(.admin-body) .offers-strip .offer-cards,
+ body:not(.admin-body) .offers-strip[data-offer-count="1"] .offer-cards{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+ body:not(.admin-body) .offers-strip .offer-mini{height:190px!important;min-height:190px!important;padding:12px 10px!important}
+ body:not(.admin-body) .offers-strip .offer-copy strong{font-size:clamp(16px,4.4vw,22px)!important}
+ body:not(.admin-body) .offers-strip .offer-copy small{font-size:11px!important}
+ body:not(.admin-body) .offers-strip .offer-campaign-dot{width:7px;height:7px}
+ body:not(.admin-body) .offers-strip .offer-campaign-dots{left:8px;bottom:8px;gap:5px}
+}
+@media(prefers-reduced-motion:reduce){
+ body:not(.admin-body) .offers-strip .offer-campaign-art img,
+ body:not(.admin-body) .offers-strip .offer-campaign-dot{transition:none!important}
+}
 </style></head><body>
 <header><a class="brand" href="index.html"><img class="brand-logo" src="assets/ark-logo-reference.png" data-brand-logo alt="The Ark Spa & Salon"><span><b>The Ark Spa & Salon</b><small>SPA & SALON</small></span></a><nav class="desktop-nav"><a href="index.html">Home</a><a href="services.html">Services</a><a href="offers.html">Offers</a><a href="gallery.html">Gallery</a><a href="#" onclick="openBookingChooser();return false">Book Appointment</a></nav><button class="menu-btn" aria-label="Open menu" onclick="toggleMobileNav()">☰</button></header>
 <div id="mobileDrawer" class="mobile-nav-drawer"><a href="index.html" onclick="closeMobileNav()">Home</a><a href="services.html" onclick="closeMobileNav()">Services</a><a href="offers.html" onclick="closeMobileNav()">Offers</a><a href="gallery.html" onclick="closeMobileNav()">Gallery</a><a href="#" onclick="closeMobileNav();openBookingChooser();return false">Book Appointment</a></div>
@@ -284,4 +349,64 @@ function showHomeOfferDetails(o){
 function showHomeOfferDetailsByIndex(i){const offers=getActiveOffers();const o=offers[i];if(o)showHomeOfferDetails(o)}
 function renderHomeOffers(){const offers=getActiveOffers();const specials=offers.filter(o=>o.type==='special');const discounts=offers.filter(o=>o.type==='percentage');const discountOnly=discounts.length>0&&specials.length===0;homeOffers.classList.toggle('hidden',!offers.length);homeOffers.classList.toggle('discount-only',discountOnly);homeOffers.dataset.offerCount=String(offers.length);homeOffers.querySelector('h2').textContent=discountOnly?'':'SPECIAL OFFERS';homeOffers.querySelector('p').textContent=discountOnly?'':'Pamper Yourself for Less · Look Good, Feel Better';homeOfferCards.innerHTML=offers.slice(0,3).map((o,idx)=>{const isDiscount=o.type==='percentage';const label=isDiscount?'DISCOUNT':'SPECIAL OFFER';const name=isDiscount?'Discount':(o.title||'Special Offer');const detail=isDiscount?((Number(o.percent)||0)+'% OFF'):[formatMoney(o.rate),o.duration||''].filter(Boolean).join(' · ');const sub=isDiscount?'Selected menu rates':(o.description||'');const icon=offerHomeIconSvg(isDiscount);return '<div class="offer-mini"><div class="offer-icon" aria-hidden="true">'+icon+'</div><div class="offer-copy"><b>'+label+'</b><strong>'+escapeHtml(name)+'</strong><small>'+escapeHtml(detail)+(sub?' · '+escapeHtml(sub):'')+'</small></div><div class="offer-actions"><button class="offer-btn" type="button" onclick="showHomeOfferDetailsByIndex('+idx+')">View</button></div></div>'}).join('')}
 document.addEventListener('DOMContentLoaded',async()=>{await initSite();renderMenu();renderHomeGallery();renderHomeOffers();},{once:true});
+</script>
+<script id="ark-offers-campaign-controller">
+(function(){
+  const section=document.getElementById('homeOffers');
+  if(!section||section.dataset.campaignReady==='1')return;
+  section.dataset.campaignReady='1';
+  const art=document.createElement('div');
+  art.className='offer-campaign-art';
+  art.setAttribute('aria-label','The Ark Spa treatment campaign visuals');
+  const imageA=document.createElement('img');
+  const imageB=document.createElement('img');
+  imageA.alt='Body massage treatment illustration';imageB.alt='Head and scalp massage treatment illustration';
+  imageA.decoding='async';imageB.decoding='async';imageA.fetchPriority='high';
+  art.append(imageA,imageB);
+  const dots=document.createElement('div');dots.className='offer-campaign-dots';dots.setAttribute('role','group');dots.setAttribute('aria-label','Campaign slides');
+  const cards=section.querySelector('.offer-cards');
+  if(!cards)return;
+  section.insertBefore(art,cards);
+  art.appendChild(dots);
+  const slides=[
+    {src:'assets/offers-body-massage.svg',alt:'Body massage treatment: therapist gently massaging a client’s back'},
+    {src:'assets/offers-head-massage.svg',alt:'Head massage treatment: therapist gently massaging the client’s scalp'},
+    {src:'assets/offers-campaign-unwind.svg',alt:'The Ark Spa campaign typography: Your moment to unwind'}
+  ];
+  const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let active=0,front=imageA,back=imageB,timer=null,paused=false;
+  const buttons=slides.map((slide,index)=>{
+    const b=document.createElement('button');b.type='button';b.className='offer-campaign-dot';
+    b.setAttribute('aria-label','Show campaign slide '+(index+1));b.setAttribute('aria-current',index===0?'true':'false');
+    b.addEventListener('click',()=>show(index,true));dots.appendChild(b);return b;
+  });
+  const cache=slides.map(s=>{const im=new Image();im.src=s.src;if(im.decode)im.decode().catch(()=>{});return im;});
+  function stop(){if(timer){clearTimeout(timer);timer=null}}
+  function schedule(){stop();if(reduced||paused||document.hidden||section.classList.contains('hidden')||Number(section.dataset.offerCount||0)<1)return;timer=setTimeout(()=>show((active+1)%slides.length,false),7000)}
+  function show(index,manual){
+    active=(index+slides.length)%slides.length;
+    const slide=slides[active],cached=cache[active];
+    const apply=()=>{
+      back.src=slide.src;back.alt=slide.alt;back.classList.add('is-active');front.classList.remove('is-active');
+      const old=front;front=back;back=old;
+      buttons.forEach((b,i)=>b.setAttribute('aria-current',i===active?'true':'false'));
+      schedule();
+    };
+    if(cached.complete&&cached.naturalWidth)apply();
+    else{cached.onload=apply;cached.onerror=()=>{buttons[active].setAttribute('aria-current','true');schedule()}}
+    if(manual)schedule();
+  }
+  function refresh(){
+    const hasOffers=Number(section.dataset.offerCount||0)>0&&!section.classList.contains('hidden');
+    if(hasOffers){if(!front.src){show(0,false)}else schedule()}else stop();
+  }
+  section.addEventListener('pointerenter',()=>{paused=true;stop()});
+  section.addEventListener('pointerleave',()=>{paused=false;schedule()});
+  section.addEventListener('focusin',()=>{paused=true;stop()});
+  section.addEventListener('focusout',e=>{if(!section.contains(e.relatedTarget)){paused=false;schedule()}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else schedule()});
+  const observer=new MutationObserver(refresh);
+  observer.observe(section,{attributes:true,attributeFilter:['class','data-offer-count']});
+  refresh();
+})();
 </script></body></html>

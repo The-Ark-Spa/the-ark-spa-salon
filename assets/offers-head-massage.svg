@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" role="img" aria-labelledby="t d">
+<title id="t">Head and scalp massage</title><desc id="d">Close view of a therapist's hands gently massaging a client's scalp and temples during a spa treatment.</desc>
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#fbf5e9"/><stop offset="1" stop-color="#e5d5b7"/></linearGradient>
+ <linearGradient id="skin" x2=".3" y2="1"><stop stop-color="#edc4a7"/><stop offset="1" stop-color="#bd8068"/></linearGradient>
+ <linearGradient id="hair" x2="1" y2="1"><stop stop-color="#44332d"/><stop offset="1" stop-color="#171d19"/></linearGradient>
+ <filter id="shadow"><feGaussianBlur stdDeviation="14"/></filter>
+</defs>
+<rect width="900" height="520" rx="28" fill="url(#bg)"/>
+<circle cx="710" cy="115" r="185" fill="#d3b16a" opacity=".16"/>
+<ellipse cx="525" cy="442" rx="350" ry="35" fill="#6e5b42" opacity=".15" filter="url(#shadow)"/>
+<!-- treatment bed and towel -->
+<path d="M60 350 Q280 300 520 340 T900 345 V520 H60Z" fill="#fffdf7"/>
+<path d="M80 392 Q300 350 520 385 T890 390" stroke="#d4c9b5" stroke-width="5" fill="none"/>
+<!-- client's shoulders and neck -->
+<path d="M310 408 Q360 340 490 335 Q650 330 735 405 L760 520 H240Z" fill="#e8c2a6"/>
+<path d="M420 338 Q450 290 525 293 Q588 294 620 350 L585 420 Q500 455 420 405Z" fill="url(#skin)"/>
+<!-- head profile resting -->
+<path d="M360 285 Q315 210 354 128 Q393 46 510 55 Q634 64 671 166 Q696 239 638 305 Q598 351 498 355 Q410 350 360 285Z" fill="url(#skin)"/>
+<!-- hair cap and flowing hair -->
+<path d="M344 244 Q303 161 349 86 Q398 8 526 22 Q650 35 690 142 Q708 205 673 263 Q652 188 611 149 Q553 98 481 121 Q415 140 386 228 L370 286Z" fill="url(#hair)"/>
+<path d="M363 221 Q385 125 473 92 Q570 63 648 147" fill="none" stroke="#80604b" stroke-width="9" opacity=".65"/>
+<!-- face profile -->
+<path d="M625 204 Q658 215 660 241 Q662 263 639 269 Q628 291 606 295" fill="none" stroke="#9e6552" stroke-width="4" stroke-linecap="round"/>
+<path d="M623 238 Q638 243 649 238" stroke="#6b453d" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M625 281 Q646 292 660 280" stroke="#a9685b" stroke-width="3" fill="none" stroke-linecap="round"/>
+<!-- therapist forearms and scalp hands -->
+<path d="M255 18 Q283 4 305 28 L407 142 Q425 165 405 183 Q384 201 365 180 L250 65 Q232 38 255 18Z" fill="#c88d70"/>
+<path d="M730 15 Q757 18 765 43 L661 167 Q643 188 621 171 Q602 154 621 132 L711 31 Q719 18 730 15Z" fill="#d5a084"/>
+<path d="M365 133 Q383 112 403 128 L437 154 Q454 171 438 190 L413 216 Q396 230 379 211 L350 181 Q339 159 365 133Z" fill="#e8b99a"/>
+<path d="M624 125 Q646 108 664 126 L691 153 Q707 170 689 188 L662 214 Q645 229 628 210 L604 181 Q592 158 624 125Z" fill="#e8b99a"/>
+<g fill="none" stroke="#a96e58" stroke-width="4" stroke-linecap="round" opacity=".72">
+ <path d="M370 147 Q390 140 409 159"/><path d="M383 169 Q400 163 418 182"/><path d="M630 143 Q649 136 670 156"/><path d="M620 166 Q642 160 660 181"/>
+</g>
+<!-- scalp pressure marks -->
+<g fill="none" stroke="#d6b66f" stroke-width="3" stroke-linecap="round" opacity=".8">
+ <path d="M425 76 Q450 55 475 76"/><path d="M505 52 Q530 34 552 55"/><path d="M570 79 Q590 65 610 84"/>
+</g>
+<text x="52" y="475" font-family="Georgia,serif" font-size="25" letter-spacing="4" fill="#6d5636">HEAD &amp; SCALP MASSAGE</text>
+</svg>
