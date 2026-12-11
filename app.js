@@ -189,6 +189,7 @@
     return body;
   }
   window.arkPrivateLoadAppointments=async function(){
+    if(window.arkLocalGatewaySessionReady)await window.arkLocalGatewaySessionReady;
     const token=gatewayCredential();if(!token)throw new Error('Sign in with Server Admin before opening private appointments.');
     const result=await gatewayRequest('/api/admin/appointments',token);
     if(!result.document||!result.sha)throw new Error('Private Gateway returned an incomplete appointments document.');
@@ -381,8 +382,74 @@
   window.arkGitHubConnect=async function(token){token=String(token||'').trim();if(!token)throw new Error('Paste your existing GitHub token first.');return gatewayRequest('/api/admin/github/connect','',{method:'POST',body:JSON.stringify({token})})};
   window.arkGitHubDisconnect=async function(){const token=serverAdminToken();if(!token)throw new Error('Sign in with Server Admin before disconnecting GitHub.');return gatewayRequest('/api/admin/github/disconnect',token,{method:'POST',body:'{}'})};
   window.arkGitHubStatus=async function(){return gatewayRequest('/api/admin/github/status','')};
-  window.arkLoad=async function(){const token=serverAdminToken();if(token){try{const file=await ghReadContent();window.arkData=merge(file.document);window.arkStorageSource='github-api';return window.arkData}catch(e){console.warn('GitHub live content read failed; trying the published site copy.',e)}}try{const response=await fetchWithTimeout(new URL('data/site-content.json',document.baseURI),{cache:'no-store'},8000);if(response.ok){const published=await response.json();window.arkData=merge(published);window.arkStorageSource='github-published';return window.arkData}}catch(e){console.warn('Published GitHub content unavailable; using built-in defaults.',e)}window.arkData=merge(window.arkData||{});window.arkStorageSource='built-in-defaults';return window.arkData};
-  window.arkSave=async function(patch){const token=serverAdminToken();if(!token)throw new Error('Sign in with Server Admin before saving website content.');const current=await ghReadContent();if(!current||!current.document||!current.sha)throw new Error('Could not read the current GitHub content file. Nothing was saved.');const next={...current.document,...patch};const result=await gatewayRequest('/api/admin/public-content',token,{method:'PUT',body:JSON.stringify({document:next,expectedSha:current.sha})});if(!result||!result.commit)throw new Error('GitHub did not confirm the save. Please reload and verify before trying again.');window.arkData=merge(next);window.arkStorageSource='github-api';return window.arkData};
+  // Cache the complete public website document so Admin edits are ready on the next refresh.
+  const SITE_CONTENT_CACHE_KEY='ark_public_site_content_cache_v1';
+  const LEGACY_SITE_OFFERS_CACHE_KEY='ark_public_site_offers_cache_v1';
+  function readSiteContentCache(){
+    try{
+      const cached=JSON.parse(localStorage.getItem(SITE_CONTENT_CACHE_KEY)||'null');
+      if(cached&&cached.version===1&&cached.document&&typeof cached.document==='object'&&!Array.isArray(cached.document))return cached.document;
+    }catch(e){}
+    // Preserve Offers already cached by the previous Offers-only update.
+    try{
+      const legacy=JSON.parse(localStorage.getItem(LEGACY_SITE_OFFERS_CACHE_KEY)||'null');
+      if(legacy&&legacy.version===1&&Array.isArray(legacy.offers))return {offers:legacy.offers};
+    }catch(e){}
+    return null;
+  }
+  function writeSiteContentCache(document){
+    try{
+      if(!document||typeof document!=='object'||Array.isArray(document))return false;
+      localStorage.setItem(SITE_CONTENT_CACHE_KEY,JSON.stringify({version:1,savedAt:new Date().toISOString(),document}));
+      return true;
+    }catch(e){console.warn('Public website content cache could not be updated:',e);return false}
+  }
+  window.arkLoad=async function(){
+    const token=serverAdminToken();
+    if(token){
+      try{
+        const file=await ghReadContent();
+        if(!file||!file.document||typeof file.document!=='object'||Array.isArray(file.document))throw new Error('GitHub returned an invalid public content document.');
+        writeSiteContentCache(file.document);
+        window.arkData=merge(file.document);
+        window.arkStorageSource='github-api';
+        return window.arkData;
+      }catch(e){console.warn('GitHub live content read failed; trying the published site copy.',e)}
+    }
+    try{
+      const response=await fetchWithTimeout(new URL('data/site-content.json',document.baseURI),{cache:'no-store'},8000);
+      if(response.ok){
+        const published=await response.json();
+        if(!published||typeof published!=='object'||Array.isArray(published))throw new Error('Published site content is not a valid JSON object.');
+        writeSiteContentCache(published);
+        window.arkData=merge(published);
+        window.arkStorageSource='github-published';
+        return window.arkData;
+      }
+    }catch(e){console.warn('Published GitHub content unavailable; trying the last saved browser copy.',e)}
+    const cached=readSiteContentCache();
+    if(cached){
+      window.arkData=merge(cached);
+      window.arkStorageSource='browser-cache';
+      return window.arkData;
+    }
+    window.arkData=merge(window.arkData||{});
+    window.arkStorageSource='built-in-defaults';
+    return window.arkData;
+  };
+  window.arkSave=async function(patch){
+    const token=serverAdminToken();
+    if(!token)throw new Error('Sign in with Server Admin before saving website content.');
+    const current=await ghReadContent();
+    if(!current||!current.document||!current.sha)throw new Error('Could not read the current GitHub content file. Nothing was saved.');
+    const next={...current.document,...patch};
+    const result=await gatewayRequest('/api/admin/public-content',token,{method:'PUT',body:JSON.stringify({document:next,expectedSha:current.sha})});
+    if(!result||!result.commit)throw new Error('GitHub did not confirm the save. Please reload and verify before trying again.');
+    writeSiteContentCache(next);
+    window.arkData=merge(next);
+    window.arkStorageSource='github-api';
+    return window.arkData;
+  };
     window.escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   window.escapeAttr=s=>escapeHtml(s).replace(/`/g,'&#96;');
   window.formatMoney=n=>'₹'+Number(n||0).toLocaleString('en-IN',{useGrouping:false,maximumFractionDigits:2});
@@ -503,8 +570,12 @@
     window.dispatchEvent(new CustomEvent('arkSiteDataUpdated',{detail:window.arkData}));
   };
   window.initSite=async function(){
-    // Paint the built-in site data immediately; replace it when the published copy arrives.
-    try{applyArkSiteData()}catch(e){console.warn('Initial site render used built-in defaults:',e)}
+    // Paint the last successful public website copy before waiting for GitHub.
+    try{
+      const cachedSiteContent=readSiteContentCache();
+      if(cachedSiteContent)window.arkData=merge(cachedSiteContent);
+    }catch(e){console.warn('Cached website content could not be read:',e)}
+    try{applyArkSiteData()}catch(e){console.warn('Initial site render skipped:',e)}
     await arkLoad();
     applyArkSiteData();
     return window.arkData;

@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Ark Spa & Salon</title><link rel="stylesheet" href="style.css?v=mobile-footer-layout-20261207-2"><link rel="preload" as="image" href="assets/ark-logo-reference.png"><link rel="preload" as="image" href="assets/file_00000000ea10820ebfc1debc0d55e022.png?v=hero-exact-20260924-3"><style id="ark-offers-final-visible">
 /* PUBLIC HOME OFFERS — compact, equal premium cards */
-body:not(.admin-body) .offers-strip.hidden{visibility:hidden !important;display:block !important;}
+
 body:not(.admin-body) .home-offer-modal-icon{
   width:58px !important;
   height:58px !important;
@@ -141,6 +141,23 @@ body:not(.admin-body) .offers-strip .offer-mini .offer-btn{
     min-height:190px !important;
   }
 }
+
+/* Offers inherit the website's normal surface color; preserve the existing card geometry. */
+body:not(.admin-body) .offers-strip{
+  background:var(--cream) !important;
+  color:#17201c !important;
+  border-color:var(--line) !important;
+}
+body:not(.admin-body) .offers-strip h2{color:var(--green) !important;}
+body:not(.admin-body) .offers-strip p{color:var(--muted) !important;}
+body:not(.admin-body) .offers-strip .offer-mini{
+  background:var(--cream) !important;
+  border-color:var(--line) !important;
+  box-shadow:var(--shadow) !important;
+}
+body:not(.admin-body) .offers-strip .offer-mini .offer-copy b,
+body:not(.admin-body) .offers-strip .offer-mini .offer-copy strong{color:var(--green) !important;}
+body:not(.admin-body) .offers-strip .offer-mini .offer-copy small{color:var(--muted) !important;}
 </style>
 <style id="ark-offer-gift-icon">
 body:not(.admin-body) .offers-strip .offer-icon svg{width:27px !important;height:27px !important;display:block !important;color:#f3c95b !important}
