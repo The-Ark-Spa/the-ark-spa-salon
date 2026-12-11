@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Book Appointment — The Ark Spa & Salon</title><link rel="stylesheet" href="style.css?v=mobile-footer-layout-20261207-2"><link rel="preload" as="image" href="assets/ark-logo-reference.png"><script src="app.js"></script><style>
 *{-webkit-tap-highlight-color:transparent!important}html,body{ -webkit-tap-highlight-color:transparent!important }button,[role="button"],a,select,input{ -webkit-tap-highlight-color:transparent!important; -webkit-touch-callout:none }
 .offer-picker{position:relative}.offer-select-btn{width:100%;display:flex;align-items:center;justify-content:space-between;padding:13px 14px;border:1px solid rgba(180,145,65,.35);border-radius:10px;background:#fff;color:#555;font:inherit;text-align:left;cursor:pointer}.offer-menu{display:none;position:absolute;z-index:50;left:0;right:0;top:calc(100% + 5px);padding:6px;background:#fff;border:1px solid rgba(180,145,65,.3);border-radius:10px;box-shadow:0 10px 25px rgba(0,0,0,.12)}.offer-menu.open{display:block}.offer-choice{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 10px;border:0;border-radius:7px;background:transparent;color:#333;font:inherit;text-align:left;cursor:pointer}.offer-choice:hover{background:rgba(180,145,65,.09)}.offer-radio{font-size:20px;line-height:1}.offer-default{color:#666}.no-offer-field .offer-select-btn{color:#777;cursor:not-allowed}.no-offer-field .offer-select-btn span:first-child{font-size:12px}
-.form .field-locked{opacity:.55;pointer-events:none}.rate-hidden{display:none!important}.booking-box{max-width:620px;overflow:visible;max-height:none}.booking-box .form{gap:12px}.booking-box .form input,.booking-box .form select{padding:11px 12px;border-radius:10px}.booking-box #phone{width:205px;max-width:100%;box-sizing:border-box}.booking-box .offer-select-btn{padding:0 12px;height:42px;min-height:42px;border-radius:10px}.booking-box .two{gap:12px}.compact-person-row select{width:100%!important;max-width:none!important}.booking-box .guest-card{padding:13px!important;border-radius:14px!important}.therapy-picker{position:relative;-webkit-tap-highlight-color:transparent}.therapy-picker *{-webkit-tap-highlight-color:transparent;-webkit-appearance:none;appearance:none}.therapy-picker .therapy-click,.therapy-picker .therapy-click:focus,.therapy-picker .therapy-click:focus-visible,.therapy-picker .therapy-click:active,.therapy-picker .therapy-click:hover{-webkit-tap-highlight-color:transparent!important;-webkit-focus-ring-color:transparent!important;outline:0!important;outline-color:transparent!important;box-shadow:none!important;background-image:none!important;user-select:none!important;-webkit-user-select:none!important;touch-action:manipulation}.therapy-select-btn{width:100%;display:flex;align-items:center;justify-content:space-between;padding:11px 12px;border:1px solid rgba(180,145,65,.35);border-radius:10px;background:#fff;color:#555;font:inherit;text-align:left;cursor:pointer}.therapy-menu:has(.therapy-services.open) .therapy-group{display:none}.therapy-menu:has(.therapy-services.open) .therapy-group:has(.therapy-services.open){display:block}.therapy-menu.category-active .therapy-group.category-hidden{display:none}.therapy-menu.category-active .therapy-group:not(.category-hidden){display:block}.therapy-menu{display:none;position:absolute;z-index:100;left:0;right:auto;top:calc(100% + 5px);width:max-content;min-width:100%;max-width:calc(100vw - 40px);padding:6px;background:#fff;border:1px solid rgba(180,145,65,.3);border-radius:10px;box-shadow:0 10px 25px rgba(0,0,0,.12);max-height:none;overflow:visible}.therapy-menu.open{display:block}.therapy-category{width:100%;display:flex;align-items:center;justify-content:space-between;padding:11px 10px;border:0;border-radius:7px;background:transparent;color:#333;font:inherit;text-align:left;cursor:pointer}.therapy-category:hover,.therapy-service:hover{background:rgba(180,145,65,.09)}.therapy-category .arrow{position:static;top:auto;left:auto;right:auto;transform:none;width:auto;height:auto;border:0;border-radius:0;background:transparent;color:inherit;padding:0;margin:0;font-size:22px;font-weight:700;line-height:1;transition:transform .15s;box-shadow:none;display:inline-block;min-width:18px;text-align:center}.therapy-category.expanded .arrow{transform:rotate(90deg)}.therapy-services{display:none;padding:0 0 4px 12px}.therapy-services.open{display:block}.therapy-service{width:100%;display:block;padding:9px 10px;border:0;border-radius:7px;background:transparent;color:#444;font:inherit;text-align:left;cursor:pointer}.therapy-service.selected{background:rgba(180,145,65,.12);font-weight:600;color:var(--green);outline:none}.therapy-click:focus,.therapy-click:focus-visible{outline:none;box-shadow:none}.therapy-picker .therapy-click{display:block;-webkit-tap-highlight-color:transparent!important;-webkit-focus-ring-color:transparent!important;outline:0!important;box-shadow:none!important}.therapy-picker.field-locked{opacity:.55;pointer-events:none}</style></head><body><header><a class="brand" href="index.html"><img class="brand-logo" data-brand-logo alt="The Ark Spa & Salon"><span><b>The Ark Spa & Salon</b><small>SPA & SALON</small></span></a><nav class="desktop-nav"><a href="index.html">Home</a><a href="services.html">Services</a><a href="offers.html">Offers</a><a href="gallery.html">Gallery</a><a href="#" onclick="openBookingChooser();return false">Book Appointment</a></nav><button class="menu-btn" onclick="toggleMobileNav()">☰</button></header><div id="mobileDrawer" class="mobile-nav-drawer"><a href="index.html">Home</a><a href="services.html">Services</a><a href="offers.html">Offers</a><a href="gallery.html">Gallery</a><a href="#" onclick="openBookingChooser();return false">Book Appointment</a></div><section class="page-hero"><h1>Book Your Appointment</h1><p id="intro">Choose a therapy, an active offer if applicable, and your preferred date and time.</p></section><section class="section"><div class="modal-box booking-box"><form class="form" id="bookingForm"><input name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;opacity:0"><div class="two compact-person-row"><div><label>Full Name *</label><input name="name" required></div><div><label>Mobile Number * (+91)</label><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" minlength="10" maxlength="13" required disabled placeholder="10-digit mobile number"></div></div><div class="two compact-person-row"><div><label>Number of People *</label><select id="guestCount" name="guestCount" required disabled><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div><div id="offerFieldWrap" class="field-locked"></div></div><div id="guestSelections"></div><div id="totalRate" class="admin-note" style="margin-top:14px;font-size:16px;display:none"></div><div class="two"><div><label>Preferred Date *</label><input id="date" type="date" name="date" required disabled></div><div><label>Preferred Time *</label><input id="time" type="time" name="time" required disabled></div></div><button id="submitAppointment" class="btn primary" type="submit">Submit Appointment</button><div id="msg" class="status"></div></form><div id="waDirect" style="margin-top:15px;text-align:center"></div></div></section><footer><div class="footer-main"><div><h3>The Ark Spa & Salon</h3><p data-address></p><div style="margin-top:15px"><b style="color:var(--gold2);font-size:12px;letter-spacing:1px">FOLLOW US</b><div class="socials" style="margin-top:8px"><div data-socials></div></div></div></div><div><h3>Explore</h3><a href="index.html">Home</a><a href="services.html">Services</a><a href="offers.html">Offers</a><a href="gallery.html">Gallery</a></div><div><h3>Information</h3><a href="contact.html">Contact</a><a href="admin.html">Admin Login</a></div></div><div class="footer-bottom"><span>© 2026 The Ark Spa & Salon. All Rights Reserved.</span></div></footer><script>
+.form .field-locked{opacity:.55;pointer-events:none}.rate-hidden{display:none!important}.booking-box{max-width:620px;overflow:visible;max-height:none}.booking-box .form{gap:12px}.booking-box .form input,.booking-box .form select{padding:11px 12px;border-radius:10px}.booking-box #phone{width:205px;max-width:100%;box-sizing:border-box}.booking-box .offer-select-btn{padding:0 12px;height:42px;min-height:42px;border-radius:10px}.booking-box .two{gap:12px}.compact-person-row select{width:100%!important;max-width:none!important}.booking-box .guest-card{padding:13px!important;border-radius:14px!important}.therapy-picker{position:relative;-webkit-tap-highlight-color:transparent}.therapy-picker *{-webkit-tap-highlight-color:transparent;-webkit-appearance:none;appearance:none}.therapy-picker .therapy-click,.therapy-picker .therapy-click:focus,.therapy-picker .therapy-click:focus-visible,.therapy-picker .therapy-click:active,.therapy-picker .therapy-click:hover{-webkit-tap-highlight-color:transparent!important;-webkit-focus-ring-color:transparent!important;outline:0!important;outline-color:transparent!important;box-shadow:none!important;background-image:none!important;user-select:none!important;-webkit-user-select:none!important;touch-action:manipulation}.therapy-select-btn{width:100%;display:flex;align-items:center;justify-content:space-between;padding:11px 12px;border:1px solid rgba(180,145,65,.35);border-radius:10px;background:#fff;color:#555;font:inherit;text-align:left;cursor:pointer}.therapy-menu:has(.therapy-services.open) .therapy-group{display:none}.therapy-menu:has(.therapy-services.open) .therapy-group:has(.therapy-services.open){display:block}.therapy-menu.category-active .therapy-group.category-hidden{display:none}.therapy-menu.category-active .therapy-group:not(.category-hidden){display:block}.therapy-menu{display:none;position:absolute;z-index:100;left:0;right:auto;top:calc(100% + 5px);width:max-content;min-width:100%;max-width:calc(100vw - 40px);padding:6px;background:#fff;border:1px solid rgba(180,145,65,.3);border-radius:10px;box-shadow:0 10px 25px rgba(0,0,0,.12);max-height:none;overflow:visible}.therapy-menu.open{display:block}.therapy-category{width:100%;display:flex;align-items:center;justify-content:space-between;padding:11px 10px;border:0;border-radius:7px;background:transparent;color:#333;font:inherit;text-align:left;cursor:pointer}.therapy-category:hover,.therapy-service:hover{background:rgba(180,145,65,.09)}.therapy-category .arrow{position:static;top:auto;left:auto;right:auto;transform:none;width:auto;height:auto;border:0;border-radius:0;background:transparent;color:inherit;padding:0;margin:0;font-size:22px;font-weight:700;line-height:1;transition:transform .15s;box-shadow:none;display:inline-block;min-width:18px;text-align:center}.therapy-category.expanded .arrow{transform:rotate(90deg)}.therapy-services{display:none;padding:0 0 4px 12px}.therapy-services.open{display:block}.therapy-service{width:100%;display:block;padding:9px 10px;border:0;border-radius:7px;background:transparent;color:#444;font:inherit;text-align:left;cursor:pointer}.therapy-service.selected{background:rgba(180,145,65,.12);font-weight:600;color:var(--green);outline:none}.therapy-click:focus,.therapy-click:focus-visible{outline:none;box-shadow:none}.therapy-picker .therapy-click{display:block;-webkit-tap-highlight-color:transparent!important;-webkit-focus-ring-color:transparent!important;outline:0!important;box-shadow:none!important}.therapy-picker.field-locked{opacity:.55;pointer-events:none}</style></head><body><header><a class="brand" href="index.html"><img class="brand-logo" data-brand-logo alt="The Ark Spa & Salon"><span><b>The Ark Spa & Salon</b><small>SPA & SALON</small></span></a><nav class="desktop-nav"><a href="index.html">Home</a><a href="services.html">Services</a><a href="offers.html">Offers</a><a href="gallery.html">Gallery</a><a href="#" onclick="openBookingChooser();return false">Book Appointment</a></nav><button class="menu-btn" onclick="toggleMobileNav()">☰</button></header><div id="mobileDrawer" class="mobile-nav-drawer"><a href="index.html">Home</a><a href="services.html">Services</a><a href="offers.html">Offers</a><a href="gallery.html">Gallery</a><a href="#" onclick="openBookingChooser();return false">Book Appointment</a></div><section class="page-hero"><h1>Book Your Appointment</h1><p id="intro">Choose a therapy, an active offer if applicable, and your preferred date and time.</p></section><section class="section"><div class="modal-box booking-box"><form class="form" id="bookingForm"><input name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;opacity:0"><div class="two compact-person-row"><div><label>Full Name *</label><input name="name" required></div><div><label>Mobile Number * (+91)</label><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" minlength="10" maxlength="13" required disabled placeholder="10-digit mobile number"></div></div><div class="two compact-person-row"><div><label>Number of People *</label><select id="guestCount" name="guestCount" required disabled><option value="" selected disabled>Select</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div><div id="offerFieldWrap" class="field-locked"></div></div><div id="guestSelections"></div><div id="totalRate" class="admin-note" style="margin-top:14px;font-size:16px;display:none"></div><div class="two"><div><label>Preferred Date *</label><input id="date" type="date" name="date" required disabled></div><div><label>Preferred Time *</label><input id="time" type="time" name="time" required disabled></div></div><button id="submitAppointment" class="btn primary" type="submit">Submit Appointment</button><div id="msg" class="status"></div></form><div id="waDirect" style="margin-top:15px;text-align:center"></div></div></section><footer><div class="footer-main"><div><h3>The Ark Spa & Salon</h3><p data-address></p><div style="margin-top:15px"><b style="color:var(--gold2);font-size:12px;letter-spacing:1px">FOLLOW US</b><div class="socials" style="margin-top:8px"><div data-socials></div></div></div></div><div><h3>Explore</h3><a href="index.html">Home</a><a href="services.html">Services</a><a href="offers.html">Offers</a><a href="gallery.html">Gallery</a></div><div><h3>Information</h3><a href="contact.html">Contact</a><a href="admin.html">Admin Login</a></div></div><div class="footer-bottom"><span>© 2026 The Ark Spa & Salon. All Rights Reserved.</span></div></footer><script>
 const qs=new URLSearchParams(location.search);
 let selectedOfferName=qs.get('offer')||'', selectedServiceName=qs.get('service')||'';
 if(selectedOfferName||selectedServiceName){history.replaceState({},document.title,location.pathname+location.hash);}
@@ -125,7 +125,16 @@ function durationOptions(service,offer){const s=itemByName(service);if(!s)return
 function rateForDuration(item,duration){if(!item)return null;const rates=parseRateParts(item.rate||''),durations=String(item.duration||'').split('/').map(x=>x.trim()).filter(Boolean);if(!rates.length)return null;let i=durations.indexOf(String(duration||'').trim());if(i<0)i=0;const r=rates[Math.min(i,rates.length-1)];return r?.value??null}
 function discountedPrice(item,duration,pct){const r=rateForDuration(item,duration);if(r===null)return null;const d=Math.max(0,Math.min(100,Number(pct)||0));return Math.round(r*(100-d))/100}
 function renderGuestSelections(){
-  const n=Math.max(1,Math.min(4,Number(guestCountEl.value)||1));
+  const selectedCount=Number(guestCountEl.value);
+  if(!Number.isInteger(selectedCount)||selectedCount<1||selectedCount>4){
+    const globalOfferWrap=document.getElementById('offerFieldWrap');
+    if(globalOfferWrap){globalOfferWrap.className='field-locked';globalOfferWrap.innerHTML='';}
+    guestSelections.innerHTML='';
+    const totalEl=document.getElementById('totalRate');
+    if(totalEl){totalEl.innerHTML='';totalEl.style.display='none';}
+    return;
+  }
+  const n=selectedCount;
   if(n===1){
     const offerWrap=document.getElementById('offerFieldWrap'); if(offerWrap){offerWrap.className='';offerWrap.innerHTML=offerFieldHtml(selectedOfferName,selectedServiceName,'offer','offerField');} guestSelections.innerHTML='<div class="two compact-service-row"><div><label>Therapy *</label><select id="service" required style="display:none">'+serviceOptions(selectedServiceName,selectedOfferName)+'</select>'+therapyPickerHtml(selectedServiceName,selectedOfferName,'therapyPickerSingle')+'</div><div><label>Duration *</label><select id="duration" required>'+durationOptions(selectedServiceName,selectedOfferName)+'</select></div></div><div id="singleRate" class="admin-note rate-hidden" style="margin-top:8px"></div>';
     bindSingleEvents();
@@ -299,6 +308,7 @@ function updateSubmitState(){
   const nameReady=!!String(nameEl?.value||'').trim();
   const phoneReady=validPhone();
   const contactReady=nameReady&&phoneReady;
+  const guestCountReady=/^[1-4]$/.test(String(guestCountEl.value||''));
   const n=Math.max(1,Math.min(4,Number(guestCountEl.value)||1));
   setFieldLocked(nameEl?.parentElement,nameEl,false);
   setFieldLocked(phoneEl?.parentElement,phoneEl,!nameReady);
@@ -314,13 +324,13 @@ function updateSubmitState(){
     const forcedOffer=!!getActiveOffer(routeLockedOfferName);
     const offerSelected=!!(offer?.value||forcedOffer);
     const offerStepReady=!offerRequired||offerSelected;
-    setOfferControlsLocked(offerWrap,offer,!contactReady||forcedOffer);
-    setFieldLocked(service?.parentElement,service,!contactReady||!offerStepReady);
-    setFieldLocked(duration?.parentElement,duration,!contactReady||!offerStepReady||!service?.value);
-    ready=contactReady&&!!guestCountEl.value&&offerStepReady&&!!service?.value&&!!duration?.value;
+    setOfferControlsLocked(offerWrap,offer,!contactReady||!guestCountReady||forcedOffer);
+    setFieldLocked(service?.parentElement,service,!contactReady||!guestCountReady||!offerStepReady);
+    setFieldLocked(duration?.parentElement,duration,!contactReady||!guestCountReady||!offerStepReady||!service?.value);
+    ready=contactReady&&guestCountReady&&offerStepReady&&!!service?.value&&!!duration?.value;
   }else{
     const cards=[...guestSelections.querySelectorAll('.guest-card')];
-    let previousComplete=contactReady&&!!guestCountEl.value;
+    let previousComplete=contactReady&&guestCountReady;
     cards.forEach((card,index)=>{
       const service=card.querySelector('.guest-service');
       const duration=card.querySelector('.guest-duration');
@@ -338,7 +348,7 @@ function updateSubmitState(){
       setOfferControlsLocked(offerWrap,offer,!previousComplete||!service?.value||!duration?.value||forcedOffer);
       previousComplete=previousComplete&&!!service?.value&&!!duration?.value&&offerReady;
     });
-    ready=contactReady&&!!guestCountEl.value&&cards.length===n&&cards.every(card=>{
+    ready=contactReady&&guestCountReady&&cards.length===n&&cards.every(card=>{
       const service=card.querySelector('.guest-service');
       const duration=card.querySelector('.guest-duration');
       const offer=card.querySelector('.guest-offer');
@@ -365,156 +375,7 @@ document.getElementById('bookingForm').addEventListener('submit',async e=>{
   if(mode==='none'){msgEl.textContent='Booking is currently unavailable.';return}
   if(!String(nameEl?.value||'').trim()){msgEl.textContent='Please enter your name first.';nameEl?.focus();return}
   if(!validPhone()){msgEl.textContent='Please enter a valid mobile number first.';phoneEl.focus();return}
-  const n=Math.max(1,Math.min(4,Number(guestCountEl.value)||1));
-  let people=[];
-  if(n===1){
-    const service=document.getElementById('service')?.value||'';
-    const offer=document.getElementById('offer')?.value||'';
-    const duration=document.getElementById('duration')?.value||'';
-    if(!service||!duration){msgEl.textContent='Please select therapy and duration.';return}
-    if(availableOffers(service).length&&!offer){msgEl.textContent='Please select an available offer.';return}
-    const s=itemByName(service), o=getActiveOffer(offer), regular=rateForDuration(s,duration);
-    let final=regular,offerRate='',offerPercent='';
-    if(o?.type==='special'){final=Number(o.rate)||0;offerRate=o.rate}
-    else if(o?.type==='percentage'){final=discountedPrice(s,duration,o.percent);offerPercent=o.percent}
-    people=[{person:1,service,offer,duration,regularRate:regular===null?'':formatMoney(regular),finalPrice:final===null?'':formatMoney(final),offerType:o?.type||'',offerRate,offerPercent}];
-  }else{
-    const cards=[...guestSelections.querySelectorAll('.guest-card')];
-    if(cards.length!==n||cards.some(c=>!c.querySelector('.guest-service').value||!c.querySelector('.guest-duration').value||(availableOffers(c.querySelector('.guest-service').value).length&&!c.querySelector('.guest-offer')?.value&&!(c.dataset.guest==='1'&&getActiveOffer(routeLockedOfferName))))){
-      msgEl.textContent='Please select therapy and duration for every person.';return
-    }
-    people=cards.map((card,i)=>{
-      const service=card.querySelector('.guest-service').value;
-      const offer=card.querySelector('.guest-offer').value;
-      const duration=card.querySelector('.guest-duration').value;
-      const s=itemByName(service), o=getActiveOffer(offer), regular=rateForDuration(s,duration);
-      let final=regular,offerRate='',offerPercent='';
-      if(o?.type==='special'){final=Number(o.rate)||0;offerRate=o.rate}
-      else if(o?.type==='percentage'){final=discountedPrice(s,duration,o.percent);offerPercent=o.percent}
-      return {person:i+1,service,offer,duration,regularRate:regular===null?'':formatMoney(regular),finalPrice:final===null?'':formatMoney(final),offerType:o?.type||'',offerRate,offerPercent};
-    });
-  }
-  const total=people.reduce((sum,p)=>sum+(parseFloat(String(p.finalPrice).replace(/[^0-9.]/g,''))||0),0);
-  const d=Object.fromEntries(new FormData(e.target).entries());
-  const data={
-    submissionId:(window.crypto&&crypto.randomUUID?crypto.randomUUID():'ark-'+Date.now()+'-'+Math.random().toString(36).slice(2)),
-    website:d.website||'',name:d.name||'',phone:d.phone||'',guestCount:people.length,people,
-    service:people.map(p=>'Person '+p.person+': '+p.service+' ('+p.duration+')').join(' | '),
-    offer:people.map(p=>p.offer||'Regular').join(' | '),
-    selectedDuration:people.map(p=>p.duration).join(' | '),
-    regularRate:people.map(p=>p.regularRate).join(' | '),
-    finalPrice:formatMoney(total),totalAmount:total,status:'Pending',date:d.date,time:d.time,createdAt:new Date().toISOString()
-  };
-  submitEl.disabled=true;const oldLabel=submitEl.textContent;submitEl.textContent='Submitting…';msgEl.textContent='Sending your appointment securely…';
-  try{
-    const response=await fetch('https://the-ark-github-gateway.the-ark-spa-gateway.workers.dev/api/appointments',{method:'POST',headers:{'Content-Type':'application/json','X-Request-Id':data.submissionId},body:JSON.stringify(data)});
-    let result={};try{result=await response.json()}catch(error){}
-    if(!response.ok||!result.success)throw new Error(result.error||'Your appointment could not be saved. Please try again.');
-    msgEl.textContent='Appointment submitted successfully. Reference: '+String(result.appointmentId||data.submissionId);
-    e.target.reset();selectedOfferName='';selectedServiceName='';routeLockedOfferName='';renderGuestSelections();updateSubmitState();
-  }catch(error){msgEl.textContent=error&&error.message?error.message:'Booking could not be submitted. Please try again.';}
-  finally{submitEl.textContent=oldLabel;updateSubmitState();}
-});
-async function init(){await initSite();const routedOffer=getActiveOffer(routeLockedOfferName);if(routedOffer){routeLockedOfferName=routedOffer.title;selectedOfferName=routedOffer.title;}else if(routeLockedOfferName){routeLockedOfferName='';selectedOfferName='';}const whatsappEnabled=arkData.whatsappBookingEnabled!==false;const websiteEnabled=arkData.websiteAppointmentsEnabled===true;const appEnabled=arkData.appBookingEnabled===true;const formEnabled=websiteEnabled||appEnabled;const bookingForm=document.getElementById('bookingForm');bookingForm.classList.toggle('hidden',!formEnabled);waDirect.innerHTML='';if(formEnabled){intro.textContent='Choose your therapy, preferred date and time, and enter your contact details.';}else if(whatsappEnabled){intro.textContent='WhatsApp Booking is active.';}else{intro.textContent='Online booking is currently unavailable.';msgEl.textContent='Please call The Ark Spa & Salon for assistance.';}renderGuestSelections();updateSubmitState()}init();
-</script></body></html>  guestSelections.querySelectorAll('.guest-offer').forEach(el=>el.addEventListener('change',()=>handleGuestOfferChange(el)));
-  guestSelections.querySelectorAll('.guest-duration').forEach(el=>el.addEventListener('change',()=>{
-    refreshAllGuestRates();
-    updateSubmitState();
-  }));
-}
-function refreshAllGuestRates(){
-  let total=0;
-  guestSelections.querySelectorAll('.guest-card').forEach(card=>{
-    const svc=card.querySelector('.guest-service').value,off=card.querySelector('.guest-offer').value,dur=card.querySelector('.guest-duration').value,s=itemByName(svc),o=getActiveOffer(off),regular=rateForDuration(s,dur);
-    let final=regular,txt=regular===null?'Rate not supplied':formatMoney(regular);
-    if(o?.type==='special'){final=Number(o.rate)||0;txt='Special: '+formatMoney(final)}
-    else if(o?.type==='percentage'){final=discountedPrice(s,dur,o.percent);txt=(regular===null||final===null)?'Rate not supplied':formatMoney(final)+' ('+o.percent+'% OFF)'}
-    if(typeof final==='number'&&isFinite(final))total+=final;
-    const complete=validPhone()&&!!svc&&!!dur&&!!dateEl.value&&!!timeEl.value; const rateEl=card.querySelector('.guest-rate'); if(complete){rateEl.innerHTML='Final Rate: <b>'+escapeHtml(txt)+'</b>'+(o?'<br>Offer: <b>'+escapeHtml(o.type==='percentage'?'Discount '+o.percent+'% OFF':o.type==='special'?'Special Offer '+formatMoney(o.rate):(o.title||'Offer'))+'</b>':'');rateEl.classList.remove('rate-hidden')}else{rateEl.innerHTML='';rateEl.classList.add('rate-hidden')};
-  });
-  const totalEl=document.getElementById('totalRate');
-  const cards=[...guestSelections.querySelectorAll('.guest-card')]; const allComplete=validPhone()&&!!dateEl.value&&!!timeEl.value&&cards.length===Math.max(1,Math.min(4,Number(guestCountEl.value)||1))&&cards.every(c=>c.querySelector('.guest-service')?.value&&c.querySelector('.guest-duration')?.value); if(totalEl){if(allComplete){totalEl.innerHTML='<b>Total: '+formatMoney(total)+'</b>';totalEl.style.display='block'}else{totalEl.innerHTML='';totalEl.style.display='none'}}
-  return total
-}
-function setFieldLocked(wrapper,control,locked){
-  if(wrapper)wrapper.classList.toggle('field-locked',!!locked);
-  if(control&&'disabled' in control)control.disabled=!!locked;
-}
-function setOfferControlsLocked(wrapper,select,locked){
-  setFieldLocked(wrapper,select,locked);
-  const noOffer=!!wrapper?.classList.contains('no-offer-field');
-  wrapper?.querySelectorAll('.offer-select-btn,.offer-choice').forEach(button=>{button.disabled=!!locked||noOffer});
-}
-function updateSubmitState(){
-  const nameReady=!!String(nameEl?.value||'').trim();
-  const phoneReady=validPhone();
-  const contactReady=nameReady&&phoneReady;
-  const n=Math.max(1,Math.min(4,Number(guestCountEl.value)||1));
-  setFieldLocked(nameEl?.parentElement,nameEl,false);
-  setFieldLocked(phoneEl?.parentElement,phoneEl,!nameReady);
-  setFieldLocked(guestCountEl?.parentElement,guestCountEl,!contactReady);
-  let ready=false;
-  if(n===1){
-    const offer=document.getElementById('offer');
-    const offerWrap=document.getElementById('offerFieldWrap');
-    const service=document.getElementById('service');
-    const duration=document.getElementById('duration');
-    const activeOffers=availableOffers(service?.value||'');
-    const offerRequired=activeOffers.length>0;
-    const forcedOffer=!!getActiveOffer(routeLockedOfferName);
-    const offerSelected=!!(offer?.value||forcedOffer);
-    const offerStepReady=!offerRequired||offerSelected;
-    setOfferControlsLocked(offerWrap,offer,!contactReady||forcedOffer);
-    setFieldLocked(service?.parentElement,service,!contactReady||!offerStepReady);
-    setFieldLocked(duration?.parentElement,duration,!contactReady||!offerStepReady||!service?.value);
-    ready=contactReady&&!!guestCountEl.value&&offerStepReady&&!!service?.value&&!!duration?.value;
-  }else{
-    const cards=[...guestSelections.querySelectorAll('.guest-card')];
-    let previousComplete=contactReady&&!!guestCountEl.value;
-    cards.forEach((card,index)=>{
-      const service=card.querySelector('.guest-service');
-      const duration=card.querySelector('.guest-duration');
-      const offer=card.querySelector('.guest-offer');
-      const serviceWrap=service?.parentElement;
-      const durationWrap=duration?.parentElement;
-      const offerWrap=card.querySelector('.guest-offer-wrap');
-      const activeOffers=availableOffers(service?.value||'');
-      const offerRequired=activeOffers.length>0;
-      const forcedOffer=index===0&&!!getActiveOffer(routeLockedOfferName);
-      const offerSelected=!!(offer?.value||forcedOffer);
-      const offerReady=!offerRequired||offerSelected;
-      setFieldLocked(serviceWrap,service,!previousComplete);
-      setFieldLocked(durationWrap,duration,!previousComplete||!service?.value);
-      setOfferControlsLocked(offerWrap,offer,!previousComplete||!service?.value||!duration?.value||forcedOffer);
-      previousComplete=previousComplete&&!!service?.value&&!!duration?.value&&offerReady;
-    });
-    ready=contactReady&&!!guestCountEl.value&&cards.length===n&&cards.every(card=>{
-      const service=card.querySelector('.guest-service');
-      const duration=card.querySelector('.guest-duration');
-      const offer=card.querySelector('.guest-offer');
-      const activeOffers=availableOffers(service?.value||'');
-      const forcedOffer=card.dataset.guest==='1'&&!!getActiveOffer(routeLockedOfferName);
-      return !!service?.value&&!!duration?.value&&(!activeOffers.length||!!offer?.value||forcedOffer);
-    });
-  }
-  setFieldLocked(dateEl?.parentElement,dateEl,!ready);
-  setFieldLocked(timeEl?.parentElement,timeEl,!ready||!dateEl.value);
-  const complete=ready&&!!dateEl.value&&!!timeEl.value;
-  submitEl.disabled=!complete;
-  refreshSingleRate();
-  if(n>1)refreshAllGuestRates();
-}
-
-guestCountEl.addEventListener('change',()=>{renderGuestSelections();updateSubmitState()});
-nameEl?.addEventListener('input',()=>updateSubmitState());
-phoneEl.addEventListener('input',()=>{phoneEl.value=phoneEl.value.replace(/[^0-9+]/g,'').replace(/(?!^)\+/g,'').slice(0,13);updateSubmitState();});
-[dateEl,timeEl].forEach(el=>el.addEventListener('change',()=>{updateSubmitState();}));
-document.getElementById('bookingForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const mode=arkData.bookingMode||'both';
-  if(mode==='none'){msgEl.textContent='Booking is currently unavailable.';return}
-  if(!String(nameEl?.value||'').trim()){msgEl.textContent='Please enter your name first.';nameEl?.focus();return}
-  if(!validPhone()){msgEl.textContent='Please enter a valid mobile number first.';phoneEl.focus();return}
+  if(!/^[1-4]$/.test(String(guestCountEl.value||''))){msgEl.textContent='Please select the number of people first.';guestCountEl.focus();return}
   const n=Math.max(1,Math.min(4,Number(guestCountEl.value)||1));
   let people=[];
   if(n===1){
