@@ -301,12 +301,17 @@ function renderHomeOffers(){
   const name=o=>o.title||(o.type==='percentage'?'Discount':'Special Offer');
   const sub=o=>o.type==='percentage'?'Selected menu rates':(o.description||'');
   const card=(o,idx,design)=>{
-    const image=design===0?(idx%2===0?'assets/campaign-body-massage.svg':'assets/campaign-head-massage.svg'):design===1?(idx%2===0?'assets/campaign-head-massage.svg':'assets/campaign-body-massage.svg'):'';
-    const visual=design===0?'campaign-photo-overlay':design===1?'campaign-photo-split':'campaign-type-only';
-    return '<article class="offer-mini ark-campaign-card '+visual+'" '+(image?'style="--campaign-photo:url(\''+image+'\')"':'')+'>'+
-      (image?'<div class="campaign-photo" aria-hidden="true"><img src="'+image+'" alt="" loading="eager" decoding="async"></div>':'<div class="campaign-ornament" aria-hidden="true">✦</div>')+
-      '<div class="offer-copy"><b>'+(o.type==='percentage'?'DISCOUNT':'SPECIAL OFFER')+'</b><strong>'+esc(name(o))+'</strong><small>'+esc(detail(o))+(sub(o)?' · '+esc(sub(o)):'')+'</small></div>'+
-      '<div class="offer-actions"><button class="offer-btn" type="button" data-campaign-offer="'+idx+'">View</button></div></article>';
+    const body='assets/campaign-body-massage.svg';
+    const head='assets/campaign-head-massage.svg';
+    const photos=design===0
+      ? '<div class="campaign-duo" aria-hidden="true"><img src="'+body+'" alt="" loading="eager" decoding="async"><img src="'+head+'" alt="" loading="eager" decoding="async"></div>'
+      : design===1
+      ? '<div class="campaign-layered" aria-hidden="true"><img class="campaign-layer-main" src="'+body+'" alt="" loading="eager" decoding="async"><img class="campaign-layer-overlap" src="'+head+'" alt="" loading="eager" decoding="async"></div>'
+      : '<div class="campaign-editorial-mark" aria-hidden="true"><span>THE ARK</span><i>✦</i><span>SPA &amp; SALON</span></div>';
+    const visual=design===0?'campaign-duo-design':design===1?'campaign-layered-design':'campaign-editorial-design';
+    return '<article class="offer-mini ark-campaign-card '+visual+'">'+photos+
+      '<div class="offer-copy"><b>'+(o.type==='percentage'?'EXCLUSIVE DISCOUNT':'SPECIAL OFFER')+'</b><strong>'+esc(name(o))+'</strong><small>'+esc(detail(o))+(sub(o)?' · '+esc(sub(o)):'')+'</small></div>'+
+      '<div class="offer-actions"><button class="offer-btn" type="button" data-campaign-offer="'+idx+'">View Offer</button></div></article>';
   };
   host.classList.add('ark-campaign-viewport');
   host.innerHTML='<div class="ark-campaign-track">'+[0,1,2].map(d=>'<div class="ark-campaign-slide ark-campaign-design-'+(d+1)+'" aria-hidden="'+(d!==0)+'">'+offers.map((o,i)=>card(o,i,d)).join('')+'</div>').join('')+'</div><div class="ark-campaign-dots" role="group" aria-label="Campaign slides">'+[0,1,2].map((d)=>'<button type="button" class="ark-campaign-dot'+(d===0?' is-active':'')+'" data-campaign-slide="'+d+'" aria-label="Show campaign design '+(d+1)+'" aria-pressed="'+(d===0?'true':'false')+'"></button>').join('')+'</div>';
@@ -331,36 +336,34 @@ function renderHomeOffers(){
 }
 document.addEventListener('DOMContentLoaded',async()=>{await initSite();renderMenu();renderHomeGallery();renderHomeOffers();},{once:true});
 </script><style id="ark-campaign-final-styles">
-/* Campaign content stays inside the existing Offers container and preserves the existing card footprint. */
+/* Three campaign compositions; preserve the approved 210px offer-card footprint. */
 body:not(.admin-body) #homeOffers #homeOfferCards.ark-campaign-viewport{display:block!important;position:relative;min-width:0;width:100%;max-width:none;overflow:hidden;align-self:stretch}
 body:not(.admin-body) #homeOffers .ark-campaign-track{display:flex;width:100%;height:100%;transition:transform .82s cubic-bezier(.22,.75,.2,1);will-change:transform}
 body:not(.admin-body) #homeOffers .ark-campaign-slide{flex:0 0 100%;min-width:100%;display:grid;grid-template-columns:repeat(var(--ark-offer-count,2),minmax(0,1fr));gap:16px;align-items:stretch}
 body:not(.admin-body) #homeOffers[data-offer-count="1"] .ark-campaign-slide{grid-template-columns:minmax(260px,1fr)}
 body:not(.admin-body) #homeOffers[data-offer-count="2"] .ark-campaign-slide{grid-template-columns:repeat(2,minmax(0,1fr))}
 body:not(.admin-body) #homeOffers[data-offer-count="3"] .ark-campaign-slide{grid-template-columns:repeat(3,minmax(0,1fr))}
-body:not(.admin-body) #homeOffers .ark-campaign-card{position:relative;isolation:isolate;height:210px;min-height:210px;max-height:210px;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:14px 14px 13px;text-align:center;border:1px solid rgba(231,198,107,.55);border-radius:18px;background:linear-gradient(145deg,#07513d,#063b2e)}
-body:not(.admin-body) #homeOffers .campaign-photo{position:absolute;inset:0;z-index:-2;overflow:hidden}
-body:not(.admin-body) #homeOffers .campaign-photo img{width:100%;height:100%;object-fit:cover;display:block}
-body:not(.admin-body) #homeOffers .campaign-photo-overlay:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(3,39,29,.35),rgba(3,39,29,.94))}
-body:not(.admin-body) #homeOffers .campaign-photo-split{display:grid;grid-template-columns:39% minmax(0,1fr);grid-template-rows:1fr auto;column-gap:9px;align-items:center;text-align:left;padding:12px}
-body:not(.admin-body) #homeOffers .campaign-photo-split .campaign-photo{position:relative;grid-column:1;grid-row:1 / span 2;inset:auto;height:100%;min-height:0;border-radius:12px;overflow:hidden;z-index:0}
-body:not(.admin-body) #homeOffers .campaign-photo-split .offer-copy{grid-column:2;grid-row:1;align-items:flex-start;text-align:left}
-body:not(.admin-body) #homeOffers .campaign-photo-split .offer-actions{grid-column:2;grid-row:2;justify-self:start}
-body:not(.admin-body) #homeOffers .ark-campaign-card .offer-copy{position:relative;z-index:1;width:100%;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px}
-body:not(.admin-body) #homeOffers .ark-campaign-card .offer-copy b{font-size:12px;line-height:1.15;letter-spacing:.7px;color:#fff}
-body:not(.admin-body) #homeOffers .ark-campaign-card .offer-copy strong{font-size:22px;line-height:1.12;color:#f3c95b;overflow-wrap:anywhere}
-body:not(.admin-body) #homeOffers .ark-campaign-card .offer-copy small{display:block;min-height:30px;width:100%;font-size:12px;line-height:1.25;color:rgba(255,255,255,.9);overflow-wrap:anywhere}
-body:not(.admin-body) #homeOffers .campaign-photo-split .offer-copy b{font-size:11px}
-body:not(.admin-body) #homeOffers .campaign-photo-split .offer-copy strong{font-size:19px}
-body:not(.admin-body) #homeOffers .campaign-photo-split .offer-copy small{font-size:11px}
+body:not(.admin-body) #homeOffers .ark-campaign-card{position:relative;isolation:isolate;height:210px;min-height:210px;max-height:210px;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:10px 14px 11px;text-align:center;border:1px solid rgba(231,198,107,.55);border-radius:18px;background:linear-gradient(145deg,#07513d,#063b2e)}
+body:not(.admin-body) #homeOffers .campaign-duo{width:100%;height:78px;display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:0 0 78px;overflow:hidden;border-radius:11px}
+body:not(.admin-body) #homeOffers .campaign-duo img{width:100%;height:100%;min-width:0;object-fit:cover;display:block}
+body:not(.admin-body) #homeOffers .campaign-layered{position:relative;width:100%;height:82px;flex:0 0 82px;display:block}
+body:not(.admin-body) #homeOffers .campaign-layer-main{position:absolute;left:8%;top:0;width:68%;height:76px;object-fit:cover;border-radius:11px;border:1px solid rgba(243,201,91,.65);box-shadow:0 5px 14px rgba(0,0,0,.28)}
+body:not(.admin-body) #homeOffers .campaign-layer-overlap{position:absolute;right:5%;top:19px;width:38%;height:58px;object-fit:cover;border-radius:10px;border:2px solid #f3c95b;box-shadow:0 5px 14px rgba(0,0,0,.32)}
+body:not(.admin-body) #homeOffers .ark-campaign-card .offer-copy{position:relative;z-index:1;width:100%;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px}
+body:not(.admin-body) #homeOffers .ark-campaign-card .offer-copy b{font-size:10px;line-height:1.15;letter-spacing:1.1px;color:#f7e7bd}
+body:not(.admin-body) #homeOffers .ark-campaign-card .offer-copy strong{font:700 19px/1.08 Georgia,serif;color:#f3c95b;overflow-wrap:anywhere}
+body:not(.admin-body) #homeOffers .ark-campaign-card .offer-copy small{display:block;min-height:25px;width:100%;font-size:11px;line-height:1.2;color:rgba(255,255,255,.9);overflow-wrap:anywhere}
 body:not(.admin-body) #homeOffers .ark-campaign-card .offer-actions{position:relative;z-index:2;margin-top:auto}
-body:not(.admin-body) #homeOffers .ark-campaign-card .offer-btn{margin:0;padding:9px 18px;border-radius:20px;background:#f3c95b;color:#063f31;font-size:13px;line-height:1;font-weight:800;border:0;white-space:nowrap}
-body:not(.admin-body) #homeOffers .campaign-type-only{justify-content:center;background:radial-gradient(circle at 50% 0%,rgba(231,198,107,.18),transparent 55%),linear-gradient(145deg,#07513d,#063b2e)}
-body:not(.admin-body) #homeOffers .campaign-ornament{width:42px;height:42px;display:grid;place-items:center;border:1px solid rgba(231,198,107,.8);border-radius:50%;color:#f3c95b;font-size:22px;margin-bottom:7px}
+body:not(.admin-body) #homeOffers .ark-campaign-card .offer-btn{margin:0;padding:8px 18px;border-radius:20px;background:#f3c95b;color:#063f31;font-size:12px;line-height:1;font-weight:800;border:0;white-space:nowrap}
+body:not(.admin-body) #homeOffers .campaign-editorial-design{justify-content:center;background:radial-gradient(ellipse at 50% 0%,rgba(231,198,107,.20),transparent 62%),linear-gradient(145deg,#07513d,#042d23)}
+body:not(.admin-body) #homeOffers .campaign-editorial-mark{display:flex;align-items:center;justify-content:center;gap:9px;margin:0 0 8px;color:#e9d6a8;font:600 10px/1 Georgia,serif;letter-spacing:2px}
+body:not(.admin-body) #homeOffers .campaign-editorial-mark i{font-style:normal;color:#f3c95b;font-size:22px}
+body:not(.admin-body) #homeOffers .campaign-editorial-design .offer-copy strong{font-size:24px;letter-spacing:.2px}
+body:not(.admin-body) #homeOffers .campaign-editorial-design .offer-copy small{font-size:12px}
 body:not(.admin-body) #homeOffers .ark-campaign-dots{position:absolute;right:9px;top:8px;z-index:5;display:flex;gap:7px;align-items:center}
 body:not(.admin-body) #homeOffers .ark-campaign-dot{width:7px;height:7px;padding:0;border:1px solid rgba(255,255,255,.8);border-radius:50%;background:rgba(255,255,255,.35);cursor:pointer}
 body:not(.admin-body) #homeOffers .ark-campaign-dot.is-active{width:19px;border-radius:8px;background:#f3c95b;border-color:#f3c95b}
-@media(max-width:900px){body:not(.admin-body) #homeOffers .ark-campaign-slide{gap:12px}body:not(.admin-body) #homeOffers .ark-campaign-card{padding:12px 10px}}
-@media(max-width:600px){body:not(.admin-body) #homeOffers .ark-campaign-slide{grid-template-columns:1fr!important;gap:16px}body:not(.admin-body) #homeOffers .ark-campaign-card{height:210px;min-height:210px;max-height:210px}}
+@media(max-width:900px){body:not(.admin-body) #homeOffers .ark-campaign-slide{gap:12px}body:not(.admin-body) #homeOffers .ark-campaign-card{padding:9px 10px}}
+@media(max-width:600px){body:not(.admin-body) #homeOffers .ark-campaign-slide{grid-template-columns:1fr!important;gap:12px}body:not(.admin-body) #homeOffers .ark-campaign-card{height:210px;min-height:210px;max-height:210px}}
 @media(prefers-reduced-motion:reduce){body:not(.admin-body) #homeOffers .ark-campaign-track{transition:none!important}}
 </style></body></html>
