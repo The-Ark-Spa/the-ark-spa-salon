@@ -381,23 +381,72 @@
   window.arkGitHubConnect=async function(token){token=String(token||'').trim();if(!token)throw new Error('Paste your existing GitHub token first.');return gatewayRequest('/api/admin/github/connect','',{method:'POST',body:JSON.stringify({token})})};
   window.arkGitHubDisconnect=async function(){const token=serverAdminToken();if(!token)throw new Error('Sign in with Server Admin before disconnecting GitHub.');return gatewayRequest('/api/admin/github/disconnect',token,{method:'POST',body:'{}'})};
   window.arkGitHubStatus=async function(){return gatewayRequest('/api/admin/github/status','')};
-  // Keep only the public Offers data available for an immediate first paint on repeat visits.
-  const SITE_OFFERS_CACHE_KEY='ark_public_site_offers_cache_v1';
-  function readSiteOffersCache(){
+  // Cache the complete public website document so Admin edits are ready on the next refresh.
+  const SITE_CONTENT_CACHE_KEY='ark_public_site_content_cache_v1';
+  const LEGACY_SITE_OFFERS_CACHE_KEY='ark_public_site_offers_cache_v1';
+  function readSiteContentCache(){
     try{
-      const cached=JSON.parse(localStorage.getItem(SITE_OFFERS_CACHE_KEY)||'null');
-      return cached&&cached.version===1&&Array.isArray(cached.offers)?cached.offers:null;
-    }catch(e){return null}
+      const cached=JSON.parse(localStorage.getItem(SITE_CONTENT_CACHE_KEY)||'null');
+      if(cached&&cached.version===1&&cached.document&&typeof cached.document==='object')return cached.document;
+    }catch(e){}
+    // Preserve Offers already cached by the previous Offers-only update.
+    try{
+      const legacy=JSON.parse(localStorage.getItem(LEGACY_SITE_OFFERS_CACHE_KEY)||'null');
+      if(legacy&&legacy.version===1&&Array.isArray(legacy.offers))return {offers:legacy.offers};
+    }catch(e){}
+    return null;
   }
-  function writeSiteOffersCache(offers){
+  function writeSiteContentCache(document){
     try{
-      if(!Array.isArray(offers))return false;
-      localStorage.setItem(SITE_OFFERS_CACHE_KEY,JSON.stringify({version:1,savedAt:new Date().toISOString(),offers}));
+      if(!document||typeof document!=='object')return false;
+      localStorage.setItem(SITE_CONTENT_CACHE_KEY,JSON.stringify({version:1,savedAt:new Date().toISOString(),document}));
       return true;
-    }catch(e){console.warn('Public Offers cache could not be updated:',e);return false}
+    }catch(e){console.warn('Public website content cache could not be updated:',e);return false}
   }
-  window.arkLoad=async function(){const token=serverAdminToken();if(token){try{const file=await ghReadContent();window.arkData=merge(file.document);writeSiteOffersCache(window.arkData.offers);window.arkStorageSource='github-api';return window.arkData}catch(e){console.warn('GitHub live content read failed; trying the published site copy.',e)}}try{const response=await fetchWithTimeout(new URL('data/site-content.json',document.baseURI),{cache:'no-store'},8000);if(response.ok){const published=await response.json();window.arkData=merge(published);writeSiteOffersCache(window.arkData.offers);window.arkStorageSource='github-published';return window.arkData}}catch(e){console.warn('Published GitHub content unavailable; trying the saved Offers copy.',e)}window.arkData=merge(window.arkData||{});const cachedOffers=readSiteOffersCache();if(cachedOffers){window.arkData=merge({...window.arkData,offers:cachedOffers});window.arkStorageSource='browser-offers-cache'}else{window.arkStorageSource='built-in-defaults'}return window.arkData};
-  window.arkSave=async function(patch){const token=serverAdminToken();if(!token)throw new Error('Sign in with Server Admin before saving website content.');const current=await ghReadContent();if(!current||!current.document||!current.sha)throw new Error('Could not read the current GitHub content file. Nothing was saved.');const next={...current.document,...patch};const result=await gatewayRequest('/api/admin/public-content',token,{method:'PUT',body:JSON.stringify({document:next,expectedSha:current.sha})});if(!result||!result.commit)throw new Error('GitHub did not confirm the save. Please reload and verify before trying again.');window.arkData=merge(next);writeSiteOffersCache(window.arkData.offers);window.arkStorageSource='github-api';return window.arkData};
+  window.arkLoad=async function(){
+    const token=serverAdminToken();
+    if(token){
+      try{
+        const file=await ghReadContent();
+        window.arkData=merge(file.document);
+        writeSiteContentCache(file.document);
+        window.arkStorageSource='github-api';
+        return window.arkData;
+      }catch(e){console.warn('GitHub live content read failed; trying the published site copy.',e)}
+    }
+    try{
+      const response=await fetchWithTimeout(new URL('data/site-content.json',document.baseURI),{cache:'no-store'},8000);
+      if(response.ok){
+        const published=await response.json();
+        window.arkData=merge(published);
+        writeSiteContentCache(published);
+        window.arkStorageSource='github-published';
+        return window.arkData;
+      }
+    }catch(e){console.warn('Published GitHub content unavailable; trying the saved website copy.',e)}
+    const cached=readSiteContentCache();
+    if(cached){
+      window.arkData=merge(cached);
+      window.arkStorageSource='browser-site-cache';
+      return window.arkData;
+    }
+    window.arkData=merge(window.arkData||{});
+    window.arkStorageSource='built-in-defaults';
+    return window.arkData;
+  };
+  window.arkSave=async function(patch){
+    const token=serverAdminToken();
+    if(!token)throw new Error('Sign in with Server Admin before saving website content.');
+    const current=await ghReadContent();
+    if(!current||!current.document||!current.sha)throw new Error('Could not read the current GitHub content file. Nothing was saved.');
+    const next={...current.document,...patch};
+    const result=await gatewayRequest('/api/admin/public-content',token,{method:'PUT',body:JSON.stringify({document:next,expectedSha:current.sha})});
+    if(!result||!result.commit)throw new Error('GitHub did not confirm the save. Please reload and verify before trying again.');
+    window.arkData=merge(next);
+    writeSiteContentCache(next);
+    window.arkStorageSource='github-api';
+    return window.arkData;
+  };
     window.escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   window.escapeAttr=s=>escapeHtml(s).replace(/`/g,'&#96;');
   window.formatMoney=n=>'₹'+Number(n||0).toLocaleString('en-IN',{useGrouping:false,maximumFractionDigits:2});
@@ -518,11 +567,11 @@
     window.dispatchEvent(new CustomEvent('arkSiteDataUpdated',{detail:window.arkData}));
   };
   window.initSite=async function(){
-    // Paint the last successful Offers copy before waiting for the published website file.
+    // Paint the last successful public website copy before waiting for GitHub.
     try{
-      const cachedOffers=readSiteOffersCache();
-      if(cachedOffers)window.arkData=merge({...window.arkData,offers:cachedOffers});
-    }catch(e){console.warn('Cached Offers could not be read:',e)}
+      const cachedSiteContent=readSiteContentCache();
+      if(cachedSiteContent)window.arkData=merge(cachedSiteContent);
+    }catch(e){console.warn('Cached website content could not be read:',e)}
     try{applyArkSiteData()}catch(e){console.warn('Initial site render skipped:',e)}
     await arkLoad();
     applyArkSiteData();
