@@ -292,7 +292,7 @@ function setFieldLocked(wrapper,control,locked){
 }
 function setOfferControlsLocked(wrapper,select,locked){
   setFieldLocked(wrapper,select,locked);
-  const noOffer=!!wrapper?.classList.contains('no-offer-field');
+  const noOffer=!!wrapper?.classList.contains('no-offer-field')||!!wrapper?.querySelector('.no-offer-field');
   wrapper?.querySelectorAll('.offer-select-btn,.offer-choice').forEach(button=>{button.disabled=!!locked||noOffer});
 }
 function updateSubmitState(){
