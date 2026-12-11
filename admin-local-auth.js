@@ -31,14 +31,15 @@
    else sessionStorage.removeItem('ark_local_browser_gateway_session_v1');
   }catch(error){sessionStorage.removeItem('ark_local_browser_gateway_session_v1');console.warn('Local Browser private appointment authorization is not available yet:',error)}
  }
- async function activateSession(password){
+ async function activateSession(password,options){
   sessionStorage.setItem(SESSION,'active');
-  await establishGatewaySession(password);
+  if(options&&options.deferGateway===true)window.arkLocalGatewaySessionReady=establishGatewaySession(password);
+  else await establishGatewaySession(password);
   const user={id:'local-admin',email:'admin@thearkspa.com'};
   window.dispatchEvent(new CustomEvent('ark-admin-auth-changed',{detail:user}));
   return {user,session:{local:true}};
  }
- async function signInWithEmailAndPassword(id,password){
+ async function signInWithEmailAndPassword(id,password,options){
   validId(id);
   if(typeof password!=='string'||password.length<10)throw new Error('Use the Admin password with at least 10 characters.');
   const record=readRecord();
@@ -46,9 +47,9 @@
    throw new Error('No Admin password is saved in this browser. Use the Direct Admin URL to create its one-time local login.');
   }
   if(await digest(password,record.salt)!==record.hash)throw new Error('Incorrect Admin password.');
-  return activateSession(password);
+  return activateSession(password,options);
  }
- async function createLocalAdmin(id,password,confirmPassword){
+ async function createLocalAdmin(id,password,confirmPassword,options){
   if(!isDirectAdminPage())throw new Error('Admin setup is available only from the Direct Admin URL.');
   validId(id);
   if(typeof password!=='string'||password.length<10)throw new Error('Use a password with at least 10 characters.');
@@ -57,7 +58,7 @@
   const salt=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
   const hash=await digest(password,salt);
   localStorage.setItem(KEY,JSON.stringify({salt,hash,createdAt:new Date().toISOString()}));
-  return activateSession(password);
+  return activateSession(password,options);
  }
  async function getCurrentAdmin(){
   return sessionStorage.getItem(SESSION)==='active'?{id:'local-admin',email:'admin@thearkspa.com'}:null;
