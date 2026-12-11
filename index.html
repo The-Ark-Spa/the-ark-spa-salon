@@ -185,64 +185,45 @@ body:not(.admin-body) .hero[data-ark-custom="1"] .hero-welcome,body:not(.admin-b
 @media(max-width:420px){#adminLoginModal .admin-login-window{width:min(350px,calc(100vw - 26px))}}
 </style>
 <style id="ark-offers-campaign-layer">
-/* Offers campaign: keep the original outer margins, padding and 190px offer-card height. */
-body:not(.admin-body) .offers-strip{
-  position:relative!important;isolation:isolate!important;overflow:hidden!important;
-  display:grid!important;grid-template-columns:minmax(0,30%) minmax(0,1fr)!important;
-  grid-template-rows:auto minmax(190px,auto)!important;column-gap:18px!important;row-gap:16px!important;
-}
-body:not(.admin-body) .offers-strip>div:first-child{
-  grid-column:1/-1!important;grid-row:1!important;position:relative!important;
-  width:100%!important;margin:0!important;padding:0!important;text-align:center!important;
-}
+/* Campaign art layers behind the existing offers; preserve original container and card geometry. */
+body:not(.admin-body) .offers-strip{position:relative!important;isolation:isolate!important;overflow:hidden!important}
+body:not(.admin-body) .offers-strip>div:first-child,
+body:not(.admin-body) .offers-strip .offer-cards{position:relative!important;z-index:1!important}
 body:not(.admin-body) .offers-strip .offer-campaign-art{
-  grid-column:1!important;grid-row:2!important;position:relative!important;
-  min-width:0!important;min-height:190px!important;height:100%!important;overflow:hidden!important;
-  border-radius:18px!important;background:linear-gradient(145deg,#f3ead8,#e7dcc4)!important;
-  border:1px solid rgba(201,154,58,.28)!important;
+ position:absolute!important;z-index:0!important;pointer-events:none!important;
+ left:24px!important;right:24px!important;top:84px!important;bottom:24px!important;
+ overflow:hidden!important;border-radius:18px!important;
+ background:linear-gradient(135deg,#f3ead8,#e7dcc4)!important;
+ border:1px solid rgba(201,154,58,.24)!important;
 }
 body:not(.admin-body) .offers-strip .offer-campaign-art img{
-  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;
-  opacity:0;transition:opacity .85s ease;display:block;
+ position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;
+ opacity:0;transition:opacity .85s ease;display:block;
 }
-body:not(.admin-body) .offers-strip .offer-campaign-art img.is-active{opacity:1}
+body:not(.admin-body) .offers-strip .offer-campaign-art img.is-active{opacity:.44}
 body:not(.admin-body) .offers-strip .offer-campaign-art:after{
-  content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(0deg,rgba(7,63,45,.08),transparent 45%);
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(90deg,rgba(251,246,233,.08),rgba(251,246,233,.16) 48%,rgba(251,246,233,.05));
 }
 body:not(.admin-body) .offers-strip .offer-campaign-dots{
-  position:absolute;z-index:3;left:12px;bottom:11px;display:flex;gap:7px;
+ position:absolute;z-index:3;right:14px;top:-69px;display:flex;gap:7px;pointer-events:auto;
 }
 body:not(.admin-body) .offers-strip .offer-campaign-dot{
-  appearance:none;width:8px;height:8px;padding:0;border:1px solid #8b713e;border-radius:50%;
-  background:rgba(255,253,247,.78);cursor:pointer;transition:transform .25s ease,background .25s ease;
+ appearance:none;width:8px;height:8px;padding:0;border:1px solid #8b713e;border-radius:50%;
+ background:rgba(255,253,247,.9);cursor:pointer;transition:transform .25s ease,background .25s ease;
 }
 body:not(.admin-body) .offers-strip .offer-campaign-dot[aria-current="true"]{
-  background:#c99a3a;transform:scale(1.22);border-color:#c99a3a;
+ background:#c99a3a;transform:scale(1.22);border-color:#c99a3a;
 }
-body:not(.admin-body) .offers-strip .offer-cards{
-  grid-column:2!important;grid-row:2!important;align-self:stretch!important;
-  min-width:0!important;width:100%!important;margin:0!important;
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+body:not(.admin-body) .offers-strip .offer-mini{
+ background:rgba(251,246,233,.88)!important;
+ -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
 }
-body:not(.admin-body) .offers-strip[data-offer-count="1"] .offer-cards{
-  grid-template-columns:minmax(0,560px)!important;justify-content:center!important;
-}
-body:not(.admin-body) .offers-strip .offer-mini{height:190px!important;min-height:190px!important}
 @media(max-width:760px){
- body:not(.admin-body) .offers-strip{
-  grid-template-columns:minmax(0,25%) minmax(0,1fr)!important;column-gap:10px!important;
-  grid-template-rows:auto minmax(190px,auto)!important;
- }
- body:not(.admin-body) .offers-strip>div:first-child{margin:0!important}
- body:not(.admin-body) .offers-strip .offer-campaign-art{min-height:190px!important}
- body:not(.admin-body) .offers-strip .offer-cards,
- body:not(.admin-body) .offers-strip[data-offer-count="1"] .offer-cards{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
- body:not(.admin-body) .offers-strip .offer-mini{height:190px!important;min-height:190px!important;padding:12px 10px!important}
- body:not(.admin-body) .offers-strip .offer-copy strong{font-size:clamp(16px,4.4vw,22px)!important}
- body:not(.admin-body) .offers-strip .offer-copy small{font-size:11px!important}
+ body:not(.admin-body) .offers-strip .offer-campaign-art{left:18px!important;right:18px!important;top:80px!important;bottom:18px!important}
+ body:not(.admin-body) .offers-strip .offer-campaign-dots{right:10px;top:-66px;gap:5px}
  body:not(.admin-body) .offers-strip .offer-campaign-dot{width:7px;height:7px}
- body:not(.admin-body) .offers-strip .offer-campaign-dots{left:8px;bottom:8px;gap:5px}
+ body:not(.admin-body) .offers-strip .offer-mini{background:rgba(251,246,233,.91)!important}
 }
 @media(prefers-reduced-motion:reduce){
  body:not(.admin-body) .offers-strip .offer-campaign-art img,
