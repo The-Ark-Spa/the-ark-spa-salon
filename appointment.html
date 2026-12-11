@@ -5,7 +5,8 @@
 const qs=new URLSearchParams(location.search);
 let selectedOfferName=qs.get('offer')||'', selectedServiceName=qs.get('service')||'';
 if(selectedOfferName||selectedServiceName){history.replaceState({},document.title,location.pathname+location.hash);}
-const phoneEl=document.getElementById('phone'), guestCountEl=document.getElementById('guestCount'), guestSelections=document.getElementById('guestSelections'), submitEl=document.getElementById('submitAppointment'), msgEl=document.getElementById('msg'), dateEl=document.getElementById('date'), timeEl=document.getElementById('time');
+const nameEl=document.querySelector('#bookingForm input[name="name"]'), phoneEl=document.getElementById('phone'), guestCountEl=document.getElementById('guestCount'), guestSelections=document.getElementById('guestSelections'), submitEl=document.getElementById('submitAppointment'), msgEl=document.getElementById('msg'), dateEl=document.getElementById('date'), timeEl=document.getElementById('time');
+let routeLockedOfferName=selectedOfferName;
 function itemByName(n){return (arkData.menu||[]).find(x=>x.name===n)}
 function normalizedPhone(){const raw=String(phoneEl.value||'').trim(),digits=raw.replace(/\D/g,'');return digits.startsWith('91')&&digits.length===12?digits.slice(2):digits}
 function validPhone(){return /^[6-9][0-9]{9}$/.test(normalizedPhone())}
@@ -36,14 +37,16 @@ function offersForService(name){return name?getApplicableOffers(name):getActiveO
 function availableOffers(service){return offersForService(service).filter(o=>(arkData.menu||[]).some(x=>offerApplies(o,x)))}
 function offerLabel(o){if(o.type==='percentage')return String(o.percent)+'% OFF';if(o.type==='special')return formatMoney(o.rate);return ''}
 function offerFieldHtml(selected,service,cls='offer',id='offer'){
-  const os=availableOffers(service);
-  if(!os.length)return '';
   const wrapId=id||('offerField_'+Math.random().toString(36).slice(2,8));
   const selectId=cls==='offer'?'offer':('offer_'+wrapId);
-  const safeSelected=selected||'';
+  const forced=getActiveOffer(selected);
+  const safeSelected=forced?.title||selected||'';
+  let os=availableOffers(service);
+  if(forced&&!os.some(o=>o.title===forced.title))os=[forced,...os];
   const display=safeSelected?(getActiveOffer(safeSelected)?.type==='percentage'?'Discount '+getActiveOffer(safeSelected).percent+'% OFF':getActiveOffer(safeSelected)?.type==='special'?'Special Offer '+formatMoney(getActiveOffer(safeSelected).rate):(getActiveOffer(safeSelected)?.title||safeSelected)):'Select';
-  const options=os.map(o=>`<button type="button" class="offer-choice" data-offer="${escapeAttr(o.title||'')}" onclick="pickOffer(this,'${escapeAttr(selectId)}')"><span>${escapeHtml(o.type==='percentage'?'Discount '+String(o.percent)+'% OFF':o.type==='special'?'Special Offer '+formatMoney(o.rate):(o.title||'Offer'))}</span><span class="offer-radio">○</span></button>`).join('');
-  return '<div class="offer-field" id="'+escapeAttr(wrapId)+'">'+(cls==='offer'?'<label>Offer</label>':'')+'<div class="offer-picker"><button type="button" class="offer-select-btn" onclick="toggleOfferPicker(\''+escapeAttr(wrapId)+'\')"><span>'+escapeHtml(display)+'</span><span>▼</span></button><div class="offer-menu"><button type="button" class="offer-choice offer-default" onclick="pickOffer(this,\''+escapeAttr(selectId)+'\')"><span>Select</span><span></span></button>'+options+'</div></div><select class="'+escapeAttr(cls)+'" id="'+escapeAttr(selectId)+'" style="display:none">'+offerOptions(safeSelected,service)+'</select></div>';
+  if(!os.length)return '<div class="offer-field no-offer-field" id="'+escapeAttr(wrapId)+'">'+(cls==='offer'?'<label>Offer</label>':'')+'<div class="offer-picker"><button type="button" class="offer-select-btn" disabled aria-disabled="true"><span>No Offer</span><span>—</span></button></div><select class="'+escapeAttr(cls)+'" id="'+escapeAttr(selectId)+'" style="display:none"><option value="" selected></option></select></div>';
+  const options=os.map(o=>'<button type="button" class="offer-choice" data-offer="'+escapeAttr(o.title||'')+'" onclick="pickOffer(this,\\''+escapeAttr(selectId)+'\\')"><span>'+escapeHtml(o.type==='percentage'?'Discount '+String(o.percent)+'% OFF':o.type==='special'?'Special Offer '+formatMoney(o.rate):(o.title||'Offer'))+'</span><span class="offer-radio">○</span></button>').join('');
+  return '<div class="offer-field" id="'+escapeAttr(wrapId)+'">'+(cls==='offer'?'<label>Offer</label>':'')+'<div class="offer-picker"><button type="button" class="offer-select-btn" onclick="toggleOfferPicker(\\''+escapeAttr(wrapId)+'\\')"><span>'+escapeHtml(display)+'</span><span>▼</span></button><div class="offer-menu"><button type="button" class="offer-choice offer-default" onclick="pickOffer(this,\\''+escapeAttr(selectId)+'\\')"><span>Select</span><span></span></button>'+options+'</div></div><select class="'+escapeAttr(cls)+'" id="'+escapeAttr(selectId)+'" style="display:none">'+offerOptions(safeSelected,service)+'</select></div>';
 }
 function toggleOfferPicker(id){
   document.querySelectorAll('.offer-field .offer-menu.open').forEach(x=>{if(x.closest('.offer-field')?.id!==id)x.classList.remove('open')});
@@ -57,6 +60,7 @@ function pickOffer(btn,selectId){
   const display=field?.querySelector('.offer-select-btn span');
   if(display)display.textContent=sel.value?(getActiveOffer(sel.value)?.type==='percentage'?'Discount '+getActiveOffer(sel.value).percent+'% OFF':getActiveOffer(sel.value)?.type==='special'?'Special Offer '+formatMoney(getActiveOffer(sel.value).rate):(getActiveOffer(sel.value)?.title||'Offer')):'Select';
   field?.querySelector('.offer-menu')?.classList.remove('open');
+  if(selectId==='offer')selectedOfferName=sel.value||'';
   sel.dispatchEvent(new Event('change',{bubbles:true}));
 }
 document.addEventListener('click',e=>{
@@ -123,7 +127,7 @@ function discountedPrice(item,duration,pct){const r=rateForDuration(item,duratio
 function renderGuestSelections(){
   const n=Math.max(1,Math.min(4,Number(guestCountEl.value)||1));
   if(n===1){
-    const unlocked=validPhone(); const offerWrap=document.getElementById('offerFieldWrap'); if(offerWrap){offerWrap.className=unlocked?'':'field-locked'; offerWrap.innerHTML=offerFieldHtml(selectedOfferName,selectedServiceName,'offer','offerField');} guestSelections.innerHTML='<div class="two compact-service-row"><div class="'+(unlocked?'':'field-locked')+'"><label>Therapy *</label><select id="service" required style="display:none" '+(unlocked?'':'disabled')+'>'+serviceOptions(selectedServiceName,selectedOfferName)+'</select>'+therapyPickerHtml(selectedServiceName,selectedOfferName,'therapyPickerSingle')+'</div><div class="'+(unlocked?'':'field-locked')+'"><label>Duration *</label><select id="duration" required '+(unlocked?'':'disabled')+'>'+durationOptions(selectedServiceName,selectedOfferName)+'</select></div></div><div id="singleRate" class="admin-note rate-hidden" style="margin-top:8px"></div>';
+    const offerWrap=document.getElementById('offerFieldWrap'); if(offerWrap){offerWrap.className='';offerWrap.innerHTML=offerFieldHtml(selectedOfferName,selectedServiceName,'offer','offerField');} guestSelections.innerHTML='<div class="two compact-service-row"><div><label>Therapy *</label><select id="service" required style="display:none">'+serviceOptions(selectedServiceName,selectedOfferName)+'</select>'+therapyPickerHtml(selectedServiceName,selectedOfferName,'therapyPickerSingle')+'</div><div><label>Duration *</label><select id="duration" required>'+durationOptions(selectedServiceName,selectedOfferName)+'</select></div></div><div id="singleRate" class="admin-note rate-hidden" style="margin-top:8px"></div>';
     bindSingleEvents();
     refreshSingleRate();
     return;
@@ -259,29 +263,68 @@ function refreshAllGuestRates(){
   const cards=[...guestSelections.querySelectorAll('.guest-card')]; const allComplete=validPhone()&&!!dateEl.value&&!!timeEl.value&&cards.length===Math.max(1,Math.min(4,Number(guestCountEl.value)||1))&&cards.every(c=>c.querySelector('.guest-service')?.value&&c.querySelector('.guest-duration')?.value); if(totalEl){if(allComplete){totalEl.innerHTML='<b>Total: '+formatMoney(total)+'</b>';totalEl.style.display='block'}else{totalEl.innerHTML='';totalEl.style.display='none'}}
   return total
 }
+function setFieldLocked(wrapper,control,locked){
+  if(wrapper)wrapper.classList.toggle('field-locked',!!locked);
+  if(control&&'disabled' in control)control.disabled=!!locked;
+}
+function setOfferControlsLocked(wrapper,select,locked){
+  setFieldLocked(wrapper,select,locked);
+  wrapper?.querySelectorAll('.offer-select-btn,.offer-choice').forEach(button=>{button.disabled=!!locked});
+}
 function updateSubmitState(){
-  const unlocked=validPhone();
+  const nameReady=!!String(nameEl?.value||'').trim();
+  const phoneReady=validPhone();
+  const contactReady=nameReady&&phoneReady;
   const n=Math.max(1,Math.min(4,Number(guestCountEl.value)||1));
-  document.getElementById('offerFieldWrap')?.classList.toggle('field-locked',!unlocked);
-  guestSelections.querySelectorAll('select,button').forEach(el=>{
-    if(el.classList.contains('offer-select-btn') || el.classList.contains('offer-choice')) el.disabled=!unlocked;
-  });
-  const service=document.getElementById('service'), duration=document.getElementById('duration');
-  if(service){service.disabled=!unlocked;service.closest('.field-locked')?.classList.toggle('field-locked',!unlocked)}
-  if(duration){duration.disabled=!unlocked;duration.closest('.field-locked')?.classList.toggle('field-locked',!unlocked)}
-  guestSelections.querySelectorAll('.guest-service,.guest-duration,.guest-offer').forEach(el=>el.disabled=!unlocked);
+  setFieldLocked(nameEl?.parentElement,nameEl,false);
+  setFieldLocked(phoneEl?.parentElement,phoneEl,!nameReady);
+  setFieldLocked(guestCountEl?.parentElement,guestCountEl,!contactReady);
   let ready=false;
   if(n===1){
     const offer=document.getElementById('offer');
-    ready=unlocked&&!!service?.value&&!!duration?.value;
+    const offerWrap=document.getElementById('offerFieldWrap');
+    const service=document.getElementById('service');
+    const duration=document.getElementById('duration');
+    const activeOffers=availableOffers(service?.value||'');
+    const offerRequired=activeOffers.length>0;
+    const forcedOffer=!!getActiveOffer(routeLockedOfferName);
+    const offerSelected=!!(offer?.value||forcedOffer);
+    const offerStepReady=!offerRequired||offerSelected;
+    setOfferControlsLocked(offerWrap,offer,!contactReady||forcedOffer);
+    setFieldLocked(service?.parentElement,service,!contactReady||!offerStepReady);
+    setFieldLocked(duration?.parentElement,duration,!contactReady||!offerStepReady||!service?.value);
+    ready=contactReady&&!!guestCountEl.value&&offerStepReady&&!!service?.value&&!!duration?.value;
   }else{
     const cards=[...guestSelections.querySelectorAll('.guest-card')];
-    ready=unlocked&&cards.length===n&&cards.every(c=>{
-      return !!c.querySelector('.guest-service')?.value&&!!c.querySelector('.guest-duration')?.value;
+    let previousComplete=contactReady&&!!guestCountEl.value;
+    cards.forEach((card,index)=>{
+      const service=card.querySelector('.guest-service');
+      const duration=card.querySelector('.guest-duration');
+      const offer=card.querySelector('.guest-offer');
+      const serviceWrap=service?.parentElement;
+      const durationWrap=duration?.parentElement;
+      const offerWrap=card.querySelector('.guest-offer-wrap');
+      const activeOffers=availableOffers(service?.value||'');
+      const offerRequired=activeOffers.length>0;
+      const forcedOffer=index===0&&!!getActiveOffer(routeLockedOfferName);
+      const offerSelected=!!(offer?.value||forcedOffer);
+      const offerReady=!offerRequired||offerSelected;
+      setFieldLocked(serviceWrap,service,!previousComplete);
+      setFieldLocked(durationWrap,duration,!previousComplete||!service?.value);
+      setOfferControlsLocked(offerWrap,offer,!previousComplete||!service?.value||!duration?.value||forcedOffer);
+      previousComplete=previousComplete&&!!service?.value&&!!duration?.value&&offerReady;
+    });
+    ready=contactReady&&!!guestCountEl.value&&cards.length===n&&cards.every(card=>{
+      const service=card.querySelector('.guest-service');
+      const duration=card.querySelector('.guest-duration');
+      const offer=card.querySelector('.guest-offer');
+      const activeOffers=availableOffers(service?.value||'');
+      const forcedOffer=card.dataset.guest==='1'&&!!getActiveOffer(routeLockedOfferName);
+      return !!service?.value&&!!duration?.value&&(!activeOffers.length||!!offer?.value||forcedOffer);
     });
   }
-  dateEl.disabled=!ready;
-  timeEl.disabled=!ready;
+  setFieldLocked(dateEl?.parentElement,dateEl,!ready);
+  setFieldLocked(timeEl?.parentElement,timeEl,!ready||!dateEl.value);
   const complete=ready&&!!dateEl.value&&!!timeEl.value;
   submitEl.disabled=!complete;
   refreshSingleRate();
@@ -289,12 +332,14 @@ function updateSubmitState(){
 }
 
 guestCountEl.addEventListener('change',()=>{renderGuestSelections();updateSubmitState()});
+nameEl?.addEventListener('input',()=>updateSubmitState());
 phoneEl.addEventListener('input',()=>{phoneEl.value=phoneEl.value.replace(/[^0-9+]/g,'').replace(/(?!^)\+/g,'').slice(0,13);updateSubmitState();});
 [dateEl,timeEl].forEach(el=>el.addEventListener('change',()=>{updateSubmitState();}));
 document.getElementById('bookingForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const mode=arkData.bookingMode||'both';
   if(mode==='none'){msgEl.textContent='Booking is currently unavailable.';return}
+  if(!String(nameEl?.value||'').trim()){msgEl.textContent='Please enter your name first.';nameEl?.focus();return}
   if(!validPhone()){msgEl.textContent='Please enter a valid mobile number first.';phoneEl.focus();return}
   const n=Math.max(1,Math.min(4,Number(guestCountEl.value)||1));
   let people=[];
@@ -341,9 +386,9 @@ document.getElementById('bookingForm').addEventListener('submit',async e=>{
     let result={};try{result=await response.json()}catch(error){}
     if(!response.ok||!result.success)throw new Error(result.error||'Your appointment could not be saved. Please try again.');
     msgEl.textContent='Appointment submitted successfully. Reference: '+String(result.appointmentId||data.submissionId);
-    e.target.reset();selectedOfferName='';selectedServiceName='';renderGuestSelections();updateSubmitState();
+    e.target.reset();selectedOfferName='';selectedServiceName='';routeLockedOfferName='';renderGuestSelections();updateSubmitState();
   }catch(error){msgEl.textContent=error&&error.message?error.message:'Booking could not be submitted. Please try again.';}
   finally{submitEl.textContent=oldLabel;updateSubmitState();}
 });
-async function init(){await initSite();const whatsappEnabled=arkData.whatsappBookingEnabled!==false;const websiteEnabled=arkData.websiteAppointmentsEnabled===true;const appEnabled=arkData.appBookingEnabled===true;const formEnabled=websiteEnabled||appEnabled;const bookingForm=document.getElementById('bookingForm');bookingForm.classList.toggle('hidden',!formEnabled);waDirect.innerHTML='';if(formEnabled){intro.textContent='Choose your therapy, preferred date and time, and enter your contact details.';}else if(whatsappEnabled){intro.textContent='WhatsApp Booking is active.';}else{intro.textContent='Online booking is currently unavailable.';msgEl.textContent='Please call The Ark Spa & Salon for assistance.';}renderGuestSelections();updateSubmitState()}init();
+async function init(){await initSite();const routedOffer=getActiveOffer(routeLockedOfferName);if(routedOffer){routeLockedOfferName=routedOffer.title;selectedOfferName=routedOffer.title;}else if(routeLockedOfferName){routeLockedOfferName='';selectedOfferName='';}const whatsappEnabled=arkData.whatsappBookingEnabled!==false;const websiteEnabled=arkData.websiteAppointmentsEnabled===true;const appEnabled=arkData.appBookingEnabled===true;const formEnabled=websiteEnabled||appEnabled;const bookingForm=document.getElementById('bookingForm');bookingForm.classList.toggle('hidden',!formEnabled);waDirect.innerHTML='';if(formEnabled){intro.textContent='Choose your therapy, preferred date and time, and enter your contact details.';}else if(whatsappEnabled){intro.textContent='WhatsApp Booking is active.';}else{intro.textContent='Online booking is currently unavailable.';msgEl.textContent='Please call The Ark Spa & Salon for assistance.';}renderGuestSelections();updateSubmitState()}init();
 </script></body></html>
