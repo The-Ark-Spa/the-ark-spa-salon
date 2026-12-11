@@ -388,7 +388,7 @@
   function readSiteContentCache(){
     try{
       const cached=JSON.parse(localStorage.getItem(SITE_CONTENT_CACHE_KEY)||'null');
-      if(cached&&cached.version===1&&cached.document&&typeof cached.document==='object')return cached.document;
+      if(cached&&cached.version===1&&cached.document&&typeof cached.document==='object'&&!Array.isArray(cached.document))return cached.document;
     }catch(e){}
     // Preserve Offers already cached by the previous Offers-only update.
     try{
@@ -399,7 +399,7 @@
   }
   function writeSiteContentCache(document){
     try{
-      if(!document||typeof document!=='object')return false;
+      if(!document||typeof document!=='object'||Array.isArray(document))return false;
       localStorage.setItem(SITE_CONTENT_CACHE_KEY,JSON.stringify({version:1,savedAt:new Date().toISOString(),document}));
       return true;
     }catch(e){console.warn('Public website content cache could not be updated:',e);return false}
@@ -409,8 +409,9 @@
     if(token){
       try{
         const file=await ghReadContent();
-        window.arkData=merge(file.document);
+        if(!file||!file.document||typeof file.document!=='object'||Array.isArray(file.document))throw new Error('GitHub returned an invalid public content document.');
         writeSiteContentCache(file.document);
+        window.arkData=merge(file.document);
         window.arkStorageSource='github-api';
         return window.arkData;
       }catch(e){console.warn('GitHub live content read failed; trying the published site copy.',e)}
@@ -419,16 +420,17 @@
       const response=await fetchWithTimeout(new URL('data/site-content.json',document.baseURI),{cache:'no-store'},8000);
       if(response.ok){
         const published=await response.json();
-        window.arkData=merge(published);
+        if(!published||typeof published!=='object'||Array.isArray(published))throw new Error('Published site content is not a valid JSON object.');
         writeSiteContentCache(published);
+        window.arkData=merge(published);
         window.arkStorageSource='github-published';
         return window.arkData;
       }
-    }catch(e){console.warn('Published GitHub content unavailable; trying the saved website copy.',e)}
+    }catch(e){console.warn('Published GitHub content unavailable; trying the last saved browser copy.',e)}
     const cached=readSiteContentCache();
     if(cached){
       window.arkData=merge(cached);
-      window.arkStorageSource='browser-site-cache';
+      window.arkStorageSource='browser-cache';
       return window.arkData;
     }
     window.arkData=merge(window.arkData||{});
@@ -443,8 +445,8 @@
     const next={...current.document,...patch};
     const result=await gatewayRequest('/api/admin/public-content',token,{method:'PUT',body:JSON.stringify({document:next,expectedSha:current.sha})});
     if(!result||!result.commit)throw new Error('GitHub did not confirm the save. Please reload and verify before trying again.');
-    window.arkData=merge(next);
     writeSiteContentCache(next);
+    window.arkData=merge(next);
     window.arkStorageSource='github-api';
     return window.arkData;
   };
