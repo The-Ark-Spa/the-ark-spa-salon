@@ -373,14 +373,14 @@ body:not(.admin-body) #homeOffers[data-offer-count="1"] .offer-cards{
   body:not(.admin-body) #homeOffers .ark-campaign-dot{transition:none!important}
 }
 
-/* Balanced two-panel offer layout: campaign creative + live offer cards share one container. */
+/* Corrected two-panel offer layout: balanced photo area and a fully-sized live offer card. */
 @media(min-width:900px){
   body:not(.admin-body) #homeOffers{
     display:grid!important;
-    grid-template-columns:minmax(0,1.38fr) minmax(270px,.82fr)!important;
+    grid-template-columns:minmax(0,1.55fr) minmax(320px,.95fr)!important;
     column-gap:24px!important;
     row-gap:16px!important;
-    align-items:center!important;
+    align-items:stretch!important;
   }
   body:not(.admin-body) #homeOffers>div:first-child{
     grid-column:1 / -1!important;
@@ -394,48 +394,93 @@ body:not(.admin-body) #homeOffers[data-offer-count="1"] .offer-cards{
     margin:0!important;
     align-self:stretch!important;
   }
+  body:not(.admin-body) #homeOffers .ark-campaign-slide,
+  body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="layered"],
+  body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="editorial"]{
+    grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr)!important;
+    gap:18px!important;
+    padding:16px 18px!important;
+  }
+  body:not(.admin-body) #homeOffers .ark-campaign-photos,
+  body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="layered"] .ark-campaign-photos,
+  body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="editorial"] .ark-campaign-photos{
+    min-width:0!important;
+    height:100%!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:12px!important;
+  }
+  body:not(.admin-body) #homeOffers .ark-campaign-photo{
+    min-width:0!important;
+    height:100%!important;
+    margin:0!important;
+    border:0!important;
+    border-radius:14px!important;
+  }
+  body:not(.admin-body) #homeOffers .ark-campaign-photo img{
+    width:100%!important;
+    height:100%!important;
+    object-fit:cover!important;
+    object-position:center 38%!important;
+  }
+  body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="editorial"] .ark-campaign-photos{
+    order:0!important;
+  }
+  body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="editorial"] .ark-campaign-copy{
+    order:0!important;
+    padding:8px 10px!important;
+  }
   body:not(.admin-body) #homeOffers .offer-cards{
     grid-column:2!important;
     width:100%!important;
     min-width:0!important;
+    height:410px!important;
     margin:0!important;
     display:grid!important;
     grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:1fr!important;
     gap:12px!important;
-    align-content:center!important;
+    align-content:stretch!important;
     align-self:stretch!important;
+  }
+  body:not(.admin-body) #homeOffers[data-offer-count="2"] .offer-cards{
+    grid-template-rows:repeat(2,minmax(0,1fr))!important;
+  }
+  body:not(.admin-body) #homeOffers[data-offer-count="3"] .offer-cards{
+    grid-template-rows:repeat(3,minmax(0,1fr))!important;
   }
   body:not(.admin-body) #homeOffers .offer-mini{
     width:100%!important;
     min-width:0!important;
-    height:auto!important;
-    min-height:122px!important;
+    height:100%!important;
+    min-height:0!important;
     box-sizing:border-box!important;
     margin:0!important;
-    padding:14px 16px!important;
+    padding:18px!important;
     display:flex!important;
-    flex-direction:row!important;
+    flex-direction:column!important;
     align-items:center!important;
-    gap:12px!important;
+    justify-content:center!important;
+    gap:8px!important;
   }
   body:not(.admin-body) #homeOffers .offer-mini .offer-icon{
     flex:0 0 46px!important;
-    margin:0!important;
+    margin:0 0 4px!important;
   }
   body:not(.admin-body) #homeOffers .offer-mini .offer-copy{
-    flex:1 1 auto!important;
+    flex:0 1 auto!important;
     min-width:0!important;
-    align-items:flex-start!important;
-    text-align:left!important;
+    align-items:center!important;
+    text-align:center!important;
   }
   body:not(.admin-body) #homeOffers .offer-mini .offer-actions{
-    width:auto!important;
+    width:100%!important;
     flex:0 0 auto!important;
-    margin:0!important;
+    margin:8px 0 0!important;
+    justify-content:center!important;
   }
 }
 @media(min-width:761px) and (max-width:899px){
-  body:not(.admin-body) #homeOffers .ark-offer-campaign{height:340px!important}
+  body:not(.admin-body) #homeOffers .ark-offer-campaign{height:360px!important}
   body:not(.admin-body) #homeOffers .ark-campaign-slide,
   body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="layered"],
   body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="editorial"]{
@@ -453,10 +498,10 @@ body:not(.admin-body) #homeOffers[data-offer-count="1"] .offer-cards{
   }
   body:not(.admin-body) #homeOffers .offer-cards{
     width:100%!important;
+    height:auto!important;
     margin:14px 0 0!important;
   }
-}
-</style></head><body>
+}</style></head><body>
 <header><a class="brand" href="index.html"><img class="brand-logo" src="assets/ark-logo-reference.png" data-brand-logo alt="The Ark Spa & Salon"><span><b>The Ark Spa & Salon</b><small>SPA & SALON</small></span></a><nav class="desktop-nav"><a href="index.html">Home</a><a href="services.html">Services</a><a href="offers.html">Offers</a><a href="gallery.html">Gallery</a><a href="#" onclick="openBookingChooser();return false">Book Appointment</a></nav><button class="menu-btn" aria-label="Open menu" onclick="toggleMobileNav()">☰</button></header>
 <div id="mobileDrawer" class="mobile-nav-drawer"><a href="index.html" onclick="closeMobileNav()">Home</a><a href="services.html" onclick="closeMobileNav()">Services</a><a href="offers.html" onclick="closeMobileNav()">Offers</a><a href="gallery.html" onclick="closeMobileNav()">Gallery</a><a href="#" onclick="closeMobileNav();openBookingChooser();return false">Book Appointment</a></div>
 <section class="hero"><div class="hero-content"><div class="hero-welcome">✦ WELCOME TO</div><h1 class="hero-title">THE ARK<br><em>SPA & SALON</em></h1><div class="hero-tagline">Reducing Stress · Increasing Relaxation</div><p class="hero-desc">Step into a world of peace, relaxation and rejuvenation.<br>Let our therapies heal your body, calm your mind and refresh your soul.</p><div class="hero-buttons"><a class="btn-call" href="#" data-call>☎ Contact Now</a><a class="btn-whatsapp" href="#" data-wa="Hello The Ark Spa & Salon, I have an inquiry regarding your services.">◉ WhatsApp Now</a></div></div></section>
