@@ -183,11 +183,200 @@ body:not(.admin-body) .hero[data-ark-custom="1"] .hero-welcome,body:not(.admin-b
 #adminLoginModal .admin-login-msg{min-height:16px;color:#a52c35;font-size:10px;font-weight:700;text-align:center}
 #adminLoginModal .admin-login-close{position:absolute;top:14px;right:14px;width:32px;height:32px;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:#073f2d;font-size:21px;line-height:1;cursor:pointer}
 @media(max-width:420px){#adminLoginModal .admin-login-window{width:min(350px,calc(100vw - 26px))}}
+</style><style id="ark-massage-offer-campaign">
+/* Home offer campaign: keep all decoration inside the section and preserve page background. */
+body:not(.admin-body) #homeOffers{
+  box-shadow:none!important;
+  filter:none!important;
+  isolation:isolate;
+}
+body:not(.admin-body) #homeOffers .ark-offer-campaign{
+  position:relative;
+  width:100%;
+  height:270px;
+  margin:0 0 18px;
+  overflow:hidden;
+  border:1px solid rgba(201,154,58,.28);
+  border-radius:18px;
+  background:linear-gradient(115deg,#fffdf7 0%,#f4ecdc 100%);
+}
+body:not(.admin-body) #homeOffers .ark-campaign-slide{
+  position:absolute;
+  inset:0;
+  display:grid;
+  grid-template-columns:minmax(0,1.15fr) minmax(220px,.85fr);
+  align-items:center;
+  gap:22px;
+  padding:16px;
+  opacity:0;
+  visibility:hidden;
+  transform:translateX(12px);
+  transition:opacity .55s ease,transform .55s ease,visibility .55s;
+}
+body:not(.admin-body) #homeOffers .ark-campaign-slide.is-active{
+  opacity:1;
+  visibility:visible;
+  transform:translateX(0);
+}
+body:not(.admin-body) #homeOffers .ark-campaign-photos{
+  min-width:0;
+  height:100%;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+body:not(.admin-body) #homeOffers .ark-campaign-photo{
+  position:relative;
+  min-width:0;
+  height:100%;
+  overflow:hidden;
+  border-radius:13px;
+  background:#e5d8c1;
+}
+body:not(.admin-body) #homeOffers .ark-campaign-photo img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center;
+}
+body:not(.admin-body) #homeOffers .ark-campaign-photo span{
+  position:absolute;
+  left:9px;
+  right:9px;
+  bottom:9px;
+  padding:6px 8px;
+  border:1px solid rgba(255,255,255,.35);
+  border-radius:20px;
+  background:rgba(7,63,45,.78);
+  color:#fffdf7;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:1px;
+  text-align:center;
+}
+body:not(.admin-body) #homeOffers .ark-campaign-copy{
+  min-width:0;
+  padding:8px 10px 8px 0;
+  text-align:left;
+}
+body:not(.admin-body) #homeOffers .ark-campaign-kicker{
+  margin:0 0 10px;
+  color:#a47a35;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:2px;
+  line-height:1.4;
+}
+body:not(.admin-body) #homeOffers .ark-campaign-copy h3{
+  margin:0;
+  color:#073f2d;
+  font:700 clamp(23px,3vw,35px)/1.08 Georgia,serif;
+}
+body:not(.admin-body) #homeOffers .ark-campaign-copy p:last-child{
+  margin:12px 0 0;
+  color:#65716b;
+  font-size:13px;
+  line-height:1.55;
+}
+body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="layered"]{
+  grid-template-columns:minmax(0,1fr) minmax(220px,.85fr);
+}
+body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="layered"] .ark-campaign-photos{
+  grid-template-columns:1.25fr .75fr;
+  align-items:stretch;
+}
+body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="layered"] .ark-campaign-photo:last-child{
+  margin:18px 0 18px -18px;
+  border:4px solid #f4ecdc;
+}
+body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="editorial"]{
+  grid-template-columns:minmax(220px,.85fr) minmax(0,1.15fr);
+  background:linear-gradient(105deg,#eee2cd 0%,#fffdf7 62%);
+}
+body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="editorial"] .ark-campaign-photos{
+  order:2;
+  grid-template-columns:1fr 1fr;
+}
+body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="editorial"] .ark-campaign-copy{
+  order:1;
+  padding-left:12px;
+}
+body:not(.admin-body) #homeOffers .ark-campaign-dots{
+  position:absolute;
+  right:18px;
+  bottom:12px;
+  z-index:3;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+}
+body:not(.admin-body) #homeOffers .ark-campaign-dot{
+  width:7px;
+  height:7px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:#c8b99d;
+  cursor:pointer;
+  transition:width .25s ease,background-color .25s ease;
+}
+body:not(.admin-body) #homeOffers .ark-campaign-dot[aria-pressed="true"]{
+  width:21px;
+  border-radius:8px;
+  background:#0d5a41;
+}
+body:not(.admin-body) #homeOffers[data-offer-count="1"] .offer-cards{
+  grid-template-columns:minmax(0,1fr)!important;
+  justify-content:stretch!important;
+}
+@media(max-width:760px){
+  body:not(.admin-body) #homeOffers .ark-offer-campaign{
+    height:390px;
+    margin-bottom:14px;
+  }
+  body:not(.admin-body) #homeOffers .ark-campaign-slide,
+  body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="layered"],
+  body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="editorial"]{
+    grid-template-columns:1fr;
+    grid-template-rows:175px auto;
+    gap:12px;
+    padding:12px 12px 27px;
+  }
+  body:not(.admin-body) #homeOffers .ark-campaign-photos,
+  body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="layered"] .ark-campaign-photos,
+  body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="editorial"] .ark-campaign-photos{
+    order:0;
+    height:175px;
+    grid-template-columns:1fr 1fr;
+  }
+  body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="layered"] .ark-campaign-photo:last-child{
+    margin:0;
+    border:0;
+  }
+  body:not(.admin-body) #homeOffers .ark-campaign-copy,
+  body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="editorial"] .ark-campaign-copy{
+    order:0;
+    padding:0 4px;
+    text-align:center;
+  }
+  body:not(.admin-body) #homeOffers .ark-campaign-kicker{margin-bottom:6px;font-size:9px}
+  body:not(.admin-body) #homeOffers .ark-campaign-copy h3{font-size:25px}
+  body:not(.admin-body) #homeOffers .ark-campaign-copy p:last-child{margin-top:7px;font-size:12px}
+  body:not(.admin-body) #homeOffers .ark-campaign-dots{right:0;left:0;bottom:9px}
+  body:not(.admin-body) #homeOffers .offer-cards,
+  body:not(.admin-body) #homeOffers[data-offer-count="1"] .offer-cards{grid-template-columns:1fr!important}
+}
+@media(prefers-reduced-motion:reduce){
+  body:not(.admin-body) #homeOffers .ark-campaign-slide,
+  body:not(.admin-body) #homeOffers .ark-campaign-dot{transition:none!important}
+}
 </style></head><body>
 <header><a class="brand" href="index.html"><img class="brand-logo" src="assets/ark-logo-reference.png" data-brand-logo alt="The Ark Spa & Salon"><span><b>The Ark Spa & Salon</b><small>SPA & SALON</small></span></a><nav class="desktop-nav"><a href="index.html">Home</a><a href="services.html">Services</a><a href="offers.html">Offers</a><a href="gallery.html">Gallery</a><a href="#" onclick="openBookingChooser();return false">Book Appointment</a></nav><button class="menu-btn" aria-label="Open menu" onclick="toggleMobileNav()">☰</button></header>
 <div id="mobileDrawer" class="mobile-nav-drawer"><a href="index.html" onclick="closeMobileNav()">Home</a><a href="services.html" onclick="closeMobileNav()">Services</a><a href="offers.html" onclick="closeMobileNav()">Offers</a><a href="gallery.html" onclick="closeMobileNav()">Gallery</a><a href="#" onclick="closeMobileNav();openBookingChooser();return false">Book Appointment</a></div>
 <section class="hero"><div class="hero-content"><div class="hero-welcome">✦ WELCOME TO</div><h1 class="hero-title">THE ARK<br><em>SPA & SALON</em></h1><div class="hero-tagline">Reducing Stress · Increasing Relaxation</div><p class="hero-desc">Step into a world of peace, relaxation and rejuvenation.<br>Let our therapies heal your body, calm your mind and refresh your soul.</p><div class="hero-buttons"><a class="btn-call" href="#" data-call>☎ Contact Now</a><a class="btn-whatsapp" href="#" data-wa="Hello The Ark Spa & Salon, I have an inquiry regarding your services.">◉ WhatsApp Now</a></div></div></section>
-<section id="homeOffers" class="offers-strip hidden"><div><h2>SPECIAL OFFERS</h2><p>Pamper Yourself for Less · Look Good, Feel Better</p></div><div class="offer-cards" id="homeOfferCards"></div></section>
+<section id="homeOffers" class="offers-strip hidden"><div><h2>SPECIAL OFFERS</h2><p>Pamper Yourself for Less · Look Good, Feel Better</p></div><div id="homeOfferCampaign" class="ark-offer-campaign" aria-label="The Ark massage campaigns"></div><div class="offer-cards" id="homeOfferCards"></div></section>
 <section class="section"><div class="section-title"><h2>OUR SERVICES</h2><p>Professional therapies for your mind, body and soul</p></div><div class="service-grid service-photo-grid"><article class="service-card service-photo-card"><img class="service-img" src="assets/spa-gallery-01.jpg" alt="Body Massage"><div class="service-body"><h3>BODY MASSAGE</h3><p>Relax your body and release tension with therapeutic massage care.</p><a class="category-link" href="services.html?category=Full%20Body%20Massage">View Services</a></div></article><article class="service-card service-photo-card"><img class="service-img" src="assets/spa-gallery-02.jpg" alt="Beauty Treatment"><div class="service-body"><h3>BEAUTY &amp; SPA CARE</h3><p>Rejuvenate and refresh with premium spa and beauty care.</p><a class="category-link" href="services.html?category=Asian%20Therapy">View Services</a></div></article><article class="service-card service-photo-card"><img class="service-img" src="assets/spa-gallery-03.jpg" alt="Facial Treatment"><div class="service-body"><h3>FACIAL &amp; SKIN CARE</h3><p>Refresh your skin with relaxing, nourishing spa treatments.</p><a class="category-link" href="services.html?category=Scrubbed%20Therapy">View Services</a></div></article><article class="service-card service-photo-card"><img class="service-img" src="assets/spa-gallery-04.jpg" alt="Head Massage"><div class="service-body"><h3>HEAD &amp; FOOT RELAXATION</h3><p>Ease daily tension with focused relaxation and wellness care.</p><a class="category-link" href="services.html?category=Foot%20Therapy">View Services</a></div></article></div></section>
 <section class="section"><div class="section-title"><h2>THERAPY MENU CARD</h2><p>Menu details, duration and current rates</p></div><div class="menu-grid" id="menuGrid"></div></section>
 <section class="section"><div class="about-grid"><div><img class="about-image" src="assets/spa-gallery-05.jpg" alt="The Ark Spa ambience"></div><div class="about-copy"><h3>ABOUT US</h3><h2>The Origin of Ark Spa</h2><p>Inspired by ancient healing traditions and the philosophy of holistic wellness, The Ark Spa & Salon offers a thoughtful blend of relaxation, rejuvenation and refreshment. Our expert therapists and serene ambience are designed around a calm, premium experience.</p><a class="btn primary" href="about.html">Know More</a></div><div class="why"><h3>WHY CHOOSE US</h3><ul><li>Experienced & Certified Therapists</li><li>Premium Quality Products</li><li>Hygienic & Clean Environment</li><li>Personalized Care for Every Guest</li><li>Relaxing Ambiance</li></ul></div></div></section>
@@ -282,6 +471,65 @@ function showHomeOfferDetails(o){
   document.body.appendChild(m)
 }
 function showHomeOfferDetailsByIndex(i){const offers=getActiveOffers();const o=offers[i];if(o)showHomeOfferDetails(o)}
-function renderHomeOffers(){const offers=getActiveOffers();const specials=offers.filter(o=>o.type==='special');const discounts=offers.filter(o=>o.type==='percentage');const discountOnly=discounts.length>0&&specials.length===0;homeOffers.classList.toggle('hidden',!offers.length);homeOffers.classList.toggle('discount-only',discountOnly);homeOffers.dataset.offerCount=String(offers.length);homeOffers.querySelector('h2').textContent=discountOnly?'':'SPECIAL OFFERS';homeOffers.querySelector('p').textContent=discountOnly?'':'Pamper Yourself for Less · Look Good, Feel Better';homeOfferCards.innerHTML=offers.slice(0,3).map((o,idx)=>{const isDiscount=o.type==='percentage';const label=isDiscount?'DISCOUNT':'SPECIAL OFFER';const name=isDiscount?'Discount':(o.title||'Special Offer');const detail=isDiscount?((Number(o.percent)||0)+'% OFF'):[formatMoney(o.rate),o.duration||''].filter(Boolean).join(' · ');const sub=isDiscount?'Selected menu rates':(o.description||'');const icon=offerHomeIconSvg(isDiscount);return '<div class="offer-mini"><div class="offer-icon" aria-hidden="true">'+icon+'</div><div class="offer-copy"><b>'+label+'</b><strong>'+escapeHtml(name)+'</strong><small>'+escapeHtml(detail)+(sub?' · '+escapeHtml(sub):'')+'</small></div><div class="offer-actions"><button class="offer-btn" type="button" onclick="showHomeOfferDetailsByIndex('+idx+')">View</button></div></div>'}).join('')}
+let homeOfferCampaignTimer=null;
+function renderHomeOfferCampaign(){
+  const root=document.getElementById('homeOfferCampaign');
+  if(!root)return;
+  if(homeOfferCampaignTimer){clearInterval(homeOfferCampaignTimer);homeOfferCampaignTimer=null}
+  const campaigns=[
+    {layout:'duo',kicker:'THE ARK · MASSAGE COLLECTION',title:'Your Escape to Calm & Comfort',copy:'Relax · Rejuvenate · Restore',first:'assets/spa-gallery-01.jpg',second:'assets/spa-gallery-04.jpg'},
+    {layout:'layered',kicker:'THE ART OF RELAXATION',title:'Release the Day. Restore Your Balance.',copy:'Unwind with massage moments designed around you.',first:'assets/spa-gallery-01.jpg',second:'assets/spa-gallery-04.jpg'},
+    {layout:'editorial',kicker:'TIME FOR YOURSELF',title:'A Little Calm Goes a Long Way.',copy:'Make space for rest, comfort and a truly relaxing massage.',first:'assets/spa-gallery-04.jpg',second:'assets/spa-gallery-01.jpg'}
+  ];
+  root.innerHTML=campaigns.map((campaign,index)=>'<article class="ark-campaign-slide'+(index===0?' is-active':'')+'" data-layout="'+campaign.layout+'" aria-hidden="'+(index!==0)+'"><div class="ark-campaign-photos"><div class="ark-campaign-photo"><img src="'+campaign.first+'" alt="Relaxing body massage" loading="lazy" decoding="async"><span>BODY MASSAGE</span></div><div class="ark-campaign-photo"><img src="'+campaign.second+'" alt="Relaxing head massage" loading="lazy" decoding="async"><span>HEAD MASSAGE</span></div></div><div class="ark-campaign-copy"><p class="ark-campaign-kicker">'+campaign.kicker+'</p><h3>'+campaign.title+'</h3><p>'+campaign.copy+'</p></div></article>').join('')+'<div class="ark-campaign-dots" aria-label="Choose campaign design">'+campaigns.map((_,index)=>'<button class="ark-campaign-dot" type="button" aria-label="Show campaign design '+(index+1)+'" aria-pressed="'+(index===0)+'"></button>').join('')+'</div>';
+  const slides=[...root.querySelectorAll('.ark-campaign-slide')];
+  const dots=[...root.querySelectorAll('.ark-campaign-dot')];
+  let active=0;
+  const show=index=>{
+    active=(index+slides.length)%slides.length;
+    slides.forEach((slide,i)=>{slide.classList.toggle('is-active',i===active);slide.setAttribute('aria-hidden',String(i!==active))});
+    dots.forEach((dot,i)=>dot.setAttribute('aria-pressed',String(i===active)));
+  };
+  dots.forEach((dot,index)=>dot.addEventListener('click',()=>{show(index);restart()}));
+  const start=()=>{
+    if(homeOfferCampaignTimer||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    homeOfferCampaignTimer=setInterval(()=>{if(document.visibilityState!=='hidden')show(active+1)},7000);
+  };
+  const stop=()=>{if(homeOfferCampaignTimer){clearInterval(homeOfferCampaignTimer);homeOfferCampaignTimer=null}};
+  const restart=()=>{stop();start()};
+  root.onmouseenter=stop;
+  root.onmouseleave=start;
+  root.onfocusin=stop;
+  root.onfocusout=start;
+  start();
+}
+function renderHomeOffers(){
+  const offers=getActiveOffers();
+  const specials=offers.filter(o=>o.type==='special');
+  const discounts=offers.filter(o=>o.type==='percentage');
+  const discountOnly=discounts.length>0&&specials.length===0;
+  homeOffers.classList.toggle('hidden',!offers.length);
+  homeOffers.classList.toggle('discount-only',discountOnly);
+  homeOffers.dataset.offerCount=String(offers.length);
+  homeOffers.querySelector('h2').textContent=discountOnly?'':'SPECIAL OFFERS';
+  homeOffers.querySelector('p').textContent=discountOnly?'':'Pamper Yourself for Less · Look Good, Feel Better';
+  if(!offers.length){
+    if(homeOfferCampaignTimer){clearInterval(homeOfferCampaignTimer);homeOfferCampaignTimer=null}
+    const campaign=document.getElementById('homeOfferCampaign');
+    if(campaign)campaign.innerHTML='';
+    homeOfferCards.innerHTML='';
+    return;
+  }
+  renderHomeOfferCampaign();
+  homeOfferCards.innerHTML=offers.slice(0,3).map((o,idx)=>{
+    const isDiscount=o.type==='percentage';
+    const label=isDiscount?'DISCOUNT':'SPECIAL OFFER';
+    const name=isDiscount?'Discount':(o.title||'Special Offer');
+    const detail=isDiscount?((Number(o.percent)||0)+'% OFF'):[formatMoney(o.rate),o.duration||''].filter(Boolean).join(' · ');
+    const sub=isDiscount?'Selected menu rates':(o.description||'');
+    const icon=offerHomeIconSvg(isDiscount);
+    return '<div class="offer-mini"><div class="offer-icon" aria-hidden="true">'+icon+'</div><div class="offer-copy"><b>'+label+'</b><strong>'+escapeHtml(name)+'</strong><small>'+escapeHtml(detail)+(sub?' · '+escapeHtml(sub):'')+'</small></div><div class="offer-actions"><button class="offer-btn" type="button" onclick="showHomeOfferDetailsByIndex('+idx+')">View</button></div></div>';
+  }).join('');
+}
 document.addEventListener('DOMContentLoaded',async()=>{await initSite();renderMenu();renderHomeGallery();renderHomeOffers();},{once:true});
 </script></body></html>
