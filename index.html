@@ -372,6 +372,90 @@ body:not(.admin-body) #homeOffers[data-offer-count="1"] .offer-cards{
   body:not(.admin-body) #homeOffers .ark-campaign-slide,
   body:not(.admin-body) #homeOffers .ark-campaign-dot{transition:none!important}
 }
+
+/* Balanced two-panel offer layout: campaign creative + live offer cards share one container. */
+@media(min-width:900px){
+  body:not(.admin-body) #homeOffers{
+    display:grid!important;
+    grid-template-columns:minmax(0,1.38fr) minmax(270px,.82fr)!important;
+    column-gap:24px!important;
+    row-gap:16px!important;
+    align-items:center!important;
+  }
+  body:not(.admin-body) #homeOffers>div:first-child{
+    grid-column:1 / -1!important;
+    margin-bottom:0!important;
+  }
+  body:not(.admin-body) #homeOffers .ark-offer-campaign{
+    grid-column:1!important;
+    width:100%!important;
+    height:410px!important;
+    min-width:0!important;
+    margin:0!important;
+    align-self:stretch!important;
+  }
+  body:not(.admin-body) #homeOffers .offer-cards{
+    grid-column:2!important;
+    width:100%!important;
+    min-width:0!important;
+    margin:0!important;
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:12px!important;
+    align-content:center!important;
+    align-self:stretch!important;
+  }
+  body:not(.admin-body) #homeOffers .offer-mini{
+    width:100%!important;
+    min-width:0!important;
+    height:auto!important;
+    min-height:122px!important;
+    box-sizing:border-box!important;
+    margin:0!important;
+    padding:14px 16px!important;
+    display:flex!important;
+    flex-direction:row!important;
+    align-items:center!important;
+    gap:12px!important;
+  }
+  body:not(.admin-body) #homeOffers .offer-mini .offer-icon{
+    flex:0 0 46px!important;
+    margin:0!important;
+  }
+  body:not(.admin-body) #homeOffers .offer-mini .offer-copy{
+    flex:1 1 auto!important;
+    min-width:0!important;
+    align-items:flex-start!important;
+    text-align:left!important;
+  }
+  body:not(.admin-body) #homeOffers .offer-mini .offer-actions{
+    width:auto!important;
+    flex:0 0 auto!important;
+    margin:0!important;
+  }
+}
+@media(min-width:761px) and (max-width:899px){
+  body:not(.admin-body) #homeOffers .ark-offer-campaign{height:340px!important}
+  body:not(.admin-body) #homeOffers .ark-campaign-slide,
+  body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="layered"],
+  body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="editorial"]{
+    grid-template-columns:minmax(0,1fr) minmax(190px,.9fr)!important;
+    gap:14px!important;
+    padding:12px!important;
+  }
+}
+@media(max-width:899px){
+  body:not(.admin-body) #homeOffers{
+    display:block!important;
+  }
+  body:not(.admin-body) #homeOffers .ark-offer-campaign{
+    width:100%!important;
+  }
+  body:not(.admin-body) #homeOffers .offer-cards{
+    width:100%!important;
+    margin:14px 0 0!important;
+  }
+}
 </style></head><body>
 <header><a class="brand" href="index.html"><img class="brand-logo" src="assets/ark-logo-reference.png" data-brand-logo alt="The Ark Spa & Salon"><span><b>The Ark Spa & Salon</b><small>SPA & SALON</small></span></a><nav class="desktop-nav"><a href="index.html">Home</a><a href="services.html">Services</a><a href="offers.html">Offers</a><a href="gallery.html">Gallery</a><a href="#" onclick="openBookingChooser();return false">Book Appointment</a></nav><button class="menu-btn" aria-label="Open menu" onclick="toggleMobileNav()">☰</button></header>
 <div id="mobileDrawer" class="mobile-nav-drawer"><a href="index.html" onclick="closeMobileNav()">Home</a><a href="services.html" onclick="closeMobileNav()">Services</a><a href="offers.html" onclick="closeMobileNav()">Offers</a><a href="gallery.html" onclick="closeMobileNav()">Gallery</a><a href="#" onclick="closeMobileNav();openBookingChooser();return false">Book Appointment</a></div>
