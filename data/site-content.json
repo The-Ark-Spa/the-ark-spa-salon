@@ -241,17 +241,6 @@
   ],
   "offers": [
     {
-      "type": "special",
-      "title": "Sunday",
-      "description": "",
-      "rate": 1099,
-      "duration": "45 Minutes",
-      "active": false,
-      "scopeType": "category",
-      "category": "Full Body Massage",
-      "serviceNames": []
-    },
-    {
       "type": "percentage",
       "title": "Discount",
       "description": "",
@@ -259,6 +248,17 @@
       "active": true,
       "scopeType": "all",
       "category": "",
+      "serviceNames": []
+    },
+    {
+      "type": "special",
+      "title": "Sunday",
+      "description": "",
+      "rate": 1099,
+      "duration": "45 Minutes",
+      "active": true,
+      "scopeType": "category",
+      "category": "Full Body Massage",
       "serviceNames": []
     }
   ],
