@@ -485,21 +485,31 @@
  };
  const boot=async()=>{
   try{
+   // Resolve the existing browser-local session first; it needs no network round-trip.
+   const auth=await ensureAdminAuth();
+   const current=await auth.getCurrentAdmin();
+   if(current){
+    window.__arkAdminAuthorized=true;dashboard.hidden=false;login.hidden=true;
+    const serverToken=sessionStorage.getItem('ark_server_admin_session_v1')||'';
+    if(serverToken){
+     window.arkServerAdminGetAccount().catch(e=>{
+      if(e&&(e.status===401||e.status===403))window.arkServerAdminLogout();
+     });
+    }
+    return current;
+   }
    const serverToken=sessionStorage.getItem('ark_server_admin_session_v1')||'';
    if(serverToken){
     try{
      const data=await window.arkServerAdminGetAccount();
      if(data&&data.success){window.__arkAdminAuthorized=true;dashboard.hidden=false;login.hidden=true;return {id:data.adminId,server:true};}
     }catch(e){
-     // Preserve the session on network/time-out/server errors; clear it only when rejected.
+     // Keep transiently unavailable sessions; clear only credentials explicitly rejected.
      if(e&&(e.status===401||e.status===403))window.arkServerAdminLogout();
     }
    }
-   const auth=await ensureAdminAuth();
-   const current=await auth.getCurrentAdmin();
-   if(current){window.__arkAdminAuthorized=true;dashboard.hidden=false;login.hidden=true;return current;}
    login.hidden=false;
-   const setup=!window.adminAuth.hasSavedCredential();
+   const setup=!auth.hasSavedCredential();
    confirmWrap.hidden=!setup;
    title.textContent=setup?'Create Local Admin Login':'Admin Login';
    help.textContent='Sign in with the Server Admin ID and password. The existing browser-local login remains available as a fallback.';
@@ -511,15 +521,19 @@
  form.addEventListener('submit',async e=>{
   e.preventDefault();message.textContent='';button.disabled=true;button.textContent='Please wait…';
   try{
-   let serverLoginError=null;
-   try{await window.arkServerAdminLogin(id.value.trim(),password.value);window.__arkAdminAuthorized=true;login.hidden=true;dashboard.hidden=false;window.location.reload();return;}
-   catch(error){serverLoginError=error;}
    const auth=await ensureAdminAuth();
-   const setup=!auth.hasSavedCredential();
-   if(setup)await auth.createLocalAdmin(id.value,password.value,confirm.value);
-   else await auth.signInWithEmailAndPassword(id.value,password.value);
+   if(auth.hasSavedCredential()){
+    const serverAttempt=window.arkServerAdminLogin(id.value.trim(),password.value);
+    const localAttempt=auth.signInWithEmailAndPassword(id.value,password.value,{deferGateway:true});
+    try{await Promise.any([serverAttempt,localAttempt]);}
+    catch(error){const errors=error&&Array.isArray(error.errors)?error.errors:[];throw errors.find(x=>x&&x.message)||error;}
+   }else{
+    try{await window.arkServerAdminLogin(id.value.trim(),password.value);}
+    catch(serverError){await auth.createLocalAdmin(id.value,password.value,confirm.value,{deferGateway:true});}
+   }
    window.__arkAdminAuthorized=true;login.hidden=true;dashboard.hidden=false;
-   window.location.reload();
+   if(typeof window.__arkStartAdminDashboard!=='function')throw new Error('Admin Dashboard initializer is not available. Please refresh and try again.');
+   await window.__arkStartAdminDashboard();
   }catch(error){message.textContent=error&&error.message?error.message:'Login failed.';password.value='';confirm.value='';button.disabled=false;button.textContent=window.adminAuth&&window.adminAuth.hasSavedCredential()?'Login to Admin':'Create Local Admin Login';}
  });
 
@@ -1071,19 +1085,33 @@ async function handleRestoreApproved(){if(!confirm('Restore the approved working
 function hydrateShareSettings(){const toggle=$('adminLoginVisibility'),state=$('shareVisibilityState');if(!toggle)return;toggle.checked=arkData.adminLoginVisible!==false;if(state){state.textContent=toggle.checked?'ON':'OFF';state.classList.toggle('is-on',toggle.checked)}}
 async function saveShareVisibility(){const toggle=$('adminLoginVisibility'),state=$('shareVisibilityState'),status=$('shareSettingsStatus');if(!toggle)return;const desired=toggle.checked;toggle.disabled=true;try{await arkSave({adminLoginVisible:desired});if(state){state.textContent=desired?'ON':'OFF';state.classList.toggle('is-on',desired)}if(status){status.classList.remove('hidden');status.textContent='✓ Admin Login visibility saved. The public website updates after GitHub Pages publishes the change.'}}catch(error){toggle.checked=!desired;if(state){state.textContent=toggle.checked?'ON':'OFF';state.classList.toggle('is-on',toggle.checked)}if(status){status.classList.remove('hidden');status.textContent='Save failed: '+(error&&error.message?error.message:String(error))}}finally{toggle.disabled=false}}
 async function handleShareAction(button){const url=button.dataset.shareUrl,action=button.dataset.shareAction,title=button.dataset.shareTitle||'The Ark Spa & Salon';if(!url||!action)return;const status=$('shareSettingsStatus');try{if(action==='copy'){await navigator.clipboard.writeText(url);if(status){status.classList.remove('hidden');status.textContent='✓ Link copied.'}}else if(action==='share'){if(navigator.share){await navigator.share({title,text:title,url})}else{await navigator.clipboard.writeText(url);if(status){status.classList.remove('hidden');status.textContent='Sharing is not available here. Link copied instead.'}}}else if(action==='open'){window.open(url,'_blank','noopener,noreferrer')}}catch(error){if(error&&error.name==='AbortError')return;if(status){status.classList.remove('hidden');status.textContent='Unable to complete this action: '+(error&&error.message?error.message:String(error))}}}
-async function hydrate(){const run=(name,fn,container)=>{try{fn();return true}catch(e){console.error('Admin '+name+' render failed:',e);if(container){container.innerHTML='<div class="status" style="display:block">This section could not be rendered: '+escapeHtml(e&&e.message?e.message:String(e))+'</div>'}return false}};run('Hero',renderHeroEditor,$('heroPreviewFrame'));try{contactPhone.value=arkData.phone||'';contactWhatsapp.value=arkData.whatsapp||'';contactAddress.value=arkData.address||'';hydrateBookingMode();hydrateShareSettings()}catch(e){console.error('Admin Contact/Booking hydration failed:',e)}try{fillCategorySelect('pctCategory');fillCategorySelect('spCategory');fillPctValues();fillDurations();pctCategory.value='__all__';spCategory.value='__all__';fillOfferItems('__all__','pctItems');fillOfferItems('__all__','spItems');loadSavedOfferIntoForm('percentage');loadSavedOfferIntoForm('special')}catch(e){console.error('Admin Offers form hydration failed:',e)}run('Rates',renderRates,$('rateCategories'));run('Offers',renderOffers,$('offerList'));run('Gallery',renderGalleryAdmin,$('galleryAdmin'));run('Logo',renderLogo,$('logoPreview'));run('Social Media',renderSocialAdmin,$('socialAdmin'));ensureGalleryLibraryMigration().then(()=>{run('Gallery',renderGalleryAdmin,$('galleryAdmin'))}).catch(e=>console.warn('Gallery Library migration skipped:',e))}
-async function startDashboard(){await arkLoad();await hydrate();bind();}
+function hydrate(options){const run=(name,fn,container)=>{try{fn();return true}catch(e){console.error('Admin '+name+' render failed:',e);if(container){container.innerHTML='<div class="status" style="display:block">This section could not be rendered: '+escapeHtml(e&&e.message?e.message:String(e))+'</div>'}return false}};run('Hero',renderHeroEditor,$('heroPreviewFrame'));try{contactPhone.value=arkData.phone||'';contactWhatsapp.value=arkData.whatsapp||'';contactAddress.value=arkData.address||'';hydrateBookingMode();hydrateShareSettings()}catch(e){console.error('Admin Contact/Booking hydration failed:',e)}try{fillCategorySelect('pctCategory');fillCategorySelect('spCategory');fillPctValues();fillDurations();pctCategory.value='__all__';spCategory.value='__all__';fillOfferItems('__all__','pctItems');fillOfferItems('__all__','spItems');loadSavedOfferIntoForm('percentage');loadSavedOfferIntoForm('special')}catch(e){console.error('Admin Offers form hydration failed:',e)}run('Rates',renderRates,$('rateCategories'));run('Offers',renderOffers,$('offerList'));run('Gallery',renderGalleryAdmin,$('galleryAdmin'));run('Logo',renderLogo,$('logoPreview'));run('Social Media',renderSocialAdmin,$('socialAdmin'));if(!options||options.skipGalleryMigration!==true)ensureGalleryLibraryMigration().then(()=>{run('Gallery',renderGalleryAdmin,$('galleryAdmin'))}).catch(e=>console.warn('Gallery Library migration skipped:',e))}
+let adminDashboardStarted=false;
+async function startDashboard(){
+ if(adminDashboardStarted)return;
+ adminDashboardStarted=true;
+ bind();
+ hydrate({skipGalleryMigration:true});
+ const dashboard=document.getElementById('dashboard');
+ if(dashboard){dashboard.hidden=false;dashboard.style.visibility='visible'}
+ try{await arkLoad()}catch(error){console.warn('Admin data refresh skipped; using the available local copy.',error)}
+ hydrate();
+}
 function bind(){$('adminLoginVisibility')?.addEventListener('change',saveShareVisibility);document.querySelectorAll('[data-share-action]').forEach(button=>button.addEventListener('click',()=>handleShareAction(button)));['bookingWhatsApp','bookingWebsite','bookingApp'].forEach(id=>document.getElementById(id)?.addEventListener('change',syncBookingToggleLabels));document.getElementById('saveBooking')?.addEventListener('click',handleSaveBooking);$('refreshPrivateSettings')?.addEventListener('click',loadPrivateSettings);$('savePrivateSettings')?.addEventListener('click',savePrivateSettings)}
 
 function resetAdminView(){document.querySelectorAll('.admin-section-card.open').forEach(c=>c.classList.remove('open'));if(typeof window.showTab==='function')window.showTab('main');window.scrollTo(0,0)}
+window.__arkStartAdminDashboard=async function(){
+  resetAdminView();
+  const dashboard=document.getElementById('dashboard');
+  if(dashboard){dashboard.hidden=false;dashboard.style.visibility='visible'}
+  await startDashboard();
+};
 (async function bootAdminDashboard(){
   try{
     const admin=await window.__arkAdminAuthReady;
     if(!admin)return;
     resetAdminView();
     await startDashboard();
-    const dashboard=document.getElementById('dashboard');
-    if(dashboard)dashboard.style.visibility='visible';
   }catch(error){
     console.error('Admin dashboard initialization failed:',error);
     window.location.replace('index.html');
