@@ -128,7 +128,7 @@ function renderGuestSelections(){
   const selectedCount=Number(guestCountEl.value);
   if(!Number.isInteger(selectedCount)||selectedCount<1||selectedCount>4){
     const globalOfferWrap=document.getElementById('offerFieldWrap');
-    if(globalOfferWrap){globalOfferWrap.className='field-locked';globalOfferWrap.innerHTML='';}
+    if(globalOfferWrap){globalOfferWrap.className='field-locked';globalOfferWrap.innerHTML=offerFieldHtml(selectedOfferName,selectedServiceName,'offer','offerField');}
     guestSelections.innerHTML='';
     const totalEl=document.getElementById('totalRate');
     if(totalEl){totalEl.innerHTML='';totalEl.style.display='none';}
