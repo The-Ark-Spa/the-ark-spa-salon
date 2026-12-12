@@ -129,7 +129,7 @@ function renderGuestSelections(){
   if(!Number.isInteger(selectedCount)||selectedCount<1||selectedCount>4){
     const globalOfferWrap=document.getElementById('offerFieldWrap');
     if(globalOfferWrap){globalOfferWrap.className='field-locked';globalOfferWrap.innerHTML=offerFieldHtml(selectedOfferName,selectedServiceName,'offer','offerField');}
-    guestSelections.innerHTML='';
+    guestSelections.innerHTML='<div class="two compact-service-row"><div><label>Therapy *</label><select id="service" required disabled style="display:none">'+serviceOptions(selectedServiceName,selectedOfferName)+'</select>'+therapyPickerHtml(selectedServiceName,selectedOfferName,'therapyPickerSingle')+'</div><div><label>Duration *</label><select id="duration" required disabled>'+durationOptions(selectedServiceName,selectedOfferName)+'</select></div></div><div id="singleRate" class="admin-note rate-hidden" style="margin-top:8px"></div>';
     const totalEl=document.getElementById('totalRate');
     if(totalEl){totalEl.innerHTML='';totalEl.style.display='none';}
     return;
