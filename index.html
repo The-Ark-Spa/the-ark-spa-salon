@@ -379,6 +379,9 @@ body:not(.admin-body) #homeOffers[data-offer-count="1"] .offer-cards{
 @media(min-width:900px){
   body:not(.admin-body) #homeOffers{
     display:grid!important;
+    box-sizing:border-box!important;
+    padding-left:30px!important;
+    padding-right:30px!important;
     grid-template-columns:minmax(0,1.55fr) minmax(320px,.95fr)!important;
     column-gap:24px!important;
     row-gap:16px!important;
@@ -419,7 +422,7 @@ body:not(.admin-body) #homeOffers[data-offer-count="1"] .offer-cards{
   }
   body:not(.admin-body) #homeOffers .offer-cards{
     position:relative!important;
-    left:24px!important;
+    left:0!important;
     grid-column:2!important;
     width:100%!important;
     min-width:0!important;
