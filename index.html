@@ -495,28 +495,31 @@ body:not(.admin-body) #homeOffers[data-offer-count="1"] .offer-cards{
   }
 }
 </style><style id="ark-preview-champagne-metallic-twist">
-/* Desktop-only real ribbon element, anchored to the Campaign card itself.
-   The Campaign and Discount card dimensions and positions are not changed. */
+/* Desktop-only ribbon is a direct Offers-section overlay, not a Campaign-card child.
+   Grid placement anchors it to the exact column boundary; card geometry stays untouched. */
 @media(min-width:900px){
-  body:not(.admin-body) #homeOffers .ark-offer-campaign{
-    position:relative!important;
-    overflow:visible!important;
-  }
-  body:not(.admin-body) #homeOffers .ark-offer-gap-ribbon{
-    position:absolute;
-    left:calc(100% + 10px);
-    top:0;
-    z-index:20;
-    display:block;
-    width:92px;
-    height:190px;
-    pointer-events:none;
-    opacity:.96;
-    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 92 190'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop stop-color='%23a8792e'/%3E%3Cstop offset='.28' stop-color='%23fff0bd'/%3E%3Cstop offset='.52' stop-color='%23d2a64d'/%3E%3Cstop offset='.78' stop-color='%23fff3ce'/%3E%3Cstop offset='1' stop-color='%23a8792e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M8 8 C78 42 14 67 82 94 C22 122 76 148 12 182' fill='none' stroke='%23b68a3f' stroke-opacity='.22' stroke-width='15' stroke-linecap='round'/%3E%3Cpath d='M8 8 C78 42 14 67 82 94 C22 122 76 148 12 182' fill='none' stroke='url(%23g)' stroke-width='9' stroke-linecap='round'/%3E%3Cpath d='M84 8 C14 42 78 67 10 94 C70 122 16 148 80 182' fill='none' stroke='%23b68a3f' stroke-opacity='.18' stroke-width='15' stroke-linecap='round'/%3E%3Cpath d='M84 8 C14 42 78 67 10 94 C70 122 16 148 80 182' fill='none' stroke='url(%23g)' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  body:not(.admin-body) #homeOffers{position:relative!important}
+  body:not(.admin-body) #homeOffers>.ark-offer-gap-ribbon{
+    position:absolute!important;
+    grid-column:1!important;
+    grid-row:2!important;
+    justify-self:end!important;
+    align-self:start!important;
+    left:auto!important;
+    top:auto!important;
+    transform:translateX(calc(50% + 12px))!important;
+    z-index:30!important;
+    display:block!important;
+    width:92px!important;
+    height:190px!important;
+    margin:0!important;
+    pointer-events:none!important;
+    opacity:.96!important;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 92 190'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop stop-color='%23a8792e'/%3E%3Cstop offset='.28' stop-color='%23fff0bd'/%3E%3Cstop offset='.52' stop-color='%23d2a64d'/%3E%3Cstop offset='.78' stop-color='%23fff3ce'/%3E%3Cstop offset='1' stop-color='%23a8792e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M8 8 C78 42 14 67 82 94 C22 122 76 148 12 182' fill='none' stroke='%23b68a3f' stroke-opacity='.22' stroke-width='15' stroke-linecap='round'/%3E%3Cpath d='M8 8 C78 42 14 67 82 94 C22 122 76 148 12 182' fill='none' stroke='url(%23g)' stroke-width='9' stroke-linecap='round'/%3E%3Cpath d='M84 8 C14 42 78 67 10 94 C70 122 16 148 80 182' fill='none' stroke='%23b68a3f' stroke-opacity='.18' stroke-width='15' stroke-linecap='round'/%3E%3Cpath d='M84 8 C14 42 78 67 10 94 C70 122 16 148 80 182' fill='none' stroke='url(%23g)' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat!important;
   }
 }
 @media(max-width:899px){
-  body:not(.admin-body) #homeOffers .ark-offer-gap-ribbon{display:none!important}
+  body:not(.admin-body) #homeOffers>.ark-offer-gap-ribbon{display:none!important}
 }
 </style></head><body>
 <header><a class="brand" href="index.html"><img class="brand-logo" src="assets/ark-logo-reference.png" data-brand-logo alt="The Ark Spa & Salon"><span><b>The Ark Spa & Salon</b><small>SPA & SALON</small></span></a><nav class="desktop-nav"><a href="index.html">Home</a><a href="services.html">Services</a><a href="offers.html">Offers</a><a href="gallery.html">Gallery</a><a href="#" onclick="openBookingChooser();return false">Book Appointment</a></nav><button class="menu-btn" aria-label="Open menu" onclick="toggleMobileNav()">☰</button></header>
@@ -628,10 +631,14 @@ function renderHomeOfferCampaign(){
     {layout:'editorial',kicker:'TIME FOR YOURSELF',title:'A Little Calm Goes a Long Way.',copy:'Make space for rest, comfort and a truly relaxing massage.',first:'assets/spa-gallery-04.jpg',second:'assets/spa-gallery-01.jpg'}
   ];
   root.innerHTML=campaigns.map((campaign,index)=>'<article class="ark-campaign-slide'+(index===0?' is-active':'')+'" data-layout="'+campaign.layout+'" aria-hidden="'+(index!==0)+'"><div class="ark-campaign-photos"><div class="ark-campaign-photo"><img src="'+campaign.first+'" alt="Relaxing body massage" loading="lazy" decoding="async"><span>BODY MASSAGE</span></div><div class="ark-campaign-photo"><img src="'+campaign.second+'" alt="Relaxing head massage" loading="lazy" decoding="async"><span>HEAD MASSAGE</span></div></div><div class="ark-campaign-copy"><p class="ark-campaign-kicker">'+campaign.kicker+'</p><h3>'+campaign.title+'</h3><p>'+campaign.copy+'</p></div></article>').join('')+'<div class="ark-campaign-dots" aria-label="Choose campaign design">'+campaigns.map((_,index)=>'<button class="ark-campaign-dot" type="button" aria-label="Show campaign design '+(index+1)+'" aria-pressed="'+(index===0)+'"></button>').join('')+'</div>';
-  const gapRibbon=document.createElement('span');
-  gapRibbon.className='ark-offer-gap-ribbon';
-  gapRibbon.setAttribute('aria-hidden','true');
-  root.appendChild(gapRibbon);
+  const offersSection=root.closest('#homeOffers');
+  if(offersSection){
+    offersSection.querySelectorAll(':scope > .ark-offer-gap-ribbon').forEach(node=>node.remove());
+    const gapRibbon=document.createElement('span');
+    gapRibbon.className='ark-offer-gap-ribbon';
+    gapRibbon.setAttribute('aria-hidden','true');
+    offersSection.appendChild(gapRibbon);
+  }
   const slides=[...root.querySelectorAll('.ark-campaign-slide')];
   const dots=[...root.querySelectorAll('.ark-campaign-dot')];
   let active=0;
