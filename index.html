@@ -619,9 +619,12 @@ function positionHomeOfferGapRibbon(){
   const b=discount.getBoundingClientRect();
   const p=section.getBoundingClientRect();
   if(!a.width||!b.width)return;
-  const center=(a.right+b.left)/2;
-  ribbon.style.left=(center-p.left-46)+'px';
-  ribbon.style.top=(a.top-p.top)+'px';
+  const gap=b.left-a.right;
+  if(gap<=0){ribbon.style.visibility='hidden';return}
+  const center=a.right+(gap/2);
+  ribbon.style.left=(center-p.left-32)+'px';
+  ribbon.style.top=(a.top-p.top+Math.max(0,(a.height-160)/2))+'px';
+  ribbon.style.visibility='visible';
 }
 function renderHomeOfferCampaign(){
   const root=document.getElementById('homeOfferCampaign');
@@ -693,5 +696,12 @@ function renderHomeOffers(){
   requestAnimationFrame(positionHomeOfferGapRibbon);
 }
 window.addEventListener('resize',positionHomeOfferGapRibbon,{passive:true});
+if('ResizeObserver' in window){
+  const offerRibbonObserver=new ResizeObserver(()=>requestAnimationFrame(positionHomeOfferGapRibbon));
+  document.addEventListener('DOMContentLoaded',()=>{
+    ['homeOffers','homeOfferCampaign','homeOfferCards'].forEach(id=>{const el=document.getElementById(id);if(el)offerRibbonObserver.observe(el)});
+  },{once:true});
+}
+window.addEventListener('load',()=>requestAnimationFrame(positionHomeOfferGapRibbon),{once:true});
 document.addEventListener('DOMContentLoaded',async()=>{await initSite();renderMenu();renderHomeGallery();renderHomeOffers();},{once:true});
 </script></body></html>
