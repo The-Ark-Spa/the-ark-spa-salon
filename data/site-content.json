@@ -256,7 +256,7 @@
       "description": "",
       "rate": 1099,
       "duration": "45 Minutes",
-      "active": false,
+      "active": true,
       "scopeType": "category",
       "category": "Full Body Massage",
       "serviceNames": []
