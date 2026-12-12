@@ -256,6 +256,13 @@ body:not(.admin-body) #homeOffers .ark-campaign-photo span{
   letter-spacing:1px;
   text-align:center;
 }
+body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="layered"] .ark-campaign-photo:last-child span,
+body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="editorial"] .ark-campaign-photo:last-child span{
+  font-size:9px;
+  letter-spacing:.5px;
+  padding-left:4px;
+  padding-right:4px;
+}
 body:not(.admin-body) #homeOffers .ark-campaign-copy{
   min-width:0;
   padding:8px 10px 8px 0;
@@ -297,8 +304,7 @@ body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="editorial"]{
 }
 body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="editorial"] .ark-campaign-photos{
   order:2;
-  /* Give the HEAD MASSAGE photo a little more width so its label fits comfortably. */
-  grid-template-columns:.92fr 1.08fr;
+  grid-template-columns:1fr 1fr;
 }
 body:not(.admin-body) #homeOffers .ark-campaign-slide[data-layout="editorial"] .ark-campaign-copy{
   order:1;
