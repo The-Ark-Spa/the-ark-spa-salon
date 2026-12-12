@@ -448,6 +448,37 @@
 #shareSettingsCard .share-url-value{min-width:0;overflow-wrap:anywhere;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.82);color:var(--green);font-size:12px}
 @media(max-width:650px){#shareSettingsCard .share-url-row{grid-template-columns:1fr}#shareSettingsCard .share-url-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#shareSettingsCard .share-url-actions .btn{min-width:0;padding:9px 7px;font-size:12px}#shareSettingsCard .share-setting-title{font-size:14px}}
 </style>
+<style id="main-control-primary-button-feedback">
+/* Main Control only: cream at rest, green only while pressed or busy. */
+#mainPanel #savePct,
+#mainPanel #saveSp,
+#mainPanel #heroAddImage,
+#mainPanel #heroSavePreview,
+#mainPanel #uploadGallery,
+#mainPanel #galleryApply,
+#mainPanel #uploadLogo,
+#mainPanel #saveContact,
+#mainPanel #saveSocial{
+  background:linear-gradient(180deg,#fffdf8,#eee3cd)!important;
+  color:var(--green)!important;
+  border-color:rgba(7,63,45,.20)!important;
+  box-shadow:0 6px 0 rgba(7,63,45,.15),0 10px 18px rgba(7,63,45,.10)!important;
+}
+#mainPanel #savePct:active, #mainPanel #savePct.pressed, #mainPanel #savePct.is-busy, #mainPanel #savePct[aria-busy="true"],
+#mainPanel #saveSp:active, #mainPanel #saveSp.pressed, #mainPanel #saveSp.is-busy, #mainPanel #saveSp[aria-busy="true"],
+#mainPanel #heroAddImage:active, #mainPanel #heroAddImage.pressed, #mainPanel #heroAddImage.is-busy, #mainPanel #heroAddImage[aria-busy="true"],
+#mainPanel #heroSavePreview:active, #mainPanel #heroSavePreview.pressed, #mainPanel #heroSavePreview.is-busy, #mainPanel #heroSavePreview[aria-busy="true"],
+#mainPanel #uploadGallery:active, #mainPanel #uploadGallery.pressed, #mainPanel #uploadGallery.is-busy, #mainPanel #uploadGallery[aria-busy="true"],
+#mainPanel #galleryApply:active, #mainPanel #galleryApply.pressed, #mainPanel #galleryApply.is-busy, #mainPanel #galleryApply[aria-busy="true"],
+#mainPanel #uploadLogo:active, #mainPanel #uploadLogo.pressed, #mainPanel #uploadLogo.is-busy, #mainPanel #uploadLogo[aria-busy="true"],
+#mainPanel #saveContact:active, #mainPanel #saveContact.pressed, #mainPanel #saveContact.is-busy, #mainPanel #saveContact[aria-busy="true"],
+#mainPanel #saveSocial:active, #mainPanel #saveSocial.pressed, #mainPanel #saveSocial.is-busy, #mainPanel #saveSocial[aria-busy="true"]{
+  background:linear-gradient(180deg,var(--green2),var(--green))!important;
+  color:#fff!important;
+  border-color:rgba(231,198,107,.72)!important;
+  box-shadow:0 2px 0 #052c20,0 5px 10px rgba(7,63,45,.16)!important;
+}
+</style>
 </head><body class="admin-body">
 <div id="adminLocalLogin" class="admin-local-login" hidden>
  <form id="adminLocalLoginForm" class="admin-local-login-card" novalidate>
