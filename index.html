@@ -497,17 +497,15 @@ body:not(.admin-body) #homeOffers[data-offer-count="1"] .offer-cards{
 </style><style id="ark-preview-champagne-metallic-twist">
 /* Desktop-only ribbon is a direct Offers-section overlay, not a Campaign-card child.
    Grid placement anchors it to the exact column boundary; card geometry stays untouched. */
+<style id="ark-preview-champagne-metallic-twist">
+/* Ribbon coordinates are measured from the rendered Campaign and Discount cards. */
 @media(min-width:900px){
   body:not(.admin-body) #homeOffers{position:relative!important}
   body:not(.admin-body) #homeOffers>.ark-offer-gap-ribbon{
     position:absolute!important;
-    grid-column:1!important;
-    grid-row:2!important;
-    justify-self:end!important;
-    align-self:start!important;
-    left:auto!important;
-    top:auto!important;
-    transform:translateX(calc(50% + 50px))!important;
+    left:0!important;
+    top:0!important;
+    transform:none!important;
     z-index:30!important;
     display:block!important;
     width:92px!important;
@@ -621,6 +619,21 @@ function showHomeOfferDetails(o){
 }
 function showHomeOfferDetailsByIndex(i){const offers=getActiveOffers();const o=offers[i];if(o)showHomeOfferDetails(o)}
 let homeOfferCampaignTimer=null;
+function positionHomeOfferGapRibbon(){
+  if(!window.matchMedia('(min-width:900px)').matches)return;
+  const section=document.getElementById('homeOffers');
+  const campaign=document.getElementById('homeOfferCampaign');
+  const discount=document.getElementById('homeOfferCards');
+  const ribbon=section&&section.querySelector(':scope > .ark-offer-gap-ribbon');
+  if(!section||!campaign||!discount||!ribbon)return;
+  const a=campaign.getBoundingClientRect();
+  const b=discount.getBoundingClientRect();
+  const p=section.getBoundingClientRect();
+  if(!a.width||!b.width)return;
+  const center=(a.right+b.left)/2;
+  ribbon.style.left=(center-p.left-46)+'px';
+  ribbon.style.top=(a.top-p.top)+'px';
+}
 function renderHomeOfferCampaign(){
   const root=document.getElementById('homeOfferCampaign');
   if(!root)return;
@@ -687,6 +700,8 @@ function renderHomeOffers(){
     const icon=offerHomeIconSvg(isDiscount);
     return '<div class="offer-mini"><div class="offer-icon" aria-hidden="true">'+icon+'</div><div class="offer-copy"><b>'+label+'</b><strong>'+escapeHtml(name)+'</strong><small>'+escapeHtml(detail)+(sub?' · '+escapeHtml(sub):'')+'</small></div><div class="offer-actions"><button class="offer-btn" type="button" onclick="showHomeOfferDetailsByIndex('+idx+')">View</button></div></div>';
   }).join('');
+  requestAnimationFrame(positionHomeOfferGapRibbon);
 }
+window.addEventListener('resize',positionHomeOfferGapRibbon,{passive:true});
 document.addEventListener('DOMContentLoaded',async()=>{await initSite();renderMenu();renderHomeGallery();renderHomeOffers();},{once:true});
 </script></body></html>
