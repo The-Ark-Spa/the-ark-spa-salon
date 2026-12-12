@@ -456,6 +456,12 @@ body:not(.admin-body) #homeOffers[data-offer-count="1"] .offer-cards{
     min-height:190px!important;
   }
 }
+@media(max-width:899px){
+  /* Raise campaign text on tablet/mobile too; desktop has its own rule. */
+  body:not(.admin-body) #homeOffers .ark-campaign-copy{
+    transform:translateY(-8px)!important;
+  }
+}
 @media(max-width:900px){
   body:not(.admin-body) #homeOffers .offer-cards{
     height:auto!important;
