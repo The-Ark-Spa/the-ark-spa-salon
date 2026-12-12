@@ -500,10 +500,10 @@ body:not(.admin-body) #homeOffers[data-offer-count="1"] .offer-cards{
   body:not(.admin-body) #homeOffers{position:relative!important}
   body:not(.admin-body) #homeOffers>.ark-offer-gap-ribbon{
     position:absolute!important;z-index:30!important;
-    display:block!important;width:64px!important;height:160px!important;margin:0!important;
+    display:block!important;width:auto!important;height:auto!important;margin:0!important;
     pointer-events:none!important;opacity:.98!important;overflow:visible!important;
   }
-  body:not(.admin-body) #homeOffers>.ark-offer-gap-ribbon>svg{display:block!important;width:64px!important;height:160px!important;overflow:visible!important}
+  body:not(.admin-body) #homeOffers>.ark-offer-gap-ribbon>svg{display:block!important;width:100%!important;height:100%!important;overflow:visible!important}
 }
 @media(max-width:899px){
   body:not(.admin-body) #homeOffers>.ark-offer-gap-ribbon{display:none!important}
@@ -620,10 +620,16 @@ function positionHomeOfferGapRibbon(){
   const p=section.getBoundingClientRect();
   if(!a.width||!b.width)return;
   const gap=b.left-a.right;
-  if(gap<=0){ribbon.style.visibility='hidden';return}
-  const center=a.right+(gap/2);
-  ribbon.style.left=(center-p.left-32)+'px';
-  ribbon.style.top=(a.top-p.top+Math.max(0,(a.height-160)/2))+'px';
+  const inset=Math.min(5,Math.max(0,gap/4));
+  const ribbonWidth=gap-(inset*2);
+  if(ribbonWidth<12){ribbon.style.visibility='hidden';return}
+  const ribbonHeight=Math.min(160,a.height);
+  const svg=ribbon.querySelector('svg');
+  ribbon.style.width=ribbonWidth+'px';
+  ribbon.style.height=ribbonHeight+'px';
+  if(svg){svg.style.width='100%';svg.style.height='100%';svg.setAttribute('preserveAspectRatio','none')}
+  ribbon.style.left=(a.right-p.left+inset)+'px';
+  ribbon.style.top=(a.top-p.top+(a.height-ribbonHeight)/2)+'px';
   ribbon.style.visibility='visible';
 }
 function renderHomeOfferCampaign(){
