@@ -597,7 +597,36 @@ body:not(.admin-body) #homeOffers[data-offer-count="1"] .offer-cards{
   body:not(.admin-body) #homeOffers .ark-hourglass-gap *{animation:none!important}
 }
 </style>
-</head><body>
+<style id="ark-offer-normal-mode-restore">
+/* Campaign composition is exclusive to the Discount-only state. */
+body:not(.admin-body) #homeOffers:not(.discount-only){
+  display:block!important;
+}
+body:not(.admin-body) #homeOffers:not(.discount-only) .ark-offer-campaign{
+  display:none!important;
+}
+body:not(.admin-body) #homeOffers:not(.discount-only) .offer-cards{
+  position:static!important;
+  left:auto!important;
+  grid-column:auto!important;
+  width:100%!important;
+  max-width:none!important;
+  height:auto!important;
+  margin:0!important;
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-rows:auto!important;
+  grid-template-rows:none!important;
+  gap:16px!important;
+  align-content:stretch!important;
+}
+@media(max-width:760px){
+  body:not(.admin-body) #homeOffers:not(.discount-only) .offer-cards{
+    grid-template-columns:1fr!important;
+    gap:12px!important;
+  }
+}
+</style></head><body>
 <header><a class="brand" href="index.html"><img class="brand-logo" src="assets/ark-logo-reference.png" data-brand-logo alt="The Ark Spa & Salon"><span><b>The Ark Spa & Salon</b><small>SPA & SALON</small></span></a><nav class="desktop-nav"><a href="index.html">Home</a><a href="services.html">Services</a><a href="offers.html">Offers</a><a href="gallery.html">Gallery</a><a href="#" onclick="openBookingChooser();return false">Book Appointment</a></nav><button class="menu-btn" aria-label="Open menu" onclick="toggleMobileNav()">☰</button></header>
 <div id="mobileDrawer" class="mobile-nav-drawer"><a href="index.html" onclick="closeMobileNav()">Home</a><a href="services.html" onclick="closeMobileNav()">Services</a><a href="offers.html" onclick="closeMobileNav()">Offers</a><a href="gallery.html" onclick="closeMobileNav()">Gallery</a><a href="#" onclick="closeMobileNav();openBookingChooser();return false">Book Appointment</a></div>
 <section class="hero"><div class="hero-content"><div class="hero-welcome">✦ WELCOME TO</div><h1 class="hero-title">THE ARK<br><em>SPA & SALON</em></h1><div class="hero-tagline">Reducing Stress · Increasing Relaxation</div><p class="hero-desc">Step into a world of peace, relaxation and rejuvenation.<br>Let our therapies heal your body, calm your mind and refresh your soul.</p><div class="hero-buttons"><a class="btn-call" href="#" data-call>☎ Contact Now</a><a class="btn-whatsapp" href="#" data-wa="Hello The Ark Spa & Salon, I have an inquiry regarding your services.">◉ WhatsApp Now</a></div></div></section>
@@ -745,7 +774,13 @@ function renderHomeOffers(){
     homeOfferCards.innerHTML='';
     return;
   }
-  renderHomeOfferCampaign();
+  const campaign=document.getElementById('homeOfferCampaign');
+  if(discountOnly){
+    renderHomeOfferCampaign();
+  }else{
+    if(homeOfferCampaignTimer){clearInterval(homeOfferCampaignTimer);homeOfferCampaignTimer=null}
+    if(campaign)campaign.innerHTML='';
+  }
   homeOfferCards.innerHTML=offers.slice(0,3).map((o,idx)=>{
     const isDiscount=o.type==='percentage';
     const label=isDiscount?'DISCOUNT':'SPECIAL OFFER';
@@ -755,7 +790,7 @@ function renderHomeOffers(){
     const icon=offerHomeIconSvg(isDiscount);
     return '<div class="offer-mini"><div class="offer-icon" aria-hidden="true">'+icon+'</div><div class="offer-copy"><b>'+label+'</b><strong>'+escapeHtml(name)+'</strong><small>'+escapeHtml(detail)+(sub?' · '+escapeHtml(sub):'')+'</small></div><div class="offer-actions"><button class="offer-btn" type="button" onclick="showHomeOfferDetailsByIndex('+idx+')">View</button></div></div>';
   }).join('');
-  watchArkHourglassGap();
+  if(discountOnly)watchArkHourglassGap();
 }
 document.addEventListener('DOMContentLoaded',async()=>{await initSite();renderMenu();renderHomeGallery();renderHomeOffers();},{once:true});
 
