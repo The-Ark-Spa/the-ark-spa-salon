@@ -517,6 +517,21 @@ body:not(.admin-body) #homeOffers[data-offer-count="1"] .offer-cards{
     overflow:visible!important;
     filter:drop-shadow(0 1px 3px rgba(161,119,43,.12));
   }
+  body:not(.admin-body) #homeOffers .ark-hourglass-stand{
+    fill:none;
+    stroke:#a77c36;
+    stroke-width:1.45;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+    opacity:.92;
+  }
+  body:not(.admin-body) #homeOffers .ark-hourglass-stand-detail{
+    fill:none;
+    stroke:rgba(255,247,220,.9);
+    stroke-width:.8;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+  }
   body:not(.admin-body) #homeOffers .ark-hourglass-frame{
     fill:none;
     stroke:#b58a42;
@@ -759,12 +774,12 @@ function positionArkHourglassGap(){
     ornament=document.createElement('div');
     ornament.className='ark-hourglass-gap';
     ornament.setAttribute('aria-hidden','true');
-    ornament.innerHTML='<svg viewBox="0 0 64 112" role="presentation" focusable="false"><path class="ark-hourglass-frame" d="M15 8H49 M15 104H49 M18 10C18 28 25 34 32 43C39 34 46 28 46 10 M18 102C18 84 25 78 32 69C39 78 46 84 46 102"/><path class="ark-hourglass-highlight" d="M20 12C21 27 27 33 32 39 M20 100C21 85 27 79 32 73"/><path class="ark-hourglass-sand ark-hourglass-top-sand" d="M21 15H43L40 23L32 31L24 23Z"/><path class="ark-hourglass-sand ark-hourglass-bottom-sand" d="M24 97L32 88L40 97L43 99H21Z"/><path class="ark-hourglass-stream" d="M32 39V73"/><circle class="ark-hourglass-glint" cx="22" cy="16" r="1.2"/><circle class="ark-hourglass-glint" cx="42" cy="96" r="1" /></svg>';
+    ornament.innerHTML='<svg viewBox="0 0 64 112" role="presentation" focusable="false"><path class="ark-hourglass-stand" d="M8 7H56 M10 9C10 34 10 78 10 103 M54 9C54 34 54 78 54 103 M8 105H56"/><path class="ark-hourglass-stand-detail" d="M6 5H58 M6 107H58 M7 5V9 M57 5V9 M7 103V107 M57 103V107"/><path class="ark-hourglass-frame" d="M15 8H49 M15 104H49 M18 10C18 28 25 34 32 43C39 34 46 28 46 10 M18 102C18 84 25 78 32 69C39 78 46 84 46 102"/><path class="ark-hourglass-highlight" d="M20 12C21 27 27 33 32 39 M20 100C21 85 27 79 32 73"/><path class="ark-hourglass-sand ark-hourglass-top-sand" d="M21 15H43L40 23L32 31L24 23Z"/><path class="ark-hourglass-sand ark-hourglass-bottom-sand" d="M24 97L32 88L40 97L43 99H21Z"/><path class="ark-hourglass-stream" d="M32 39V73"/><circle class="ark-hourglass-glint" cx="22" cy="16" r="1.2"/><circle class="ark-hourglass-glint" cx="42" cy="96" r="1" /></svg>';
     section.appendChild(ornament);
   }
   /* Scale the motif to the real gap while preserving its 64:112 proportions. */
-  const maxWidth=Math.min(70,gap-12);
-  const maxHeight=Math.min(124,Math.max(92,a.height*.52));
+  const maxWidth=Math.min(76,gap-10);
+  const maxHeight=Math.min(132,Math.max(96,a.height*.56));
   const scale=Math.min(maxWidth/64,maxHeight/112);
   const width=64*scale;
   const height=112*scale;
