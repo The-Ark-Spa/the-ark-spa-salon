@@ -45,7 +45,7 @@ internal object UpdateManager {
             connectTimeout = 20_000
             readTimeout = 60_000
         }.getInputStream().use { input -> apk.outputStream().use { output -> input.copyTo(output) } }
-        val actual = MessageDigest.getInstance("SHA-256").digest(apk.readBytes()).joinToString("") { "%02x".format(it) }
+        val actual = MessageDigest.getInstance("SHA-256").digest(apk.readBytes()).joinToString("") { "%02x".format(it.toInt() and 0xff) }
         if (!actual.equals(update.sha256, ignoreCase = true)) {
             apk.delete()
             throw IOException("Downloaded update checksum does not match. Installation was stopped.")
