@@ -26,7 +26,7 @@ internal class SecureSessionStore(context: Context) {
     fun save(token: String) {
         require(token.isNotBlank())
         val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, key(true))
+        cipher.init(Cipher.ENCRYPT_MODE, key(true) ?: error("Android Keystore session key is unavailable."))
         val encrypted = cipher.doFinal(token.toByteArray(Charsets.UTF_8))
         check(prefs.edit()
             .putString(IV_KEY, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
