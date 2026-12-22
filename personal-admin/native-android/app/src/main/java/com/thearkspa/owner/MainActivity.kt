@@ -171,6 +171,7 @@ private fun LockScreen(message: String, onUnlock: () -> Unit, onSecuritySettings
 @Composable
 private fun OwnerRoot(onLock: () -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val api = remember { ArkApiClient() }
     val sessionStore = remember { SecureSessionStore(context.applicationContext) }
     var token by remember { mutableStateOf<String?>(null) }
@@ -205,14 +206,16 @@ private fun OwnerRoot(onLock: () -> Unit) {
             token = token!!, api = api, update = update, updateMessage = updateMessage,
             onUpdateMessage = { updateMessage = it },
             onCheckUpdate = {
-                try {
-                    update = UpdateManager.checkAvailable()
-                    updateMessage = if (update == null) "The app is up to date." else "Version ${update!!.versionName} is ready."
-                } catch (e: Exception) { updateMessage = e.message ?: "Update check failed." }
+                scope.launch {
+                    try {
+                        update = UpdateManager.checkAvailable()
+                        updateMessage = if (update == null) "The app is up to date." else "Version ${update!!.versionName} is ready."
+                    } catch (e: Exception) { updateMessage = e.message ?: "Update check failed." }
+                }
             },
             onInstallUpdate = {
                 val available = update
-                if (available != null) {
+                if (available != null) scope.launch {
                     try { updateMessage = UpdateManager.downloadAndInstall(context, available) }
                     catch (e: Exception) { updateMessage = e.message ?: "Update could not be installed." }
                 }
@@ -228,7 +231,7 @@ private fun OwnerRoot(onLock: () -> Unit) {
                 confirmButton = {
                     TextButton(onClick = {
                         val available = update
-                        if (available != null) {
+                        if (available != null) scope.launch {
                             try { updateMessage = UpdateManager.downloadAndInstall(context, available) }
                             catch (e: Exception) { updateMessage = e.message ?: "Update could not be installed." }
                         }
@@ -333,7 +336,7 @@ private fun MainShell(
 
 @Composable
 private fun HomeWebsiteScreen() {
-    AndroidView(Modifier.fillMaxSize(), factory = { context ->
+    AndroidView(factory = { context ->
         WebView(context).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -349,7 +352,7 @@ private fun HomeWebsiteScreen() {
             }
             loadUrl(ArkApiClient.WEBSITE_URL)
         }
-    })
+    }, modifier = Modifier.fillMaxSize())
 }
 
 @Composable
