@@ -223,24 +223,27 @@ private fun OwnerRoot(onLock: () -> Unit) {
             onLogout = { sessionStore.clear(); token = null },
             onLock = onLock
         )
-        if (update != null && !updateDialogDismissed) {
-            AlertDialog(
-                onDismissRequest = { updateDialogDismissed = true },
-                title = { Text("The Ark Spa app update is available") },
-                text = { Text("Version ${update!!.versionName} is ready. Update inside the app.") },
-                confirmButton = {
-                    TextButton(onClick = {
-                        val available = update
-                        if (available != null) scope.launch {
-                            try { updateMessage = UpdateManager.downloadAndInstall(context, available) }
-                            catch (e: Exception) { updateMessage = e.message ?: "Update could not be installed." }
-                        }
-                        updateDialogDismissed = true
-                    }) { Text("Update") }
-                },
-                dismissButton = { TextButton(onClick = { updateDialogDismissed = true }) { Text("Later") } }
-            )
-        }
+    }
+
+    // Keep update discovery independent of owner login so the in-app update prompt
+    // can appear as soon as the secure app shell is opened.
+    if (update != null && !updateDialogDismissed) {
+        AlertDialog(
+            onDismissRequest = { updateDialogDismissed = true },
+            title = { Text("The Ark Spa app update is available") },
+            text = { Text("Version ${update!!.versionName} is ready. Update inside the app.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    val available = update
+                    if (available != null) scope.launch {
+                        try { updateMessage = UpdateManager.downloadAndInstall(context, available) }
+                        catch (e: Exception) { updateMessage = e.message ?: "Update could not be installed." }
+                    }
+                    updateDialogDismissed = true
+                }) { Text("Update") }
+            },
+            dismissButton = { TextButton(onClick = { updateDialogDismissed = true }) { Text("Later") } }
+        )
     }
 }
 
