@@ -48,3 +48,35 @@ jobs:
           path: personal-admin/native-android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+  live-backend-integration:
+    name: Verify existing Cloudflare and private-data services
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Server Admin Auth Worker and configured account
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error https://the-ark-server-admin-auth.the-ark-spa-gateway.workers.dev/health > /tmp/auth-health.json
+          curl --fail --silent --show-error https://the-ark-server-admin-auth.the-ark-spa-gateway.workers.dev/api/admin/auth/status > /tmp/auth-status.json
+          python3 - <<'PY'
+          import json
+          health=json.load(open("/tmp/auth-health.json"))
+          account=json.load(open("/tmp/auth-status.json"))
+          assert health.get("success") is True and health.get("storageConfigured") is True, health
+          assert account.get("success") is True and account.get("configured") is True, account
+          print("Server Admin Auth Worker: PASS; account configured: PASS")
+          PY
+      - name: Check Gateway, GitHub token, private repository and appointments read access
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error https://the-ark-github-gateway.the-ark-spa-gateway.workers.dev/api/health/check > /tmp/gateway-health.json
+          python3 - <<'PY'
+          import json
+          health=json.load(open("/tmp/gateway-health.json"))
+          expected={"worker":"PASS","privateRepo":"PASS","bookingRead":"PASS","bookingWrite":"PASS"}
+          assert health.get("success") is True, health
+          assert health.get("githubTokenConfigured") is True, health
+          for key,value in expected.items():
+              assert health.get(key)==value, health
+          print("Gateway, encrypted GitHub token, private repository, booking read and repository write permission: PASS")
+          PY
